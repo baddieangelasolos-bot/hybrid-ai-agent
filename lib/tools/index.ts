@@ -19,12 +19,19 @@ export const IMPLEMENTATIONS: Record<string, CoreTool<any, any>> = {
   // GitHub
   getGitHubMe: github.getGitHubMe,
   getGitHubTeams: github.getGitHubTeams,
+  getGitHubTeamMembers: github.getGitHubTeamMembers,
+  listGitHubRepos: github.listGitHubRepos,
   listRepoFiles: github.listRepoFiles,
   readRepoFile: github.readRepoFile,
   pushToGitHubRepo: github.pushToGitHubRepo,
   listGitHubBranches: github.listGitHubBranches,
+  createGitHubBranch: github.createGitHubBranch,
   listGitHubCommits: github.listGitHubCommits,
+  getGitHubCommit: github.getGitHubCommit,
+  searchGitHubCode: github.searchGitHubCode,
+  searchGitHubRepositories: github.searchGitHubRepositories,
   manageGitHubIssue: github.manageGitHubIssue,
+  searchGitHubIssues: github.searchGitHubIssues,
   manageGitHubPullRequest: github.manageGitHubPullRequest,
   searchGitHubUsers: github.searchGitHubUsers,
 
@@ -51,4 +58,5 @@ export const APPROVAL_REASONS: Record<string, string> = {
   callWebhookConnector: 'Trigger an external automation workflow.',
   manageGitHubIssue: 'Create, update, or comment on an issue on GitHub.',
   manageGitHubPullRequest: 'Manage pull requests and reviews on GitHub.',
+  createGitHubBranch: 'Create a new branch on GitHub.',
 };

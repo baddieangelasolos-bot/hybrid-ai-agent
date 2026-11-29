@@ -7,7 +7,8 @@ import { makeVercelTools } from './vercel';
 const repo = makeRepoTools(selfModGithubConfig);
 const vercel = makeVercelTools(selfModVercelConfig);
 
-export const SELFMOD_TOOLS: Record<string, Tool> = {
+export const SELF_MOD_TOOLS: Record<string, Tool> = {
+  listGitHubRepos: repo.listGitHubRepos,
   listRepoFiles: repo.listRepoFiles,
   readRepoFile: repo.readRepoFile,
   pushToGitHubRepo: repo.pushToGitHubRepo,

@@ -73,7 +73,38 @@ export function makeRepoTools(cfgOf: () => GhCfg) {
     },
   });
 
-  // --- Repos (Files, Commits, Branches) ---
+  const getGitHubTeamMembers = tool({
+    description: 'Lists the members belonging to a specific organization team.',
+    inputSchema: z.object({ org: z.string(), team_slug: z.string() }),
+    execute: async ({ org, team_slug }) => {
+      try {
+        const data = await gh(`/orgs/${org}/teams/${team_slug}/members`);
+        return { ok: true, data };
+      } catch (e) {
+        return { ok: false, error: redactSecrets(errMsg(e)) };
+      }
+    },
+  });
+
+  // --- Repos (Files, Commits, Branches & Search) ---
+
+  const listGitHubRepos = tool({
+    description: 'Lists repositories accessible to the user token.',
+    inputSchema: z.object({ type: z.enum(['all', 'owner', 'member']).optional() }),
+    execute: async ({ type }) => {
+      try {
+        const params: Record<string, string> = {};
+        if (type) params.type = type;
+        const data = (await gh('/user/repos', { params })) as any[];
+        return {
+          ok: true,
+          repos: data.map((r) => ({ name: r.full_name, private: r.private, url: r.html_url, description: r.description })),
+        };
+      } catch (e) {
+        return { ok: false, error: redactSecrets(errMsg(e)) };
+      }
+    },
+  });
 
   const listRepoFiles = tool({
     description: 'List file paths in the repository, optionally under a folder prefix.',
@@ -184,6 +215,23 @@ export function makeRepoTools(cfgOf: () => GhCfg) {
     },
   });
 
+  const createGitHubBranch = tool({
+    description: 'Creates a new branch from a source branch or commit SHA.',
+    inputSchema: z.object({ branch: z.string(), from_sha: z.string() }),
+    execute: async ({ branch, from_sha }) => {
+      try {
+        const { repo } = cfgOf();
+        const data = await gh(`/repos/${repo}/git/refs`, {
+          method: 'POST',
+          body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: from_sha }),
+        });
+        return { ok: true, data };
+      } catch (e) {
+        return { ok: false, error: redactSecrets(errMsg(e)) };
+      }
+    },
+  });
+
   const listGitHubCommits = tool({
     description: 'Lists commit history for the repository.',
     inputSchema: z.object({ path: z.string().optional(), page: z.number().optional() }),
@@ -191,6 +239,46 @@ export function makeRepoTools(cfgOf: () => GhCfg) {
       try {
         const { repo } = cfgOf();
         const data = await gh(`/repos/${repo}/commits`, { params: { path: path ?? '', page: String(page ?? 1) } });
+        return { ok: true, data };
+      } catch (e) {
+        return { ok: false, error: redactSecrets(errMsg(e)) };
+      }
+    },
+  });
+
+  const getGitHubCommit = tool({
+    description: 'Retrieves metadata and diff details for a specific commit SHA.',
+    inputSchema: z.object({ sha: z.string() }),
+    execute: async ({ sha }) => {
+      try {
+        const { repo } = cfgOf();
+        const data = await gh(`/repos/${repo}/commits/${sha}`);
+        return { ok: true, data };
+      } catch (e) {
+        return { ok: false, error: redactSecrets(errMsg(e)) };
+      }
+    },
+  });
+
+  const searchGitHubCode = tool({
+    description: 'Searches code snippets across GitHub repositories.',
+    inputSchema: z.object({ q: z.string() }),
+    execute: async ({ q }) => {
+      try {
+        const data = await gh('/search/code', { params: { q } });
+        return { ok: true, data };
+      } catch (e) {
+        return { ok: false, error: redactSecrets(errMsg(e)) };
+      }
+    },
+  });
+
+  const searchGitHubRepositories = tool({
+    description: 'Searches GitHub repositories using search qualifiers.',
+    inputSchema: z.object({ q: z.string() }),
+    execute: async ({ q }) => {
+      try {
+        const data = await gh('/search/repositories', { params: { q } });
         return { ok: true, data };
       } catch (e) {
         return { ok: false, error: redactSecrets(errMsg(e)) };
@@ -218,7 +306,7 @@ export function makeRepoTools(cfgOf: () => GhCfg) {
         let body: string | undefined;
 
         if (input.method === 'list') {
-          // path remains /issues
+          // default
         } else if (input.method === 'get') {
           path += `/${input.issue_number}`;
         } else if (input.method === 'create') {
@@ -235,6 +323,19 @@ export function makeRepoTools(cfgOf: () => GhCfg) {
         }
 
         const data = await gh(path, { method, body });
+        return { ok: true, data };
+      } catch (e) {
+        return { ok: false, error: redactSecrets(errMsg(e)) };
+      }
+    },
+  });
+
+  const searchGitHubIssues = tool({
+    description: 'Searches issues and PRs across GitHub.',
+    inputSchema: z.object({ q: z.string() }),
+    execute: async ({ q }) => {
+      try {
+        const data = await gh('/search/issues', { params: { q } });
         return { ok: true, data };
       } catch (e) {
         return { ok: false, error: redactSecrets(errMsg(e)) };
@@ -263,7 +364,7 @@ export function makeRepoTools(cfgOf: () => GhCfg) {
         let body: string | undefined;
 
         if (input.method === 'list') {
-          // path remains /pulls
+          // default
         } else if (input.method === 'get') {
           path += `/${input.pull_number}`;
         } else if (input.method === 'create') {
@@ -305,12 +406,19 @@ export function makeRepoTools(cfgOf: () => GhCfg) {
   return {
     getGitHubMe,
     getGitHubTeams,
+    getGitHubTeamMembers,
+    listGitHubRepos,
     listRepoFiles,
     readRepoFile,
     pushToGitHubRepo,
     listGitHubBranches,
+    createGitHubBranch,
     listGitHubCommits,
+    getGitHubCommit,
+    searchGitHubCode,
+    searchGitHubRepositories,
     manageGitHubIssue,
+    searchGitHubIssues,
     manageGitHubPullRequest,
     searchGitHubUsers,
   };
@@ -319,11 +427,18 @@ export function makeRepoTools(cfgOf: () => GhCfg) {
 const generic = makeRepoTools(ghConfig);
 export const getGitHubMe = generic.getGitHubMe;
 export const getGitHubTeams = generic.getGitHubTeams;
+export const getGitHubTeamMembers = generic.getGitHubTeamMembers;
+export const listGitHubRepos = generic.listGitHubRepos;
 export const listRepoFiles = generic.listRepoFiles;
 export const readRepoFile = generic.readRepoFile;
 export const pushToGitHubRepo = generic.pushToGitHubRepo;
 export const listGitHubBranches = generic.listGitHubBranches;
+export const createGitHubBranch = generic.createGitHubBranch;
 export const listGitHubCommits = generic.listGitHubCommits;
+export const getGitHubCommit = generic.getGitHubCommit;
+export const searchGitHubCode = generic.searchGitHubCode;
+export const searchGitHubRepositories = generic.searchGitHubRepositories;
 export const manageGitHubIssue = generic.manageGitHubIssue;
+export const searchGitHubIssues = generic.searchGitHubIssues;
 export const manageGitHubPullRequest = generic.manageGitHubPullRequest;
 export const searchGitHubUsers = generic.searchGitHubUsers;
