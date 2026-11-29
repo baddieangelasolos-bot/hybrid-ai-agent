@@ -198,7 +198,7 @@ function NavDrawer({ onClose }: { onClose: () => void }) {
         <div className='flex items-center gap-3 px-5 pb-3 pt-5'>
           <Logo size={44} />
           <div className='min-w-0'>
-            <div className='truncate text-[17px] font-semibold leading-tight'>Hybrid AI</div>
+            <div className='truncate text-[17px] font-semibold leading-tight'>EDITH</div>
             <div className='truncate text-xs text-[color:var(--muted)]'>Your private agent team</div>
           </div>
         </div>
@@ -241,7 +241,7 @@ function NavDrawer({ onClose }: { onClose: () => void }) {
             <span className='grid h-10 w-10 flex-none place-items-center rounded-xl' style={{ background: 'var(--surface-2)' }}><Icon name='plug' size={19} /></span>
             <span className='text-[15px] font-medium'>Connectors</span>
           </button>
-          <p className='mt-3 text-center text-[11px] text-[color:var(--muted)]'>Hybrid AI Agent v17</p>
+          <p className='mt-3 text-center text-[11px] text-[color:var(--muted)]'>EDITH v17</p>
         </div>
       </nav>
     </div>,
