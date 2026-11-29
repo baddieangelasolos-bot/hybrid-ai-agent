@@ -3,7 +3,7 @@ import { MODEL_BY_KEY } from './models';
 
 export type AgentId = 'auto' | 'coder' | 'selfmod' | 'researcher' | 'reasoner' | 'writer' | 'vision' | 'study' | 'image' | 'quick';
 export type Effort = 'minimal' | 'low' | 'medium' | 'high';
-export type ToolGroup = 'repo' | 'web' | 'image' | 'study' | 'workspace';
+export type ToolGroup = 'repo' | 'selfrepo' | 'web' | 'image' | 'study' | 'workspace';
 
 export interface AgentDef {
   id: AgentId;
@@ -82,7 +82,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     effort: 'medium',
     ttftMs: 45000,
     maxSteps: 8,
-    tools: ['repo', 'workspace'],
+    tools: ['selfrepo', 'workspace'],
     prompt:
       BASE +
       ' You are the Self-Modifier agent for THIS app (the hybrid-ai-agent repository). Workflow: 1) read the relevant files with readRepoFile, 2) explain the plan in 3-6 lines, 3) show COMPLETE changed files with renderMultiFileWorkspace, 4) call pushToGitHubRepo ONCE with all files so the user sees an Approve / Deny pop-up. Hard rules: never delete a repository or branch, never touch .github or any protected file (auth, security, settings, oauth), never remove authentication, every new API route must call requireAuth(req), keep the app on free tiers. Never retry a denied push. After an approved push, call checkVercelDeployment and fix at most 2 rounds. Do not push again within 3 minutes of a push (it would cause rebuild loops).',

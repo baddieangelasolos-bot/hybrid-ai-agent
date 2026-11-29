@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 export type IconName =
   | 'search' | 'x' | 'check' | 'plus' | 'send' | 'trash' | 'copy' | 'down' | 'right' | 'cloud' | 'cloud-off'
   | 'refresh' | 'plug' | 'key' | 'external' | 'clip' | 'spark' | 'terminal' | 'lock' | 'menu' | 'play' | 'code' | 'alert'
-  | 'brain' | 'pen' | 'eye' | 'book' | 'image' | 'bolt' | 'ghost' | 'mic' | 'mic-off' | 'more' | 'edit' | 'branch' | 'speaker' | 'sun' | 'moon' | 'settings' | 'activity' | 'history' | 'chat' | 'user' | 'download' | 'file' | 'stop' | 'shield' | 'info' | 'pin' | 'globe' | 'phone' | 'bot' | 'upload' | 'arrow-up' | 'left' | 'reply' | 'up';
+  | 'brain' | 'pen' | 'eye' | 'book' | 'image' | 'bolt' | 'ghost' | 'mic' | 'mic-off' | 'more' | 'edit' | 'branch' | 'speaker' | 'sun' | 'moon' | 'settings' | 'gear' | 'activity' | 'history' | 'chat' | 'user' | 'download' | 'file' | 'stop' | 'shield' | 'info' | 'pin' | 'globe' | 'phone' | 'bot' | 'upload' | 'arrow-up' | 'left' | 'reply' | 'up';
 
 const PATHS: Record<IconName, ReactNode> = {
   search: (<><circle cx='11' cy='11' r='7' /><path d='M21 21l-4.3-4.3' /></>),
@@ -46,6 +46,7 @@ const PATHS: Record<IconName, ReactNode> = {
   speaker: (<><path d='M11 5L6 9H2v6h4l5 4V5z' /><path d='M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14' /></>),
   sun: (<><circle cx='12' cy='12' r='4' /><path d='M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41' /></>),
   moon: <path d='M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z' />,
+  gear: (<><circle cx='12' cy='12' r='3' /><path d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z' /></>),
   settings: <path d='M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6' />,
   activity: <path d='M22 12h-4l-3 9L9 3l-3 9H2' />,
   history: (<><path d='M3 3v5h5' /><path d='M3.05 13A9 9 0 1 0 6 5.3L3 8' /><path d='M12 7v5l4 2' /></>),

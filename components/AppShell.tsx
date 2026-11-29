@@ -15,7 +15,7 @@ const PAGES: { href: string; label: string; hint: string; icon: IconName }[] = [
   { href: '/history', label: 'History', hint: 'Saved chats and branches', icon: 'history' },
   { href: '/agents', label: 'Agents', hint: 'Models and fallback order', icon: 'bot' },
   { href: '/health', label: 'Health', hint: 'Which models are ready', icon: 'activity' },
-  { href: '/settings', label: 'Settings', hint: 'Profile, memory, connectors', icon: 'settings' },
+  { href: '/settings', label: 'Settings', hint: 'Profile, memory, connectors', icon: 'gear' },
 ];
 
 const NavContext = createContext<{ open: () => void }>({ open: () => undefined });

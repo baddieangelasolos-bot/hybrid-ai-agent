@@ -1,5 +1,6 @@
 import { AGENTS, AGENT_ORDER, type AgentId } from './agents';
 import { CONNECTORS, requiredEnv } from './connectors/registry';
+import { selfModLines } from './selfmod';
 import type { Toolset } from './tools';
 import type { Permission } from './types';
 
@@ -32,7 +33,7 @@ export function capabilityBlock(agentId: AgentId, toolset: Toolset, permissions:
     return d ? n + ' (' + d + ')' : n;
   });
   lines.push(held.length > 0 ? 'Tools you can call right now: ' + held.join('; ') + '.' : 'Tools you can call right now: none. Specialist agents hold the tools, and the app hands each request to the right specialist automatically.');
-  const conns = connectorLines(permissions);
+  const conns = agentId === 'selfmod' ? selfModLines() : connectorLines(permissions);
   if (conns.length > 0) lines.push('Connectors:\n' + conns.map((c) => '- ' + c).join('\n'));
   if (agentId === 'auto') {
     lines.push('Specialists the app can hand work to:\n' + AGENT_ORDER.filter((id) => id !== 'auto').map((id) => '- ' + AGENTS[id].name + ': ' + AGENTS[id].tagline).join('\n'));

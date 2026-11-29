@@ -4,6 +4,8 @@ import { CONNECTORS, type ToolRisk } from '../connectors/registry';
 import type { Permission } from '../types';
 import { renderMultiFileWorkspace, saveMemoryFact } from './core';
 import { listRepoFiles, pushToGitHubRepo, readRepoFile } from './github';
+import { pinnedRepo } from '../selfmod';
+import { SELFMOD_TOOLS } from './selfmod';
 import { generateImageTool } from './image';
 import { makeFlashcards, makeQuiz } from './study';
 import { checkVercelDeployment, triggerRedeploy } from './vercel';
@@ -73,6 +75,14 @@ export function buildToolsFor(groups: ToolGroup[], permissions: Record<string, P
       const rule = approvalFor(t.name, t.risk, permission);
       if (rule) toolApproval[t.name] = () => rule;
     }
+  }
+
+  if (groups.includes('selfrepo') && (permissions.selfmod ?? 'ask') !== 'blocked') {
+    // The Self-Modifier's own connection: separate tokens, pinned to this app's repository and Vercel project.
+    Object.assign(tools, SELFMOD_TOOLS);
+    const repo = pinnedRepo().repo ?? 'this app\'s repository';
+    toolApproval.pushToGitHubRepo = () => ({ type: 'user-approval', reason: 'The Self-Modifier wants to commit to YOUR APP\'S OWN repository (' + repo + '). Vercel will deploy it automatically.' });
+    toolApproval.triggerRedeploy = () => ({ type: 'user-approval', reason: 'The Self-Modifier wants to redeploy this app\'s own Vercel project.' });
   }
 
   if (groups.includes('repo')) {
