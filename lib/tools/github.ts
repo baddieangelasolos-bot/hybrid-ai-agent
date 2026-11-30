@@ -22,7 +22,7 @@ export function ghConfig(): GhCfg {
  * Enhanced GitHub tools mirroring the official MCP server capabilities.
  */
 export function makeRepoTools(cfgOf: () => GhCfg) {
-  const gh = async (path: string, init: { method?: string; body?: string; params?: Record<string, string> } = {}): Promise<unknown> => {
+  const gh = async (path: string, init: { method?: string; body?: string; params?: Record<string, string>; accept?: string; raw?: boolean } = {}): Promise<unknown> => {
     const { token } = cfgOf();
     let url = 'https://api.github.com' + path;
     if (init.params) {
@@ -33,7 +33,7 @@ export function makeRepoTools(cfgOf: () => GhCfg) {
       method: init.method ?? 'GET',
       body: init.body,
       headers: {
-        Accept: 'application/vnd.github+json',
+        Accept: init.accept ?? 'application/vnd.github+json',
         Authorization: 'Bearer ' + token,
         'X-GitHub-Api-Version': '2022-11-28',
         'Content-Type': 'application/json',
@@ -42,6 +42,7 @@ export function makeRepoTools(cfgOf: () => GhCfg) {
     });
     const text = await res.text();
     if (!res.ok) throw new Error('GitHub ' + res.status + ': ' + redactSecrets(text).slice(0, 300));
+    if (init.raw) return text;
     return text ? (JSON.parse(text) as unknown) : null;
   };
 
@@ -65,7 +66,7 @@ export function makeRepoTools(cfgOf: () => GhCfg) {
     inputSchema: z.object({ user: z.string().optional() }),
     execute: async ({ user }) => {
       try {
-        const data = await gh(user ? `/users/${user}/orgs` : '/user/orgs');
+        const data = await gh(user ? `/users/${encodeURIComponent(user)}/orgs` : '/user/orgs');
         return { ok: true, data };
       } catch (e) {
         return { ok: false, error: redactSecrets(errMsg(e)) };
@@ -78,7 +79,7 @@ export function makeRepoTools(cfgOf: () => GhCfg) {
     inputSchema: z.object({ org: z.string(), team_slug: z.string() }),
     execute: async ({ org, team_slug }) => {
       try {
-        const data = await gh(`/orgs/${org}/teams/${team_slug}/members`);
+        const data = await gh(`/orgs/${encodeURIComponent(org)}/teams/${encodeURIComponent(team_slug)}/members`);
         return { ok: true, data };
       } catch (e) {
         return { ok: false, error: redactSecrets(errMsg(e)) };
@@ -170,7 +171,7 @@ export function makeRepoTools(cfgOf: () => GhCfg) {
     }),
     execute: async (input) => {
       try {
-        if (Date.now() - lastPushAt < PUSH_COOLDOWN_MS) return { pushed: false, error: 'Cooldown active. Wait for Vercel build.' };
+        if (Date.now() - lastPushAt < PUSH_COOLDOWN_MS) return { pushed: false, error: 'Rebuild-loop guard: a push happened less than 3 minutes ago. Wait for the Vercel build to finish (checkVercelDeployment) before pushing again.' };
         const verdict = validatePushFiles(input.files);
         if (!verdict.ok) return { pushed: false, error: verdict.reason };
         const { repo, branch } = cfgOf();
@@ -238,7 +239,9 @@ export function makeRepoTools(cfgOf: () => GhCfg) {
     execute: async ({ path, page }) => {
       try {
         const { repo } = cfgOf();
-        const data = await gh(`/repos/${repo}/commits`, { params: { path: path ?? '', page: String(page ?? 1) } });
+        const params: Record<string, string> = { page: String(page ?? 1) };
+        if (path) params.path = path;
+        const data = await gh(`/repos/${repo}/commits`, { params });
         return { ok: true, data };
       } catch (e) {
         return { ok: false, error: redactSecrets(errMsg(e)) };
@@ -252,7 +255,7 @@ export function makeRepoTools(cfgOf: () => GhCfg) {
     execute: async ({ sha }) => {
       try {
         const { repo } = cfgOf();
-        const data = await gh(`/repos/${repo}/commits/${sha}`);
+        const data = await gh(`/repos/${repo}/commits/${encodeURIComponent(sha)}`);
         return { ok: true, data };
       } catch (e) {
         return { ok: false, error: redactSecrets(errMsg(e)) };
@@ -304,6 +307,8 @@ export function makeRepoTools(cfgOf: () => GhCfg) {
         let path = `/repos/${repo}/issues`;
         let method = 'GET';
         let body: string | undefined;
+        if (input.method !== 'list' && input.method !== 'create' && !Number.isInteger(input.issue_number)) return { ok: false, error: 'issue_number is required for ' + input.method + '.' };
+        if (input.method === 'create' && !input.title) return { ok: false, error: 'title is required to create an issue.' };
 
         if (input.method === 'list') {
           // default
@@ -362,6 +367,8 @@ export function makeRepoTools(cfgOf: () => GhCfg) {
         let path = `/repos/${repo}/pulls`;
         let method = 'GET';
         let body: string | undefined;
+        if (input.method !== 'list' && input.method !== 'create' && !Number.isInteger(input.pull_number)) return { ok: false, error: 'pull_number is required for ' + input.method + '.' };
+        if (input.method === 'create' && (!input.title || !input.head || !input.base)) return { ok: false, error: 'title, head and base are required to create a pull request.' };
 
         if (input.method === 'list') {
           // default
@@ -378,6 +385,8 @@ export function makeRepoTools(cfgOf: () => GhCfg) {
           path += `/${input.pull_number}/files`;
         } else if (input.method === 'get_diff') {
           path += `/${input.pull_number}`;
+          const diff = (await gh(path, { accept: 'application/vnd.github.diff', raw: true })) as string;
+          return { ok: true, diff: diff.slice(0, 60000), truncated: diff.length > 60000 };
         }
 
         const data = await gh(path, { method, body });
