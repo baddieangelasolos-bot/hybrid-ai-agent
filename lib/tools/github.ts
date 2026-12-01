@@ -161,7 +161,7 @@ export function makeRepoTools(cfgOf: () => GhCfg) {
     execute: async ({ owner, repo: repoName, branch }) => {
       try {
         const repoPath = `${owner}/${repoName}`;
-        const ref = branch || (await gh(`/repos/${repoPath}`)).then((r: any) => r.default_branch);
+        const ref = branch || ((await gh(`/repos/${repoPath}`)) as any).default_branch;
         const data = (await gh(`/repos/${repoPath}/git/trees/${encodeURIComponent(ref)}?recursive=1`)) as {
           tree: { path: string; type: string }[];
           truncated?: boolean;
