@@ -18,7 +18,7 @@ export type AgentId =
 
 export type Effort = 'minimal' | 'low' | 'medium' | 'high';
 
-export type ToolGroup = 'repo' | 'selfrepo' | 'web' | 'image' | 'study' | 'workspace';
+export type ToolGroup = 'repo' | 'selfrepo' | 'web' | 'image' | 'study' | 'workspace' | 'typescript';
 
 export interface AgentDef {
   id: AgentId;
@@ -120,7 +120,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     effort: 'high',
     ttftMs: 3000,
     maxSteps: 10,
-    tools: ['repo', 'selfrepo', 'web', 'image', 'study', 'workspace'],
+    tools: ['repo', 'selfrepo', 'web', 'image', 'study', 'workspace', 'typescript'],
     askAll: true,
   },
   study: {
@@ -169,7 +169,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     effort: 'high',
     ttftMs: 3000,
     maxSteps: 8,
-    tools: ['selfrepo', 'repo', 'web', 'workspace'],
+    tools: ['selfrepo', 'repo', 'web', 'workspace', 'typescript'],
   },
   vercel: {
     id: 'vercel',
