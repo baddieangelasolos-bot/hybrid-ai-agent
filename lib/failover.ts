@@ -30,8 +30,31 @@ function isFreeModelId(id: string): boolean {
   return id.endsWith(':free') || id === 'kilo-auto/free' || id === 'openrouter/free';
 }
 
+let kiloKeyBlockedUntil = 0;
+
+/**
+ * Uses KILO_API_KEY when valid, and automatically falls back to Kilo's keyless
+ * anonymous :free lane (no Authorization header) if the JWT is missing or returns 401.
+ */
+const kiloFetch: typeof fetch = async (input, init) => {
+  const key = process.env.KILO_API_KEY?.trim();
+  const headers = new Headers(init?.headers);
+  if (key && Date.now() >= kiloKeyBlockedUntil) {
+    headers.set('Authorization', 'Bearer ' + key);
+  } else {
+    headers.delete('Authorization');
+  }
+  const res = await fetch(input, { ...init, headers });
+  if (res.status === 401 && headers.has('Authorization')) {
+    kiloKeyBlockedUntil = Date.now() + 15 * 60_000;
+    headers.delete('Authorization');
+    return fetch(input, { ...init, headers });
+  }
+  return res;
+};
+
 function createNode(def: ModelDef): ModelNode | null {
-  if (!providerConfigured(def.provider)) return null;
+  if (def.provider !== 'kilo' && !providerConfigured(def.provider)) return null;
   if ((def.provider === 'kilo' || def.provider === 'openrouter') && !isFreeModelId(def.id)) return null;
 
   const providerName =
@@ -49,8 +72,9 @@ function createNode(def: ModelDef): ModelNode | null {
     create = () =>
       createOpenAICompatible({
         name: 'kilo',
-        apiKey: process.env.KILO_API_KEY as string,
+        apiKey: 'kilo-free',
         baseURL: 'https://ai-gateway.kilo.ai/api/v1',
+        fetch: kiloFetch,
       }).chatModel(def.id);
   } else {
     const id = process.env.OPENROUTER_MODEL?.trim() || def.id;
@@ -305,7 +329,7 @@ export function getChain(req: ChainRequest): Chain {
   for (const key of [...new Set(keys)]) {
     const def = MODEL_BY_KEY[key];
     if (!def) continue;
-    if (!providerConfigured(def.provider)) {
+    if (def.provider !== 'kilo' && !providerConfigured(def.provider)) {
       skipped.push({ key, why: 'no API key' });
       continue;
     }
