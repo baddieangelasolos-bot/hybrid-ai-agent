@@ -124,6 +124,7 @@ export const CONNECTORS: ConnectorDef[] = [
       { name: 'listGitHubRepos', risk: 'read' },
       { name: 'listRepoFiles', risk: 'read' },
       { name: 'readRepoFile', risk: 'read' },
+      { name: 'gitCloneRepo', risk: 'read' },
       { name: 'pushToGitHubRepo', risk: 'critical' },
       { name: 'listGitHubBranches', risk: 'read' },
       { name: 'createGitHubBranch', risk: 'write' },
