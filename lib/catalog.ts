@@ -28,7 +28,7 @@ function isFreeGatewayModel(id: string, pricing?: { prompt?: string | number; co
 async function fetchCatalog(provider: Provider): Promise<Catalog> {
   const at = Date.now();
   const key = process.env[PROVIDER_ENV[provider]]?.trim();
-  if (!key && provider !== 'openrouter') {
+  if (!key && provider !== 'openrouter' && provider !== 'kilo') {
     return { provider, status: 'no-key', ids: null, detail: PROVIDER_ENV[provider] + ' is not set.', at };
   }
   try {
@@ -46,7 +46,11 @@ async function fetchCatalog(provider: Provider): Promise<Catalog> {
     } else {
       url = 'https://openrouter.ai/api/v1/models';
     }
-    const res = await fetch(url, { headers, signal: AbortSignal.timeout(7000), cache: 'no-store' });
+    let res = await fetch(url, { headers, signal: AbortSignal.timeout(7000), cache: 'no-store' });
+    if (provider === 'kilo' && (res.status === 401 || res.status === 403) && headers.Authorization) {
+      delete headers.Authorization;
+      res = await fetch(url, { headers, signal: AbortSignal.timeout(7000), cache: 'no-store' });
+    }
     if (res.status === 400 || res.status === 401 || res.status === 403) {
       return { provider, status: 'bad-key', ids: null, detail: 'The provider rejected the API key (HTTP ' + res.status + ').', at };
     }
