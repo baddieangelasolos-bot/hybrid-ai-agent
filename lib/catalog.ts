@@ -19,6 +19,12 @@ const TTL_MS = 10 * 60 * 1000;
 const cache = new Map<Provider, Catalog>();
 const inflight = new Map<Provider, Promise<Catalog>>();
 
+function isFreeGatewayModel(id: string, pricing?: { prompt?: string | number; completion?: string | number }): boolean {
+  if (id === 'kilo-auto/free' || id === 'openrouter/free' || id.endsWith(':free')) return true;
+  if (!pricing) return false;
+  return String(pricing.prompt).trim() === '0' && String(pricing.completion).trim() === '0';
+}
+
 async function fetchCatalog(provider: Provider): Promise<Catalog> {
   const at = Date.now();
   const key = process.env[PROVIDER_ENV[provider]]?.trim();
@@ -34,6 +40,9 @@ async function fetchCatalog(provider: Provider): Promise<Catalog> {
     } else if (provider === 'gemini') {
       url = 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000';
       headers['x-goog-api-key'] = key as string;
+    } else if (provider === 'kilo') {
+      url = 'https://ai-gateway.kilo.ai/api/v1/models';
+      if (key) headers.Authorization = 'Bearer ' + key;
     } else {
       url = 'https://openrouter.ai/api/v1/models';
     }
@@ -43,7 +52,7 @@ async function fetchCatalog(provider: Provider): Promise<Catalog> {
     }
     if (!res.ok) return { provider, status: 'error', ids: null, detail: 'Catalog request answered HTTP ' + res.status + '.', at };
     const data = (await res.json()) as {
-      data?: { id: string }[];
+      data?: { id: string; pricing?: { prompt?: string | number; completion?: string | number } }[];
       models?: { name: string; supportedGenerationMethods?: string[] }[];
     };
     const ids = new Set<string>();
@@ -52,10 +61,14 @@ async function fetchCatalog(provider: Provider): Promise<Catalog> {
         const methods = m.supportedGenerationMethods;
         if (!methods || methods.includes('generateContent')) ids.add(m.name.replace(/^models\//, ''));
       }
+    } else if (provider === 'kilo') {
+      for (const m of data.data ?? []) {
+        if (isFreeGatewayModel(m.id, m.pricing)) ids.add(m.id);
+      }
     } else {
       for (const m of data.data ?? []) ids.add(m.id);
     }
-    return { provider, status: 'ok', ids, detail: ids.size + ' models listed.', at };
+    return { provider, status: 'ok', ids, detail: ids.size + (provider === 'kilo' ? ' free models listed.' : ' models listed.'), at };
   } catch (e) {
     return { provider, status: 'error', ids: null, detail: 'Could not reach the provider: ' + (e instanceof Error ? e.message : 'network error').slice(0, 120), at };
   }
@@ -89,7 +102,7 @@ export function cachedCatalog(provider: Provider): Catalog | undefined {
 
 /** Fire-and-forget refresh for chat requests: never delays an answer. */
 export function kickCatalogRefresh(): void {
-  for (const p of ['groq', 'gemini'] as Provider[]) {
+  for (const p of ['groq', 'gemini', 'kilo'] as Provider[]) {
     const c = cache.get(p);
     if (!c || Date.now() - c.at > TTL_MS) void loadCatalog(p).catch(() => undefined);
   }

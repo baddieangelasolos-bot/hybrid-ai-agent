@@ -37,15 +37,16 @@ export const CATEGORIES: Category[] = ['AI Models', 'Productivity', 'Development
 export const CONNECTORS: ConnectorDef[] = [
   {
     id: 'ai_models',
-    name: 'AI Models (Google + Groq)',
+    name: 'AI Models (Google + Groq + Kilo)',
     category: 'AI Models',
-    description: 'The brains. Google AI Studio powers the specialist agents, Groq powers the lead orchestrator. Both are free; add both for automatic failover.',
+    description: 'The brains. Google AI Studio powers the specialist agents, Groq powers the lead orchestrator, and Kilo Gateway adds free :free fallback models. Add multiple for automatic failover.',
     status: 'active',
     method: 'token',
     fields: [
       { env: 'GEMINI_API_KEY', label: 'Google AI Studio key', secret: true, placeholder: 'AIza...', help: 'aistudio.google.com > Get API key (free, no card).' },
       { env: 'GROQ_API_KEY', label: 'Groq key', secret: true, placeholder: 'gsk_...', help: 'console.groq.com > API Keys (free).' },
-      { env: 'OPENROUTER_API_KEY', label: 'OpenRouter key (optional)', secret: true, placeholder: 'sk-or-...', help: 'Optional third provider with free models.', optional: true },
+      { env: 'KILO_API_KEY', label: 'Kilo Gateway key (optional)', secret: true, placeholder: 'eyJ...', help: 'app.kilo.ai/profile (scroll to bottom) — uses free :free models only.', optional: true },
+      { env: 'OPENROUTER_API_KEY', label: 'OpenRouter key (optional)', secret: true, placeholder: 'sk-or-...', help: 'Optional fourth provider with free models.', optional: true },
     ],
     defaultPermission: 'always',
     tools: [],
@@ -193,6 +194,7 @@ export const CONNECTORS: ConnectorDef[] = [
 const EXTRA_ENV = [
   'GROQ_API_KEY',
   'GEMINI_API_KEY',
+  'KILO_API_KEY',
   'OPENROUTER_API_KEY',
   'GROQ_MODEL',
   'GEMINI_MODEL',

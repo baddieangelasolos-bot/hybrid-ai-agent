@@ -26,16 +26,35 @@ export interface ModelNode {
 
 /* ------------------------------- node factory ------------------------------- */
 
+function isFreeModelId(id: string): boolean {
+  return id.endsWith(':free') || id === 'kilo-auto/free' || id === 'openrouter/free';
+}
+
 function createNode(def: ModelDef): ModelNode | null {
   if (!providerConfigured(def.provider)) return null;
-  const label = (def.provider === 'gemini' ? 'Gemini' : def.provider === 'groq' ? 'Groq' : 'OpenRouter') + ' / ' + def.label;
+  if ((def.provider === 'kilo' || def.provider === 'openrouter') && !isFreeModelId(def.id)) return null;
+
+  const providerName =
+    def.provider === 'gemini' ? 'Gemini' :
+    def.provider === 'groq' ? 'Groq' :
+    def.provider === 'kilo' ? 'Kilo' : 'OpenRouter';
+  const label = providerName + ' / ' + def.label;
+
   let create: () => LanguageModel;
   if (def.provider === 'groq') {
     create = () => createGroq({ apiKey: process.env.GROQ_API_KEY as string })(def.id);
   } else if (def.provider === 'gemini') {
     create = () => createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY as string })(def.id);
+  } else if (def.provider === 'kilo') {
+    create = () =>
+      createOpenAICompatible({
+        name: 'kilo',
+        apiKey: process.env.KILO_API_KEY as string,
+        baseURL: 'https://ai-gateway.kilo.ai/api/v1',
+      }).chatModel(def.id);
   } else {
     const id = process.env.OPENROUTER_MODEL?.trim() || def.id;
+    if (!isFreeModelId(id)) return null;
     create = () => createOpenAICompatible({ name: 'openrouter', apiKey: process.env.OPENROUTER_API_KEY as string, baseURL: 'https://openrouter.ai/api/v1' }).chatModel(id);
   }
   return { def, key: def.key, label, create };

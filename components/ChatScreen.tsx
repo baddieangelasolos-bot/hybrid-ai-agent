@@ -150,7 +150,7 @@ export default function ChatScreen() {
             <div className='fade-up agent-rail' style={{ ['--rail' as string]: route ? (AGENTS[route.agent as AgentId]?.hue ?? 'var(--accent)') : 'var(--accent)' }}>
               <div className='flex items-center gap-2 py-1 text-xs text-[color:var(--muted)]'>
                 <span className='dot' /><span className='dot' /><span className='dot' />
-                {settings.showRoute && route && <span>{route.name} · {route.node.replace(/^(Gemini|Groq|OpenRouter) \/ /, '')}</span>}
+                {settings.showRoute && route && <span>{route.name} · {route.node.replace(/^(Gemini|Groq|Kilo|OpenRouter) \/ /, '')}</span>}
               </div>
             </div>
           )}
