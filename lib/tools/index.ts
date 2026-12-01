@@ -1,20 +1,49 @@
 import { z } from 'zod';
 import { getAgent, listAgents, AgentId, ToolGroup } from '../agents';
-import { repoToolDefs, selfRepoToolDefs } from './github';
-import { webToolDefs } from './web';
-import { imageToolDefs } from './image';
-import { studyToolDefs } from './study';
-import { workspaceToolDefs } from './workspace';
+import {
+  getGitHubMe,
+  listRepoFiles,
+  readRepoFile,
+  pushToGitHubRepo,
+} from './github';
+import { webSearch, readWebPage } from './web';
+import { generateImageTool } from './image';
+import { makeQuiz, makeFlashcards } from './study';
+import { saveMemoryFact, renderMultiFileWorkspace } from './core';
 import { typescriptToolDefs } from './typescript';
 import { codeToolDefs } from './code';
 
+function toToolDef(tool: any, risk: 'read' | 'write' = 'read'): ToolDef {
+  return {
+    name: tool.name,
+    description: tool.description,
+    inputSchema: tool.inputSchema,
+    fn: async (args: any) => {
+      return await tool.execute(args);
+    },
+    risk,
+    requiresApproval: risk === 'write',
+  };
+}
+
 const TOOL_GROUP_MAP: Record<ToolGroup, () => ToolDef[]> = {
-  repo: () => repoToolDefs,
-  selfrepo: () => selfRepoToolDefs,
-  web: () => webToolDefs,
-  image: () => imageToolDefs,
-  study: () => studyToolDefs,
-  workspace: () => workspaceToolDefs,
+  repo: () => [
+    toToolDef(getGitHubMe, 'read'),
+    toToolDef(listRepoFiles, 'read'),
+    toToolDef(readRepoFile, 'read'),
+    toToolDef(pushToGitHubRepo, 'write'),
+  ],
+  selfrepo: () => [
+    toToolDef(listRepoFiles, 'read'),
+    toToolDef(readRepoFile, 'read'),
+  ],
+  web: () => [toToolDef(webSearch, 'read'), toToolDef(readWebPage, 'read')],
+  image: () => [toToolDef(generateImageTool, 'write')],
+  study: () => [toToolDef(makeQuiz, 'read'), toToolDef(makeFlashcards, 'read')],
+  workspace: () => [
+    toToolDef(saveMemoryFact, 'write'),
+    toToolDef(renderMultiFileWorkspace, 'read'),
+  ],
   typescript: () => typescriptToolDefs,
   code: () => codeToolDefs,
 };
