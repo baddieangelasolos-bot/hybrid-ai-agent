@@ -15,7 +15,7 @@ function runCommand(cmd: string, timeoutMs: number): { ok: boolean; output: stri
       maxBuffer: MAX_BUFFER,
       timeout: timeoutMs,
       cwd: process.cwd(),
-      shell: true,
+      shell: '/bin/bash',
     });
     return { ok: true, output: output || '(no output)' };
   } catch (err: any) {
@@ -40,23 +40,23 @@ export const codeToolDefs = [
     }),
     risk: 'write' as const,
     requiresApproval: true,
-    fn: async ({ language, code, timeoutMs }) => {
+    fn: async ({ language, code, timeoutMs }: { language: string; code: string; timeoutMs: number }) => {
       const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'edith-code-'));
       try {
         let cmd: string;
         if (language === 'node') {
           const file = path.join(tmpDir, 'script.js');
           fs.writeFileSync(file, code);
-          cmd = `node "${file}"`;
+          cmd = `node \"${file}\"`;
         } else if (language === 'python') {
           const file = path.join(tmpDir, 'script.py');
           fs.writeFileSync(file, code);
-          cmd = `python3 "${file}"`;
+          cmd = `python3 \"${file}\"`;
         } else {
           const file = path.join(tmpDir, 'script.sh');
           fs.writeFileSync(file, code);
           fs.chmodSync(file, 0o700);
-          cmd = `bash "${file}"`;
+          cmd = `bash \"${file}\"`;
         }
         return runCommand(cmd, timeoutMs);
       } finally {

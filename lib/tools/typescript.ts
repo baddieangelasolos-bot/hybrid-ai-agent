@@ -9,7 +9,7 @@ export const typescriptToolDefs = [
       files: z.array(z.string()).optional().describe('Specific files to check (optional; defaults to whole project)'),
     }),
     risk: 'read' as const,
-    fn: async ({ files }) => {
+    fn: async ({ files }: { files?: string[] }) => {
       try {
         const cmd = files && files.length > 0
           ? `npx tsc --noEmit ${files.join(' ')}`
