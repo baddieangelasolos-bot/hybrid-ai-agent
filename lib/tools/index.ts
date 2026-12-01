@@ -6,6 +6,7 @@ import { imageToolDefs } from './image';
 import { studyToolDefs } from './study';
 import { workspaceToolDefs } from './workspace';
 import { typescriptToolDefs } from './typescript';
+import { codeToolDefs } from './code';
 
 const TOOL_GROUP_MAP: Record<ToolGroup, () => ToolDef[]> = {
   repo: () => repoToolDefs,
@@ -15,6 +16,7 @@ const TOOL_GROUP_MAP: Record<ToolGroup, () => ToolDef[]> = {
   study: () => studyToolDefs,
   workspace: () => workspaceToolDefs,
   typescript: () => typescriptToolDefs,
+  code: () => codeToolDefs,
 };
 
 interface BuildToolsOpts {
@@ -65,5 +67,5 @@ export function buildToolsFor(opts: BuildToolsOpts = {}): ToolDef[] {
 }
 
 export function listToolGroups(): ToolGroup[] {
-  return ['repo', 'selfrepo', 'web', 'image', 'study', 'workspace', 'typescript'];
+  return ['repo', 'selfrepo', 'web', 'image', 'study', 'workspace', 'typescript', 'code'];
 }
