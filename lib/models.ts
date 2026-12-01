@@ -5,7 +5,7 @@
  * (a free call that uses no tokens), so a retired or misspelled id is skipped, never fatal.
  */
 
-export type Provider = 'groq' | 'gemini' | 'openrouter';
+export type Provider = 'groq' | 'gemini' | 'openrouter' | 'kilo';
 export type Tier = 'frontier' | 'strong' | 'fast' | 'tiny';
 export type ReasoningKind = 'gemini' | 'gpt-oss' | 'qwen' | 'none';
 
@@ -52,8 +52,19 @@ export const MODELS: ModelDef[] = [
   def({ provider: 'groq', id: 'llama-3.3-70b-versatile', label: 'Llama 3.3 70B', tier: 'strong', vision: false, docs: false, tools: true, ctx: 131_072, maxOut: 2048, inTpm: 6000, reasoning: 'none', free: 'Only if your Groq plan still lists it', best: 'General quality fallback' }),
   def({ provider: 'groq', id: 'llama-3.1-8b-instant', label: 'Llama 3.1 8B Instant', tier: 'tiny', vision: false, docs: false, tools: true, ctx: 131_072, maxOut: 2048, inTpm: 6000, reasoning: 'none', free: 'Free plan, own quota pool', best: 'Instant replies, last-resort fallback' }),
 
+  /* -------------------------------- Kilo Gateway -------------------------------- */
+  def({ provider: 'kilo', id: 'nvidia/nemotron-3-ultra-550b-a55b:free', label: 'Nemotron 3 Ultra 550B', tier: 'frontier', vision: false, docs: false, tools: true, ctx: 1_000_000, maxOut: 65536, reasoning: 'none', free: '$0.00 free tier (Kilo Gateway)', best: 'Deep reasoning, 1M context coding and research' }),
+  def({ provider: 'kilo', id: 'nvidia/nemotron-3.5-super-vl:free', label: 'Nemotron 3.5 Super VL', tier: 'strong', vision: true, docs: false, tools: true, ctx: 1_000_000, maxOut: 131072, reasoning: 'none', free: '$0.00 free tier (Kilo Gateway)', best: '1M context multimodal vision, coding and docs' }),
+  def({ provider: 'kilo', id: 'nvidia/nemotron-3.5-lightning:free', label: 'Nemotron 3.5 Lightning', tier: 'fast', vision: false, docs: false, tools: true, ctx: 1_000_000, maxOut: 65536, reasoning: 'none', free: '$0.00 free tier (Kilo Gateway)', best: 'Fast 1M context text and agent fallback' }),
+  def({ provider: 'kilo', id: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', label: 'Nemotron 3 Nano Omni 30B', tier: 'fast', vision: true, docs: false, tools: true, ctx: 256_000, maxOut: 65536, reasoning: 'none', free: '$0.00 free tier (Kilo Gateway)', best: 'Compact multimodal reasoning fallback' }),
+  def({ provider: 'kilo', id: 'cohere/north-mini-code:free', label: 'Cohere North Mini Code', tier: 'strong', vision: false, docs: false, tools: true, ctx: 256_000, maxOut: 32768, reasoning: 'none', free: '$0.00 free tier (Kilo Gateway)', best: 'Fast coding and repo tasks' }),
+  def({ provider: 'kilo', id: 'baidu/ernie-5.5-flash-preview:free', label: 'ERNIE 5.5 Flash', tier: 'fast', vision: false, docs: false, tools: true, ctx: 128_000, maxOut: 16384, reasoning: 'none', free: '$0.00 free tier (Kilo Gateway)', best: 'Fast general-purpose fallback' }),
+  def({ provider: 'kilo', id: 'liquid/lfm-3-1.7b:free', label: 'Liquid LFM 3 1.7B', tier: 'tiny', vision: false, docs: false, tools: true, ctx: 262_144, maxOut: 8192, reasoning: 'none', free: '$0.00 free tier (Kilo Gateway)', best: 'Ultra-light instant fallback' }),
+  def({ provider: 'kilo', id: 'kilo-auto/free', label: 'Kilo Auto Free', tier: 'strong', vision: false, docs: false, tools: true, ctx: 256_000, maxOut: 32768, reasoning: 'none', free: '$0.00 free router (Kilo Gateway)', best: 'Automatically routes to active free models' }),
+  def({ provider: 'kilo', id: 'openrouter/free', label: 'OpenRouter Pool (via Kilo)', tier: 'strong', vision: false, docs: false, tools: true, ctx: 131_072, maxOut: 16384, reasoning: 'none', free: '$0.00 free router (Kilo Gateway)', best: 'Routes across active OpenRouter free models' }),
+
   /* --------------------------------- OpenRouter --------------------------------- */
-  def({ provider: 'openrouter', id: 'openai/gpt-oss-120b:free', label: 'OpenRouter free model', tier: 'strong', vision: false, docs: false, tools: true, ctx: 131_072, maxOut: 2048, reasoning: 'none', free: 'Free models, about 50 req/day', best: 'Third provider if Google and Groq are both out' }),
+  def({ provider: 'openrouter', id: 'openai/gpt-oss-120b:free', label: 'OpenRouter free model', tier: 'strong', vision: false, docs: false, tools: true, ctx: 131_072, maxOut: 2048, reasoning: 'none', free: 'Free models, about 50 req/day', best: 'Fourth provider if Google, Groq and Kilo are out' }),
 ];
 
 export const MODEL_BY_KEY: Record<string, ModelDef> = Object.fromEntries(MODELS.map((m) => [m.key, m]));
@@ -77,8 +88,8 @@ export const SPECIAL_MODELS: SpecialModel[] = [
   { id: 'canopylabs/orpheus-arabic-saudi', provider: 'groq', label: 'Orpheus Arabic', role: 'Text-to-speech (reserved)', note: 'Needs one-time terms acceptance in the Groq console' },
 ];
 
-export const PROVIDER_LABEL: Record<Provider, string> = { groq: 'Groq', gemini: 'Google AI Studio', openrouter: 'OpenRouter' };
-export const PROVIDER_ENV: Record<Provider, string> = { groq: 'GROQ_API_KEY', gemini: 'GEMINI_API_KEY', openrouter: 'OPENROUTER_API_KEY' };
+export const PROVIDER_LABEL: Record<Provider, string> = { groq: 'Groq', gemini: 'Google AI Studio', kilo: 'Kilo Gateway', openrouter: 'OpenRouter' };
+export const PROVIDER_ENV: Record<Provider, string> = { groq: 'GROQ_API_KEY', gemini: 'GEMINI_API_KEY', kilo: 'KILO_API_KEY', openrouter: 'OPENROUTER_API_KEY' };
 
 export function providerConfigured(p: Provider): boolean {
   return Boolean(process.env[PROVIDER_ENV[p]]?.trim());

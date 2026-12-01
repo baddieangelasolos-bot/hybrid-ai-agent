@@ -354,7 +354,7 @@ function MessageView({ message, isLast, busy }: { message: UIMessage; isLast: bo
               <Icon name={agent.icon} size={12} /> {agent.name}
             </span>
           )}
-          {meta.model && <span className='font-mono'>{meta.model.replace(/^(Gemini|Groq|OpenRouter) \/ /, '')}</span>}
+          {meta.model && <span className='font-mono'>{meta.model.replace(/^(Gemini|Groq|Kilo|OpenRouter) \/ /, '')}</span>}
         </div>
       )}
       {!streamingThis && (
