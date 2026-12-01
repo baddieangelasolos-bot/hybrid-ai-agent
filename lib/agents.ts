@@ -1,3 +1,5 @@
+import { MODEL_BY_KEY } from './models';
+
 export type AgentId =
   | 'auto'
   | 'coder'
@@ -43,8 +45,8 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     tagline: 'Let the router pick the best agent',
     hue: 'slate',
     icon: 'Zap',
-    chain: ['google/gemini-2.5-pro', 'google/gemini-2.0-flash', 'openai/gpt-5-mini', 'openrouter/auto', 'x-ai/grok-4-fast', 'deepseek/deepseek-chat-v3-0324', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507', 'anthropic/claude-opus-4.6'], 
-effort: 'medium',
+    chain: ['google/gemini-2.5-pro', 'google/gemini-2.0-flash', 'openai/gpt-5-mini', 'openrouter/auto', 'x-ai/grok-4-fast', 'deepseek/deepseek-chat-v3-0324', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507', 'anthropic/claude-opus-4.6'],
+    effort: 'medium',
     ttftMs: 3000,
     maxSteps: 5,
   },
@@ -54,8 +56,8 @@ effort: 'medium',
     tagline: 'Write, refactor, and debug code',
     hue: 'blue',
     icon: 'Code2',
-    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'], 
-effort: 'medium',
+    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    effort: 'medium',
     ttftMs: 3000,
     maxSteps: 6,
     tools: ['repo', 'selfrepo', 'web', 'workspace'],
@@ -66,8 +68,8 @@ effort: 'medium',
     tagline: 'Deep research and technical answers',
     hue: 'purple',
     icon: 'Brain',
-    chain: ['google/gemini-2.5-pro', 'anthropic/claude-opus-4.6', 'openai/gpt-5-mini', 'x-ai/grok-4-fast', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'], 
-effort: 'high',
+    chain: ['google/gemini-2.5-pro', 'anthropic/claude-opus-4.6', 'openai/gpt-5-mini', 'x-ai/grok-4-fast', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    effort: 'high',
     ttftMs: 3000,
     maxSteps: 6,
     tools: ['repo', 'selfrepo', 'web', 'workspace'],
@@ -78,8 +80,8 @@ effort: 'high',
     tagline: 'Routes tasks to the best specialist agent',
     hue: 'indigo',
     icon: 'Users',
-    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'], 
-effort: 'medium',
+    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    effort: 'medium',
     ttftMs: 3000,
     maxSteps: 4,
     tools: ['repo', 'selfrepo', 'web'],
@@ -90,8 +92,8 @@ effort: 'medium',
     tagline: 'Think about thinking — self-improvement and meta-cognition',
     hue: 'pink',
     icon: 'Sparkles',
-    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'], 
-effort: 'medium',
+    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    effort: 'medium',
     ttftMs: 3000,
     maxSteps: 4,
     tools: ['selfrepo', 'web', 'workspace'],
@@ -102,8 +104,8 @@ effort: 'medium',
     tagline: 'Break goals into steps and track progress',
     hue: 'amber',
     icon: 'List',
-    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'], 
-effort: 'medium',
+    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    effort: 'medium',
     ttftMs: 3000,
     maxSteps: 5,
     tools: ['repo', 'selfrepo', 'web', 'workspace'],
@@ -114,8 +116,8 @@ effort: 'medium',
     tagline: 'Full access to everything — manual selection only',
     hue: 'emerald',
     icon: 'Shield',
-    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'], 
-effort: 'high',
+    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    effort: 'high',
     ttftMs: 3000,
     maxSteps: 10,
     tools: ['repo', 'selfrepo', 'web', 'image', 'study', 'workspace'],
@@ -127,8 +129,8 @@ effort: 'high',
     tagline: 'HSC (Bangladesh) curriculum help — NCTB, board exams, subjects',
     hue: 'rose',
     icon: 'BookOpen',
-    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'], 
-effort: 'medium',
+    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    effort: 'medium',
     ttftMs: 3000,
     maxSteps: 5,
     tools: ['study', 'web', 'repo'],
@@ -139,8 +141,8 @@ effort: 'medium',
     tagline: 'Browse and extract information from the web',
     hue: 'orange',
     icon: 'Globe',
-    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'], 
-effort: 'medium',
+    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    effort: 'medium',
     ttftMs: 3000,
     maxSteps: 6,
     tools: ['web', 'repo'],
@@ -151,8 +153,8 @@ effort: 'medium',
     tagline: 'Search your personal files and knowledge base',
     hue: 'cyan',
     icon: 'Search',
-    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'], 
-effort: 'medium',
+    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    effort: 'medium',
     ttftMs: 3000,
     maxSteps: 5,
     tools: ['selfrepo', 'workspace'],
@@ -163,8 +165,8 @@ effort: 'medium',
     tagline: 'Modify this app — read, write, push files to GitHub',
     hue: 'violet',
     icon: 'Edit3',
-    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'], 
-effort: 'high',
+    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    effort: 'high',
     ttftMs: 3000,
     maxSteps: 8,
     tools: ['selfrepo', 'repo', 'web', 'workspace'],
@@ -175,8 +177,8 @@ effort: 'high',
     tagline: 'Deploy, check builds, and manage Vercel projects',
     hue: 'slate',
     icon: 'Cloud',
-    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'], 
-effort: 'medium',
+    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    effort: 'medium',
     ttftMs: 3000,
     maxSteps: 5,
     tools: ['web', 'repo', 'selfrepo'],
@@ -187,8 +189,8 @@ effort: 'medium',
     tagline: 'Translate between English and Bangla',
     hue: 'lime',
     icon: 'Languages',
-    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'], 
-effort: 'medium',
+    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    effort: 'medium',
     ttftMs: 3000,
     maxSteps: 3,
     tools: ['web', 'repo'],
@@ -199,13 +201,16 @@ effort: 'medium',
     tagline: 'Create images from descriptions',
     hue: 'fuchsia',
     icon: 'Image',
-    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'], 
-effort: 'low',
+    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    effort: 'low',
     ttftMs: 3000,
     maxSteps: 2,
     tools: ['image', 'web'],
   },
 };
+
+/** Backwards-compatible alias for modules that import AGENTS directly. */
+export const AGENTS = AGENT_REGISTRY;
 
 export const AGENT_ORDER: AgentId[] = [
   'auto',
@@ -235,4 +240,26 @@ export function listAgents(): AgentDef[] {
 export function canRouteTo(id: AgentId): boolean {
   // 'oneforall' is manual-only: never auto-selected by the orchestrator.
   return id !== 'oneforall' && id !== 'meta' && id !== 'selfmod';
+}
+
+/** Map a user-supplied agent string to a valid AgentId; defaults to 'auto'. */
+export function normalizeAgent(agent?: string | null): AgentId {
+  if (agent && typeof agent === 'string' && agent in AGENT_REGISTRY) return agent;
+  return 'auto';
+}
+
+/** Return the user's saved effort if valid, otherwise the agent default. */
+export function effectiveEffort(agentId: AgentId, savedEffort: Effort | null): Effort {
+  const valid: Effort[] = ['minimal', 'low', 'medium', 'high'];
+  if (savedEffort && valid.includes(savedEffort)) return savedEffort;
+  return AGENT_REGISTRY[agentId].effort;
+}
+
+/** Return the user's saved model order if valid, otherwise the agent chain. */
+export function effectiveChain(agent: AgentId, order?: string[]): string[] {
+  if (order && order.length > 0) {
+    const valid = order.filter((k) => k in MODEL_BY_KEY);
+    if (valid.length > 0) return valid;
+  }
+  return [...AGENT_REGISTRY[agent].chain];
 }
