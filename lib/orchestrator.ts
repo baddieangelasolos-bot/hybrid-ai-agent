@@ -45,4 +45,3 @@ export function getAvailableAgents(userId: string) {
 export function isAutoSelectable(agentId: string): boolean {
   return canRouteTo(agentId as AgentId);
 }
-}
