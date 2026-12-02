@@ -27,7 +27,7 @@ export function connectorLines(permissions: Record<string, Permission>): string[
  */
 export interface ActiveToolset {
   activeNames: string[];
-  tools: Record<string, { description?: string } | undefined>;
+  tools: Record<string, { description?: string | ((options: never) => string) } | undefined>;
 }
 
 export function capabilityBlock(agentId: AgentId, toolset: ActiveToolset, permissions: Record<string, Permission>): string {

@@ -18,6 +18,7 @@ import type { MemoryFact, Permission } from '@/lib/types';
 import { speak } from '@/lib/voice';
 import ConnectorsDrawer from './ConnectorsDrawer';
 import Logo from './Logo';
+import TaskBridge from './TaskBridge';
 
 /* -------------------------------------------------------------------------- */
 /*                                 app context                                */
@@ -623,7 +624,7 @@ function ChatEngine({ children, facts, addMemory }: { children: ReactNode; facts
   const exportAll = useCallback(async () => {
     const out: { meta: ThreadMeta; messages: UIMessage[] }[] = [];
     for (const t of threadsRef.current) out.push({ meta: t, messages: await loadThread(t.id) });
-    return JSON.stringify({ exportedAt: new Date().toISOString(), app: 'Hybrid AI Agent', memory: facts, profile, threads: out }, null, 2);
+    return JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), app: 'Hybrid AI Agent', memory: facts, profile, threads: out }, null, 2);
   }, [facts, profile]);
 
   /* ---------- url hooks: PWA shortcut ---------- */
@@ -816,7 +817,7 @@ export default function AppProviders({ children }: { children: ReactNode }) {
   );
   const logout = useCallback(async () => {
     await apiRequest('/api/auth', { method: 'DELETE' });
-    window.location.href = '/';
+    window.location.assign(new URL('/', window.location.origin).toString());
   }, []);
   const openConnectors = useCallback((notice?: string) => setDrawer({ open: true, notice: notice ? { type: 'ok', text: notice } : null }), []);
 
@@ -838,6 +839,7 @@ export default function AppProviders({ children }: { children: ReactNode }) {
       <ChatEngine facts={facts} addMemory={addMemory}>
         {children}
       </ChatEngine>
+      <TaskBridge />
       <ConnectorsDrawer open={drawer.open} onClose={() => setDrawer({ open: false, notice: null })} permissions={permissions} onPermissionsChange={onPermissions} initialNotice={drawer.notice ?? undefined} />
       <div className='pointer-events-none fixed inset-x-0 z-[70] flex flex-col items-center gap-2 px-4' style={{ top: 'calc(env(safe-area-inset-top) + 68px)' }}>
         {notices.map((n) => (

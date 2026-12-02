@@ -1,5 +1,4 @@
 import { errMsg } from '../http';
-import { redactSecrets } from '../security';
 import { drivePut, driveConfigured } from '../drive';
 
 export interface IngestResult {

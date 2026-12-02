@@ -96,7 +96,7 @@ export function makeRepoTools(cfgOf: () => GhCfg) {
       try {
         const params: Record<string, string> = {};
         if (type) params.type = type;
-        const data = (await gh('/user/repos', { params })) as any[];
+        const data = (await gh('/user/repos', { params })) as { full_name: string; private: boolean; html_url: string; description: string | null }[];
         return {
           ok: true,
           repos: data.map((r) => ({ name: r.full_name, private: r.private, url: r.html_url, description: r.description })),
@@ -161,7 +161,7 @@ export function makeRepoTools(cfgOf: () => GhCfg) {
     execute: async ({ owner, repo: repoName, branch }) => {
       try {
         const repoPath = `${owner}/${repoName}`;
-        const ref = branch || ((await gh(`/repos/${repoPath}`)) as any).default_branch;
+        const ref = branch || ((await gh(`/repos/${repoPath}`)) as { default_branch: string }).default_branch;
         const data = (await gh(`/repos/${repoPath}/git/trees/${encodeURIComponent(ref)}?recursive=1`)) as {
           tree: { path: string; type: string }[];
           truncated?: boolean;

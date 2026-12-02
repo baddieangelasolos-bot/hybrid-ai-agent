@@ -24,7 +24,7 @@ function safe(e: unknown): string {
   return redactSecrets(errMsg(e)).slice(0, 160);
 }
 
-function httpVerdict(status: number, name: string): Check['status'] {
+function httpVerdict(status: number, _name: string): Check['status'] {
   if (status >= 200 && status < 300) return 'ok';
   if (status === 429) return 'warn';
   return 'fail';

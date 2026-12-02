@@ -12,9 +12,11 @@ import { redactSecrets } from '@/lib/security';
 import { detectSkill } from '@/lib/skills';
 import { REPLY_MARK, replyForModel } from '@/lib/markers';
 import { profileBlock } from '@/lib/profile';
+import { configureDurableStores } from '@/lib/durable';
+import { hydrateQuotaLedger } from '@/lib/failover';
 import { MODEL_BY_KEY } from '@/lib/models';
-import { ingestRepo } from '@/lib/agents/git-ingest';
-import { installSkill } from '@/lib/agents/self-modifier';
+
+configureDurableStores();
 import { loadSkill } from '@/lib/skills/lazy';
 
 export const runtime = 'nodejs';
@@ -73,6 +75,7 @@ export async function POST(req: Request): Promise<Response> {
   const rawMessages = body.messages as UIMessage[];
   const messages = rawMessages.map(withReadableReplies);
   absorbClientCooldowns(body.cooldowns);
+  void hydrateQuotaLedger();
 
   const lastUser = lastUserMessage(rawMessages);
   const lastParts = (lastUser?.parts ?? []) as unknown as PartLike[];
@@ -80,34 +83,12 @@ export async function POST(req: Request): Promise<Response> {
   const hasImage = lastParts.some((p) => p.type === 'file' && (p.mediaType ?? '').startsWith('image/'));
   const hasDoc = lastParts.some((p) => p.type === 'file' && !(p.mediaType ?? '').startsWith('image/'));
 
-  // 1. Git Ingest & Self-Modify Logic
-  const ghUrlMatch = userText.match(/https?:\/\/github\.com\/[^\/\s]+\/[^\/\s]+/);
-  const isInstallCommand = /\binstall\b.*\bskill\b/i.test(userText);
-
-  if (ghUrlMatch && !isInstallCommand) {
-    try {
-      const ingest = await ingestRepo(ghUrlMatch[0], { saveToDrive: true });
-      return json({ ok: true, message: ingest.summary, content: ingest.content });
-    } catch (e) {
-      return json({ ok: false, message: errMsg(e) }, 500);
-    }
-  }
-
-  if (ghUrlMatch && isInstallCommand) {
-    try {
-      const ingest = await ingestRepo(ghUrlMatch[0]);
-      const slugMatch = userText.match(/\bskill\s+([a-z0-9-]+)\b/i);
-      const slug = slugMatch ? slugMatch[1].toLowerCase() : ghUrlMatch[0].split('/').pop() || 'new-skill';
-      const result = await installSkill(slug, ingest.content);
-      return json({ ok: result.ok, message: result.message });
-    } catch (e) {
-      return json({ ok: false, message: errMsg(e) }, 500);
-    }
-  }
-
-  // 2. Normal Routing & Lazy Skill Lookup
+  // Repo ingestion and skill installation are explicit tools inside the coder/expert/leader
+  // toolsets (and the Self-Modifier), so they stream like every other tool call and respect
+  // incognito + approval gates. Custom skills are matched only as a leading slash command.
   const skill = detectSkill(userText).skill;
-  const customSkill = !skill ? await loadSkill(userText.toLowerCase()) : null;
+  const slugMatch = !skill ? userText.trim().match(/^\/([a-z0-9-]+)(?:\s|$)/i) : null;
+  const customSkill = slugMatch ? await loadSkill(slugMatch[1].toLowerCase()) : null;
   const activeSkill = skill || customSkill;
 
   const requested = normalizeAgent(body.agent);

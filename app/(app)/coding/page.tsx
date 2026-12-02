@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PageScroll } from '@/components/AppShell';
 import { Icon } from '@/components/Icons';
 import { useApp } from '@/components/AppProviders';
+import { apiRequest } from '@/lib/api';
 import {
   CODING_STATUS_ORDER,
   appendLog,
@@ -42,6 +43,9 @@ export default function CodingPage() {
   const [plan, setPlan] = useState('');
   const [patch, setPatch] = useState('');
   const [confirming, setConfirming] = useState<{ target: CodingStatus; op: string } | null>(null);
+  const [filterText, setFilterText] = useState('');
+  const [filterStatus, setFilterStatus] = useState('all');
+  const [filterRepo, setFilterRepo] = useState('all');
 
   const refresh = useCallback(async () => {
     setSessions(await listSessions());
@@ -106,10 +110,28 @@ export default function CodingPage() {
       setConfirming(null);
       return;
     }
-    const next = await updateSession(open.id, { approvals: [...open.approvals, { at: Date.now(), kind: confirming.op === 'Deploy to production' ? 'deploy' : 'push_protected', decision: 'approved' }] });
+    const kind: 'push_protected' | 'deploy' = confirming.target === 'deployed' ? 'deploy' : 'push_protected';
+    const next = await updateSession(open.id, { approvals: [...open.approvals, { at: Date.now(), kind, decision: 'approved' }] });
     if (next) setOpen(next);
-    app.notify('Approved in the session record. The actual push or deploy must still be verified from real tool output before it counts as done.');
-    await applyTransition(confirming.target);
+    if (kind === 'push_protected') {
+      const v = await apiRequest<{ verified?: boolean; sha?: string }>('/api/coding/verify', { method: 'POST', body: { provider: 'github', repo: open.repo, branch: open.branch, baseCommit: open.baseCommit } });
+      if (v.ok && v.data?.verified) {
+        await appendLog(open.id, 'Push verified from GitHub API: head ' + (v.data.sha ?? '').slice(0, 10));
+        await applyTransition('pushed');
+      } else {
+        app.notify(v.ok ? 'GitHub does not show a new head for ' + (open.repo ?? 'the repo') + '@' + (open.branch ?? '?') + ' yet. Status stays at Committed until the push is real.' : 'Push could not be verified (' + v.message + '). Status stays at Committed.');
+        setConfirming(null);
+      }
+      return;
+    }
+    const d = await apiRequest<{ verified?: boolean; deployment?: { state?: string; created?: number; url?: string } }>('/api/coding/verify', { method: 'POST', body: { provider: 'vercel' } });
+    if (d.ok && d.data?.verified) {
+      await appendLog(open.id, 'Deploy verified from Vercel API: ' + (d.data.deployment?.url ?? '') + ' is READY.');
+      await applyTransition('deployed');
+    } else {
+      app.notify(d.ok ? 'No READY deployment found yet. Status stays at Pushed until the deploy is real.' : 'Deploy could not be verified (' + d.message + '). Status stays at Pushed.');
+      setConfirming(null);
+    }
   };
 
   const download = () => {
@@ -121,6 +143,17 @@ export default function CodingPage() {
     a.click();
     URL.revokeObjectURL(a.href);
   };
+
+  const repos = useMemo(() => ['all', ...[...new Set(sessions.map((s) => s.repo).filter((r): r is string => Boolean(r)))]], [sessions]);
+  const filtered = useMemo(() => {
+    const q = filterText.trim().toLowerCase();
+    return sessions.filter((s) => {
+      if (filterStatus !== 'all' && s.status !== filterStatus) return false;
+      if (filterRepo !== 'all' && (s.repo ?? '') !== filterRepo) return false;
+      if (q && !(s.title.toLowerCase().includes(q) || s.goal.toLowerCase().includes(q))) return false;
+      return true;
+    });
+  }, [sessions, filterText, filterStatus, filterRepo]);
 
   if (open) {
     return (
@@ -204,7 +237,7 @@ export default function CodingPage() {
   }
 
   return (
-    <PageScroll title='Coding Sessions' subtitle={sessions.length === 0 ? 'Persistent workspaces for coding work' : sessions.length + ' session(s)'}>
+    <PageScroll title='Coding Sessions' subtitle={sessions.length === 0 ? 'Persistent workspaces for coding work' : filtered.length + ' of ' + sessions.length + ' session(s)'}>
       <section className='card mb-4 p-3.5'>
         <h2 className='mb-2 text-[15px] font-semibold'>New session</h2>
         <input className='field mb-2' placeholder='Session title' value={title} maxLength={100} onChange={(e) => setTitle(e.target.value)} />
@@ -220,8 +253,27 @@ export default function CodingPage() {
 
       {sessions.length === 0 && <div className='card p-6 text-center text-[13px] text-[color:var(--muted)]'>Sessions persist the plan, repository context, changed files, logs, checkpoints and test results, and can be resumed after a refresh or interruption.</div>}
 
+      {sessions.length > 0 && (
+        <div className='card mb-4 flex flex-wrap gap-2 p-3'>
+          <input className='field min-w-40 flex-1' placeholder='Search title or goal' value={filterText} onChange={(e) => setFilterText(e.target.value)} />
+          <select className='field w-40' value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} aria-label='Filter by status'>
+            <option value='all'>All statuses</option>
+            {CODING_STATUS_ORDER.map((s) => (
+              <option key={s} value={s}>{STATUS_LABEL[s]}</option>
+            ))}
+            <option value='paused'>Paused</option>
+            <option value='failed'>Failed</option>
+          </select>
+          <select className='field w-40' value={filterRepo} onChange={(e) => setFilterRepo(e.target.value)} aria-label='Filter by repository'>
+            {repos.map((r) => (
+              <option key={r} value={r}>{r === 'all' ? 'All repos' : r}</option>
+            ))}
+          </select>
+        </div>
+      )}
+
       <ul className='space-y-2'>
-        {sessions.map((s) => (
+        {filtered.map((s) => (
           <li key={s.id}>
             <button className='card flex w-full items-center gap-3 p-3.5 text-left' onClick={() => void openSession(s.id)}>
               <span className='grid h-9 w-9 flex-none place-items-center rounded-xl text-white' style={{ background: 'var(--accent)' }}>

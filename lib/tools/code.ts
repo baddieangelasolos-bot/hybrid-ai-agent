@@ -18,9 +18,10 @@ function runCommand(cmd: string, timeoutMs: number): { ok: boolean; output: stri
       shell: '/bin/bash',
     });
     return { ok: true, output: output || '(no output)' };
-  } catch (err: any) {
-    const stdout = err.stdout ? err.stdout.toString() : '';
-    const stderr = err.stderr ? err.stderr.toString() : '';
+  } catch (err) {
+    const eo = err as { stdout?: unknown; stderr?: unknown };
+    const stdout = eo.stdout ? String(eo.stdout) : '';
+    const stderr = eo.stderr ? String(eo.stderr) : '';
     return {
       ok: false,
       output: stdout || '',

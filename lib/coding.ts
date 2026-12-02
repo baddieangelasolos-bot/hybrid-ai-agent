@@ -121,7 +121,7 @@ export async function appendLog(id: string, message: string): Promise<CodingSess
 }
 
 export async function deleteSession(id: string): Promise<void> {
-  await storage.save(sessionKey(id), null);
+  await storage.remove(sessionKey(id));
   await writeIndex((await listSessions()).filter((s) => s.id !== id));
 }
 
@@ -148,7 +148,7 @@ export function exportSessionText(session: CodingSession): string {
 
 /** Protected operations always need an explicit user decision before they are recorded as done. */
 export function requiresApproval(status: CodingStatus, target: CodingStatus): ProtectedOperation | null {
-  if (target === 'pushed' && status === 'committed') return 'push_protected';
+  if (target === 'pushed') return 'push_protected';
   if (target === 'deployed') return 'deploy';
   return null;
 }

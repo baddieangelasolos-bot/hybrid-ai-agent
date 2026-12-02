@@ -39,6 +39,13 @@ const GROUPS: { key: string; label: string; statuses: TaskStatus[] }[] = [
   { key: 'done', label: 'Completed', statuses: ['completed', 'cancelled'] },
 ];
 
+const TASK_TYPES: { key: string; label: string; placeholder: string }[] = [
+  { key: 'research', label: 'Research', placeholder: 'Research question or topic' },
+  { key: 'web-monitor', label: 'Web monitor', placeholder: 'URL to watch, e.g. https://example.com/pricing' },
+  { key: 'coding', label: 'Coding', placeholder: 'Describe the coding task; pushes require your approval' },
+  { key: 'browser', label: 'Browser read', placeholder: 'URL to read, e.g. https://example.com' },
+];
+
 function timeAgo(ts: number | null): string {
   if (!ts) return '';
   const s = Math.max(0, Math.round((Date.now() - ts) / 1000));
@@ -56,29 +63,10 @@ export default function TasksPage() {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [query, setQuery] = useState('');
+  const [taskType, setTaskType] = useState('research');
+  const [showArchived, setShowArchived] = useState(false);
   const prevRef = useRef<Map<string, TaskRecord>>(new Map());
   const firstLoad = useRef(true);
-
-  const refresh = useCallback(async () => {
-    const r = await fetchTasks();
-    if (r.error) {
-      setError(r.error);
-      return;
-    }
-    setError(null);
-    if (firstLoad.current) {
-      firstLoad.current = false;
-      const restored = await restoreIfEmpty(r.tasks);
-      if (restored > 0) {
-        const again = await fetchTasks();
-        if (!again.error) {
-          merge(again.tasks);
-          return;
-        }
-      }
-    }
-    merge(r.tasks);
-  }, [app]);
 
   function merge(next: TaskRecord[]) {
     for (const t of next) {
@@ -88,6 +76,27 @@ export default function TasksPage() {
     prevRef.current = new Map(next.map((t) => [t.id, t]));
     setTasks(next);
   }
+
+  const refresh = useCallback(async () => {
+    const r = await fetchTasks(showArchived);
+    if (r.error) {
+      setError(r.error);
+      return;
+    }
+    setError(null);
+    if (firstLoad.current) {
+      firstLoad.current = false;
+      const restored = await restoreIfEmpty(r.tasks);
+      if (restored > 0) {
+        const again = await fetchTasks(showArchived);
+        if (!again.error) {
+          merge(again.tasks);
+          return;
+        }
+      }
+    }
+    merge(r.tasks);
+  }, [showArchived]);
 
   useEffect(() => {
     void loadNotifications().then(setNotifications);
@@ -114,7 +123,7 @@ export default function TasksPage() {
   const submit = async () => {
     if (!title.trim() || !query.trim()) return;
     setBusy(true);
-    const r = await createTask({ type: 'research', title: title.trim(), request: query.trim(), idempotencyKey: 'research:' + query.trim().toLowerCase().slice(0, 120) });
+    const r = await createTask({ type: taskType, title: title.trim(), request: query.trim(), idempotencyKey: taskType + ':' + query.trim().toLowerCase().slice(0, 120) });
     setBusy(false);
     if (!r.ok) return app.notify(r.message ?? 'Could not create the task.');
     if (r.duplicate) app.notify('An identical task already exists.');
@@ -126,8 +135,11 @@ export default function TasksPage() {
   };
 
   const grouped = useMemo(() => {
-    return GROUPS.map((g) => ({ ...g, items: tasks.filter((t) => g.statuses.includes(t.status)) })).filter((g) => g.items.length > 0);
+    const live = tasks.filter((t) => t.archivedAt === null);
+    return GROUPS.map((g) => ({ ...g, items: live.filter((t) => g.statuses.includes(t.status)) })).filter((g) => g.items.length > 0);
   }, [tasks]);
+
+  const archived = useMemo(() => tasks.filter((t) => t.archivedAt !== null), [tasks]);
 
   const unread = notifications.filter((n) => !n.read).length;
 
@@ -140,11 +152,18 @@ export default function TasksPage() {
       )}
 
       <section className='card mb-4 p-3.5'>
-        <h2 className='mb-1 text-[15px] font-semibold'>New research task</h2>
+        <h2 className='mb-1 text-[15px] font-semibold'>New task</h2>
         <p className='mb-2.5 text-xs text-[color:var(--muted)]'>Runs in the background with checkpoints and retries. Uses free search and reader providers only.</p>
+        <div className='mb-2 flex flex-wrap gap-1.5'>
+          {TASK_TYPES.map((t) => (
+            <button key={t.key} className='ghost-btn !px-2.5 !py-1 text-xs' style={taskType === t.key ? { color: 'var(--accent)', borderColor: 'var(--accent)' } : undefined} onClick={() => setTaskType(t.key)}>
+              {t.label}
+            </button>
+          ))}
+        </div>
         <input className='field mb-2' placeholder='Task title (e.g. Compare free model quotas)' value={title} maxLength={100} onChange={(e) => setTitle(e.target.value)} />
         <div className='flex gap-2'>
-          <input className='field flex-1' placeholder='Research question or topic' value={query} maxLength={300} onChange={(e) => setQuery(e.target.value)} />
+          <input className='field flex-1' placeholder={TASK_TYPES.find((t) => t.key === taskType)?.placeholder ?? 'Task request'} value={query} maxLength={300} onChange={(e) => setQuery(e.target.value)} />
           <button className='rounded-xl bg-[var(--accent)] px-4 text-sm font-medium text-white disabled:opacity-50' disabled={busy || !title.trim() || !query.trim()} onClick={() => void submit()}>
             Start
           </button>
@@ -230,6 +249,9 @@ export default function TasksPage() {
                     {!['completed', 'cancelled', 'failed'].includes(t.status) && (
                       <button className='ghost-btn !px-2.5 !py-1 text-xs' disabled={busy} aria-label='Cancel task' onClick={() => void act(t.id, 'cancel')}><Icon name='x' size={13} /></button>
                     )}
+                    {['completed', 'cancelled', 'failed'].includes(t.status) && (
+                      <button className='ghost-btn !px-2.5 !py-1 text-xs' disabled={busy} aria-label='Dismiss task' title='Dismiss from the list (record is kept)' onClick={() => void act(t.id, 'archive')}><Icon name='x' size={13} /></button>
+                    )}
                   </div>
                 </div>
                 {expanded === t.id && (
@@ -261,6 +283,25 @@ export default function TasksPage() {
           </ul>
         </section>
       ))}
+
+      {showArchived && archived.length > 0 && (
+        <section className='mb-4'>
+          <h2 className='mb-2 px-1 text-[15px] font-semibold'>Archived</h2>
+          <ul className='space-y-1.5'>
+            {archived.map((t) => (
+              <li key={t.id} className='card flex items-center gap-2.5 p-3 text-[13px]' style={{ opacity: 0.7 }}>
+                <span className='min-w-0 flex-1 truncate'>{t.title}</span>
+                <span className='flex-none text-xs' style={{ color: STATUS_COLOR[t.status] }}>{statusLabel(t.status)}</span>
+                <span className='flex-none text-xs text-[color:var(--muted)]'>{timeAgo(t.archivedAt)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <button className='ghost-btn mb-3 w-full !py-1.5 text-xs' onClick={() => setShowArchived(!showArchived)}>
+        {showArchived ? 'Hide archived' : 'Show archived (' + archived.length + ')'}
+      </button>
 
       <p className='px-1 text-[11px] leading-relaxed text-[color:var(--muted)]'>
         While this page is open it drives the foreground worker every 15 seconds. Free serverless hosting does not guarantee background execution; task state is checkpointed and a snapshot is kept in your storage, so interrupted tasks are recovered and can always be resumed here.

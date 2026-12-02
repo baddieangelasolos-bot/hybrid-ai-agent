@@ -126,3 +126,25 @@ Task snapshots and coding sessions flow through the existing Drive-first storage
 - [x] Snapshot backup path
 - [x] 56 unit tests green; typecheck clean; build green
 - [x] Docs, env var names, rollback instructions
+
+## Audit round 2 (post-review fixes)
+
+The independent review flagged nine remaining gaps; this round closes them.
+
+| # | Finding | Fix |
+| --- | --- | --- |
+| 1 | DNS-rebinding defense incomplete: connection not pinned to the validated IP | `lib/safe-fetch.ts` now dials the literal validated address (`node:http`/`node:https` with a pinned `lookup` and SNI = hostname), retries each validated address, streams the body under the size cap, and every caller inherits the protection |
+| 2 | Webhook tool bypassed the shared fetch policy | `lib/tools/webhook.ts` now sends through `safeFetchText` (POST, https-only, redirects blocked, size/time capped) |
+| 3 | Reader returned no publish date | `lib/reader.ts` extracts `publishedAt` from Jina metadata, `article:published_time`, date metas and `<time datetime>` |
+| 4 | Health page could crash on stale model keys | `MODEL_BY_KEY` lookups are guarded in `app/(app)/health/page.tsx` |
+| 5 | Taskbar gaps: no restore-before-work, no archive UI, single task type | `restoreIfEmpty` runs before the first list render; completed/failed/cancelled tasks can be dismissed (archive) and viewed via "Show archived"; the composer offers research / web-monitor / coding / browser types |
+| 6 | Coding sessions: approval could fake push/deploy status; broad approval window; no list filters | `app/api/coding/verify` verifies a push from the GitHub branch API and a deploy from the Vercel deployment API; status only advances on verified evidence; `requiresApproval('pushed', …)` now always fires; list has search + status + repo filters; session deletion uses `storage.remove` |
+| 7 | Browser agent: no persistence, no injection banner, link leakage, extraction not wired | Sessions persist through app storage; flagged sessions show a persistent security banner; `extractLinks` keeps only public https hosts; new authenticated `/api/browser/extract` answers a goal about a page with untrusted-data framing; `form_fill` reports the honest no-automation capability note |
+| 8 | Notifications only appeared while the Taskbar was open; no settings restore/import | `components/TaskBridge.tsx` polls on every page and drives the worker; Settings > App and data gains Restore from backup with version checking, conflict detection (newer copy wins) and recursive secret stripping (`lib/import-export.ts`); exports now carry `version: 2` |
+| 9 | No ESLint; thin test coverage for new paths | ESLint 9 flat config (`eslint-config-next`) with a passing `npm run lint` wired into CI; 12 new tests (import/export parsing + secret stripping, session persistence, injection flagging, honest form_fill notice); lint + typecheck + tests + build all green |
+
+### Honest residual limits (unchanged by design)
+
+- The task store is still in-memory server-side; device snapshots plus the pluggable `configureTaskStore` remain the durability story until a free KV adapter is configured.
+- The browser agent is a read-only page reader on the free tier: it says so instead of faking forms, downloads or logins.
+- Task execution still only registers the research-family handlers; other task types create and track but need real handlers before they can run autonomously.

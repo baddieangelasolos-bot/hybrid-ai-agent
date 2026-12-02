@@ -16,9 +16,10 @@ export const typescriptToolDefs = [
           : 'npx tsc --noEmit';
         const output = execSync(cmd, { encoding: 'utf8', maxBuffer: 10 * 1024 * 1024, cwd: process.cwd() });
         return { ok: true, output: output || 'No TypeScript errors found.' };
-      } catch (err: any) {
-        const stdout = err.stdout ? err.stdout.toString() : '';
-        const stderr = err.stderr ? err.stderr.toString() : '';
+      } catch (err) {
+        const eo = (err as { stdout?: unknown; stderr?: unknown });
+        const stdout = eo.stdout ? String(eo.stdout) : '';
+        const stderr = eo.stderr ? String(eo.stderr) : '';
         return {
           ok: false,
           error: stdout || stderr || String(err),

@@ -113,6 +113,7 @@ export async function createTask(input: CreateTaskInput): Promise<{ task: TaskRe
     errorCategory: null,
     userMessage: null,
     idempotencyKey: input.idempotencyKey ?? null,
+    archivedAt: null,
     events: [event('created', 'Task created')],
   };
   await store.save(task);
@@ -157,6 +158,12 @@ export async function applyAction(taskId: string, userId: string, action: TaskAc
       task.completedAt = null;
       await transition(task, 'queued', 'Queued again by the user');
       break;
+    case 'archive': {
+      task.archivedAt = Date.now();
+      task.updatedAt = Date.now();
+      await taskStore().save(task);
+      break;
+    }
     case 'heartbeat':
       task.lastHeartbeatAt = Date.now();
       task.leaseExpiresAt = Date.now() + DEFAULT_LEASE.ttlMs;

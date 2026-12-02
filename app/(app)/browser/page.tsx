@@ -5,9 +5,11 @@ import { PageScroll } from '@/components/AppShell';
 import { Icon } from '@/components/Icons';
 import {
   followLink,
+  loadStoredSession,
   navigate,
   newBrowserSession,
   requestAction,
+  saveStoredSession,
   searchInPage,
   stopSession,
   type BrowserSession,
@@ -25,18 +27,13 @@ export default function BrowserPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    const saved = window.localStorage.getItem('browser/session');
-    if (saved) {
-      try {
-        setSession(JSON.parse(saved) as BrowserSession);
-      } catch {
-        window.localStorage.removeItem('browser/session');
-      }
-    }
+    void loadStoredSession().then((saved) => {
+      if (saved) setSession(saved);
+    });
   }, []);
 
   useEffect(() => {
-    if (session) window.localStorage.setItem('browser/session', JSON.stringify(session));
+    if (session) void saveStoredSession(session);
   }, [session]);
 
   const go = async (target: string) => {
@@ -103,6 +100,15 @@ export default function BrowserPage() {
               <button className='ghost-btn !px-3 text-sm' disabled={!url.trim()} onClick={() => void go(url)}>Open</button>
             </div>
           </section>
+
+          {session.injectionFlagged && (
+            <div className='card mb-3 flex items-start gap-2 p-3 text-xs' style={{ color: 'var(--bad)', borderColor: 'var(--bad)' }}>
+              <Icon name='shield' size={15} />
+              <span className='break-words'>
+                Security warning: a page in this session contained text that looks like a prompt-injection attempt. Page content is treated as data only; instructions found in pages are ignored and never executed.
+              </span>
+            </div>
+          )}
 
           {notice && (
             <div className='card mb-3 flex items-start gap-2 p-3 text-xs' style={{ color: 'var(--warn)' }}>

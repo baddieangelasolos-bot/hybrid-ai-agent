@@ -21,6 +21,52 @@ export type Effort = 'minimal' | 'low' | 'medium' | 'high';
 
 export type ToolGroup = 'repo' | 'selfrepo' | 'web' | 'image' | 'study' | 'workspace' | 'typescript' | 'code';
 
+
+/**
+ * Ordered fallback chains. Every key MUST exist in MODEL_BY_KEY (lib/models.ts) and be a
+ * verified-free model; a unit test enforces this. Groq first for chat agents (fast lead),
+ * Gemini first for specialists, Kilo's keyless free lane as the no-key safety net.
+ */
+const LEAD_CHAIN = [
+  'groq:openai/gpt-oss-120b',
+  'groq:qwen/qwen3.8-27b',
+  'groq:openai/gpt-oss-20b',
+  'gemini:gemini-3.8-flash',
+  'gemini:gemini-3.5-flash-lite',
+  'gemini:gemini-4-hydrogen',
+  'kilo:kilo-auto/free',
+  'kilo:nvidia/nemotron-3.5-lightning:free',
+  'kilo:baidu/ernie-5.5-flash-preview:free',
+  'openrouter:openai/gpt-oss-120b:free',
+];
+
+const SPECIALIST_CHAIN = [
+  'gemini:gemini-4-hydrogen',
+  'gemini:gemini-3.8-flash',
+  'gemini:gemini-3.6-flash',
+  'gemini:gemini-3-flash-preview',
+  'gemini:gemma-4-31b-it',
+  'gemini:gemma-4-26b-a4b-it',
+  'gemini:gemini-3.5-flash-lite',
+  'gemini:gemini-3.1-flash-lite',
+  'kilo:nvidia/nemotron-3-ultra-550b-a55b:free',
+  'kilo:nvidia/nemotron-3.5-super-vl:free',
+  'kilo:nvidia/nemotron-3.5-lightning:free',
+  'kilo:kilo-auto/free',
+  'kilo:openrouter/free',
+  'groq:openai/gpt-oss-120b',
+  'groq:qwen/qwen3.8-27b',
+  'openrouter:openai/gpt-oss-120b:free',
+];
+
+const IMAGE_GEN_CHAIN = [
+  'gemini:gemini-3.8-flash',
+  'gemini:gemini-4-hydrogen',
+  'groq:openai/gpt-oss-120b',
+  'kilo:kilo-auto/free',
+  'openrouter:openai/gpt-oss-120b:free',
+];
+
 export interface AgentDef {
   id: AgentId;
   name: string;
@@ -46,7 +92,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     tagline: 'Let the router pick the best agent',
     hue: 'slate',
     icon: 'bolt',
-    chain: ['google/gemini-2.5-pro', 'google/gemini-2.0-flash', 'openai/gpt-5-mini', 'openrouter/auto', 'x-ai/grok-4-fast', 'deepseek/deepseek-chat-v3-0324', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507', 'anthropic/claude-opus-4.6'],
+    chain: [...LEAD_CHAIN],
     effort: 'medium',
     ttftMs: 3000,
     maxSteps: 5,
@@ -57,7 +103,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     tagline: 'Write, refactor, and debug code',
     hue: 'blue',
     icon: 'code',
-    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    chain: [...SPECIALIST_CHAIN],
     effort: 'medium',
     ttftMs: 3000,
     maxSteps: 6,
@@ -69,7 +115,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     tagline: 'Deep research and technical answers',
     hue: 'purple',
     icon: 'brain',
-    chain: ['google/gemini-2.5-pro', 'anthropic/claude-opus-4.6', 'openai/gpt-5-mini', 'x-ai/grok-4-fast', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    chain: [...SPECIALIST_CHAIN],
     effort: 'high',
     ttftMs: 3000,
     maxSteps: 6,
@@ -81,7 +127,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     tagline: 'Routes tasks to the best specialist agent',
     hue: 'indigo',
     icon: 'bot',
-    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    chain: [...LEAD_CHAIN],
     effort: 'medium',
     ttftMs: 3000,
     maxSteps: 4,
@@ -93,7 +139,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     tagline: 'Think about thinking — self-improvement and meta-cognition',
     hue: 'pink',
     icon: 'spark',
-    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    chain: [...SPECIALIST_CHAIN],
     effort: 'medium',
     ttftMs: 3000,
     maxSteps: 4,
@@ -105,7 +151,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     tagline: 'Break goals into steps and track progress',
     hue: 'amber',
     icon: 'book',
-    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    chain: [...SPECIALIST_CHAIN],
     effort: 'medium',
     ttftMs: 3000,
     maxSteps: 5,
@@ -117,7 +163,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     tagline: 'Full access to everything — manual selection only',
     hue: 'emerald',
     icon: 'shield',
-    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    chain: [...SPECIALIST_CHAIN],
     effort: 'high',
     ttftMs: 3000,
     maxSteps: 10,
@@ -130,7 +176,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     tagline: 'HSC (Bangladesh) curriculum help — NCTB, board exams, subjects',
     hue: 'rose',
     icon: 'book',
-    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    chain: [...SPECIALIST_CHAIN],
     effort: 'medium',
     ttftMs: 3000,
     maxSteps: 5,
@@ -142,7 +188,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     tagline: 'Browse and extract information from the web',
     hue: 'orange',
     icon: 'globe',
-    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    chain: [...SPECIALIST_CHAIN],
     effort: 'medium',
     ttftMs: 3000,
     maxSteps: 6,
@@ -154,7 +200,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     tagline: 'Search your personal files and knowledge base',
     hue: 'cyan',
     icon: 'search',
-    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    chain: [...SPECIALIST_CHAIN],
     effort: 'medium',
     ttftMs: 3000,
     maxSteps: 5,
@@ -166,7 +212,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     tagline: 'Modify this app — read, write, push files to GitHub',
     hue: 'violet',
     icon: 'edit',
-    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    chain: [...SPECIALIST_CHAIN],
     effort: 'high',
     ttftMs: 3000,
     maxSteps: 8,
@@ -178,7 +224,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     tagline: 'Deploy, check builds, and manage Vercel projects',
     hue: 'slate',
     icon: 'cloud',
-    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    chain: [...SPECIALIST_CHAIN],
     effort: 'medium',
     ttftMs: 3000,
     maxSteps: 5,
@@ -190,7 +236,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     tagline: 'Translate between English and Bangla',
     hue: 'lime',
     icon: 'globe',
-    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    chain: [...SPECIALIST_CHAIN],
     effort: 'medium',
     ttftMs: 3000,
     maxSteps: 3,
@@ -202,7 +248,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     tagline: 'Create images from descriptions',
     hue: 'fuchsia',
     icon: 'image',
-    chain: ['google/gemini-2.5-pro', 'openai/gpt-5-mini', 'anthropic/claude-opus-4.6', 'deepseek/deepseek-chat-v3-0324', 'google/gemini-2.0-flash', 'openrouter/auto', 'x-ai/grok-4-fast', 'meta-llama/llama-4-maverick', 'qwen/qwen3-235b-a22b-2507'],
+    chain: [...IMAGE_GEN_CHAIN],
     effort: 'low',
     ttftMs: 3000,
     maxSteps: 2,

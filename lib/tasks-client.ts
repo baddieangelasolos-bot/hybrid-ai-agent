@@ -26,8 +26,8 @@ async function api<T>(url: string, init?: RequestInit): Promise<{ ok: boolean; s
   }
 }
 
-export async function fetchTasks(): Promise<TaskListResult> {
-  const r = await api<{ tasks: TaskRecord[] }>('/api/tasks');
+export async function fetchTasks(showArchived = false): Promise<TaskListResult> {
+  const r = await api<{ tasks: TaskRecord[] }>(showArchived ? '/api/tasks?archived=1' : '/api/tasks');
   if (!r.ok || !r.data) return { tasks: [], error: r.message };
   void persistSnapshot(r.data.tasks);
   return { tasks: r.data.tasks ?? [], error: null };

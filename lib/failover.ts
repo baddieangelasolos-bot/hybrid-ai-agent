@@ -4,7 +4,7 @@ import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import type { LanguageModel } from 'ai';
 import { AGENTS, effectiveChain, type AgentId, type Effort } from './agents';
 import { catalogHas, kickCatalogRefresh } from './catalog';
-import { MODEL_BY_KEY, providerConfigured, type ModelDef } from './models';
+import { MODEL_BY_KEY, providerConfigured, providerUsable, type ModelDef } from './models';
 import { redactSecrets } from './security';
 
 export type ErrorKind = 'quota' | 'auth' | 'model' | 'overloaded' | 'network' | 'timeout' | 'other';
@@ -54,13 +54,14 @@ const kiloFetch: typeof fetch = async (input, init) => {
 };
 
 function createNode(def: ModelDef): ModelNode | null {
-  if (def.provider !== 'kilo' && !providerConfigured(def.provider)) return null;
+  if (!providerUsable(def.provider)) return null;
   if ((def.provider === 'kilo' || def.provider === 'openrouter') && !isFreeModelId(def.id)) return null;
 
   const providerName =
     def.provider === 'gemini' ? 'Gemini' :
     def.provider === 'groq' ? 'Groq' :
-    def.provider === 'kilo' ? 'Kilo' : 'OpenRouter';
+    def.provider === 'kilo' ? 'Kilo' :
+    def.provider === 'sambanova' ? 'SambaNova' : 'OpenRouter';
   const label = providerName + ' / ' + def.label;
 
   let create: () => LanguageModel;
@@ -76,6 +77,9 @@ function createNode(def: ModelDef): ModelNode | null {
         baseURL: 'https://ai-gateway.kilo.ai/api/v1',
         fetch: kiloFetch,
       }).chatModel(def.id);
+  } else if (def.provider === 'sambanova') {
+    if (!providerConfigured('sambanova')) return null;
+    create = () => createOpenAICompatible({ name: 'sambanova', apiKey: process.env.SAMBANOVA_API_KEY as string, baseURL: 'https://api.sambanova.ai/v1' }).chatModel(def.id);
   } else {
     const id = process.env.OPENROUTER_MODEL?.trim() || def.id;
     if (!isFreeModelId(id)) return null;
@@ -106,6 +110,74 @@ export interface LedgerEntry {
 }
 
 const ledger = new Map<string, LedgerEntry>();
+
+/**
+ * Pluggable durable quota store. When a Drive-backed adapter is installed, cooldowns
+ * survive cold starts and are shared across devices; the in-memory map stays the fast
+ * local cache and the honest fallback when durable storage is unavailable.
+ */
+export interface QuotaStore {
+  load(): Promise<Record<string, LedgerEntry> | null>;
+  save(entries: Record<string, LedgerEntry>): Promise<void>;
+}
+
+let quotaStore: QuotaStore | null = null;
+let lastPersistAt = 0;
+let persistTimer: ReturnType<typeof setTimeout> | null = null;
+
+export function setQuotaStore(store: QuotaStore | null): void {
+  quotaStore = store;
+}
+
+export function quotaStoreMode(): 'durable' | 'memory-only' {
+  return quotaStore ? 'durable' : 'memory-only';
+}
+
+/** Pull durable cooldowns into memory once per instance. Failures are non-fatal. */
+export async function hydrateQuotaLedger(timeoutMs = 2500): Promise<boolean> {
+  if (!quotaStore) return false;
+  try {
+    const data = await Promise.race([
+      quotaStore.load(),
+      new Promise<null>((r) => setTimeout(() => r(null), timeoutMs)),
+    ]);
+    if (!data) return false;
+    for (const [key, e] of Object.entries(data)) {
+      if (!MODEL_BY_KEY[key] || typeof e?.until !== 'number') continue;
+      const local = entry(key);
+      if (e.until > local.until) {
+        local.until = e.until;
+        local.kind = e.kind ?? null;
+        local.window = e.window ?? null;
+        local.message = typeof e.message === 'string' ? e.message.slice(0, 300) : '';
+      }
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Debounced, non-blocking snapshot write; never delays a model call. */
+function schedulePersist(): void {
+  if (!quotaStore || persistTimer) return;
+  const due = lastPersistAt + 5000 - Date.now();
+  persistTimer = setTimeout(
+    () => {
+      persistTimer = null;
+      lastPersistAt = Date.now();
+      const snapshot: Record<string, LedgerEntry> = {};
+      for (const e of ledger.values()) if (e.until > Date.now()) snapshot[e.key] = { ...e };
+      void Promise.race([
+        quotaStore!.save(snapshot),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error('quota persist timeout')), 2500)),
+      ]).catch(() => {
+        /* durable copy is best-effort; the in-memory ledger stays authoritative for this instance */
+      });
+    },
+    Math.max(0, due),
+  );
+}
 
 function entry(key: string): LedgerEntry {
   let e = ledger.get(key);
@@ -152,6 +224,7 @@ export function markFailure(key: string, info: ModelErrorInfo): void {
   e.window = info.window;
   const ms = def ? cooldownMs(def, info) : 0;
   if (ms > 0) e.until = Date.now() + ms;
+  schedulePersist();
 }
 
 export function markSuccess(key: string, headers?: Record<string, string> | Headers): void {
@@ -195,6 +268,7 @@ export function absorbClientCooldowns(raw: unknown): void {
       }
     }
   }
+  schedulePersist();
 }
 
 /* --------------------------- error classification --------------------------- */

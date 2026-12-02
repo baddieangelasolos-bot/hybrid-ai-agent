@@ -71,7 +71,7 @@ export function isDue(records: TaskRecord[], now: number): TaskRecord[] {
     .sort((a, b) => (a.nextRetryAt ?? a.createdAt) - (b.nextRetryAt ?? b.createdAt));
 }
 
-export type TaskAction = 'pause' | 'resume' | 'cancel' | 'retry' | 'approve' | 'reject' | 'heartbeat';
+export type TaskAction = 'pause' | 'resume' | 'cancel' | 'retry' | 'approve' | 'reject' | 'heartbeat' | 'archive';
 
 /** Which status each action may be applied from; keeps the API honest and testable. */
 export function actionAllowed(current: TaskStatus, action: TaskAction): boolean {
@@ -83,6 +83,7 @@ export function actionAllowed(current: TaskStatus, action: TaskAction): boolean 
     approve: ['waiting_approval'],
     reject: ['waiting_approval'],
     heartbeat: ['running', 'planning'],
+    archive: ['completed', 'failed', 'cancelled'],
   };
   return map[action]?.includes(current) ?? false;
 }

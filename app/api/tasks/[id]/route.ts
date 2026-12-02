@@ -1,6 +1,9 @@
 import { requireAuth } from '@/lib/auth';
 import { errMsg, json } from '@/lib/http';
+import { configureDurableStores } from '@/lib/durable';
 import { applyAction, getTask } from '@/lib/tasks/engine';
+
+configureDurableStores();
 import type { TaskAction } from '@/lib/tasks/policies';
 
 export const runtime = 'nodejs';

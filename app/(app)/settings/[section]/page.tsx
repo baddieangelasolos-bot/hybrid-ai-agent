@@ -7,6 +7,8 @@ import { Icon } from '@/components/Icons';
 import { Row, Section, Seg, SubPage, TextField, Toggle, FactRow } from '@/components/SettingsUI';
 import { StoragePill } from '@/components/StorageBanner';
 import { AGENTS, AGENT_ORDER, type AgentId } from '@/lib/agents';
+import { importExport, parseExport } from '@/lib/import-export';
+import { listThreads } from '@/lib/threads';
 import { PERSONAS } from '@/lib/personas';
 import { DEFAULT_PROFILE, type UserProfile } from '@/lib/profile';
 import { CLIENT_COMMANDS, SKILLS } from '@/lib/skills';
@@ -199,6 +201,7 @@ function AppSection() {
   const [installable, setInstallable] = useState(false);
   const [standalone, setStandalone] = useState(false);
   const [confirmWipe, setConfirmWipe] = useState(false);
+  const [importReport, setImportReport] = useState<string[]>([]);
 
   useEffect(() => {
     setStandalone(matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true);
@@ -227,6 +230,18 @@ function AppSection() {
     a.click();
     URL.revokeObjectURL(url);
   }
+
+  async function importChats(file: File) {
+    const raw = await file.text();
+    const parsed = parseExport(raw);
+    if (!parsed.ok) return notify(parsed.error);
+    const d = parsed.data;
+    const existing = await listThreads();
+    if (existing.length > 0 && !window.confirm('You have ' + existing.length + ' chat(s) on this device. Import merges: newer copies win, nothing is deleted. Continue?')) return;
+    const report = await importExport(d);
+    notify('Import finished: ' + report.added + ' added, ' + report.updated + ' updated, ' + report.skipped + ' skipped, ' + report.factsAdded + ' memory fact(s). Reload the app to see the chats.');
+    setImportReport(report.conflicts.slice(0, 5));
+  }
   return (
     <>
       <Section title='App'>
@@ -241,6 +256,34 @@ function AppSection() {
         <Row icon='download' label='Export all chats' hint='Downloads chats and memory as a JSON file'>
           <button className='ghost-btn rounded-xl px-3.5 py-2 text-sm' onClick={() => void exportChats()}>Export</button>
         </Row>
+        <Row icon='folder' label='Restore from backup' hint='Merge a previous export back in. Secret-looking keys are stripped, versions are checked, and conflicts keep the newer copy.'>
+          <input
+            type='file'
+            accept='application/json,.json'
+            className='hidden'
+            aria-label='Import export file'
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (f) void importChats(f);
+            }}
+          />
+          <button
+            className='ghost-btn rounded-xl px-3.5 py-2 text-sm'
+            onClick={() => {
+              document.querySelector<HTMLInputElement>('input[aria-label="Import export file"]')?.click();
+            }}
+          >
+            Import
+          </button>
+        </Row>
+        {importReport.length > 0 && (
+          <div className='rounded-xl p-3 text-xs text-[color:var(--muted)]' style={{ background: 'var(--surface-2)' }}>
+            {importReport.map((c, i) => (
+              <p key={i} className='break-words'>• {c}</p>
+            ))}
+          </div>
+        )}
         <Row icon='trash' label='Delete all chats' hint='Removes every saved chat from this device and Drive'>
           <button
             className='rounded-xl px-3.5 py-2 text-sm font-medium'

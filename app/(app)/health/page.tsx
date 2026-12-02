@@ -35,6 +35,7 @@ export default function HealthPage() {
 
   async function test(key: string) {
     const m = MODEL_BY_KEY[key];
+    if (!m) return;
     if (!window.confirm('Send one tiny test request to ' + m.label + '? It uses 1 request of its free quota.')) return;
     setTesting(key);
     const r = await apiRequest<{ message?: string }>('/api/health/models', { method: 'POST', body: { probe: key } });
@@ -113,7 +114,7 @@ export default function HealthPage() {
                     <span className='grid h-9 w-9 flex-none place-items-center rounded-xl text-white' style={{ background: a.hue }}><Icon name={a.icon} size={17} /></span>
                     <span className='min-w-0 flex-1'>
                       <span className='block text-[15px] font-medium'>{a.name}</span>
-                      <span className='block truncate text-xs' style={{ color: first ? 'var(--muted)' : 'var(--bad)' }}>{first ? 'Now: ' + MODEL_BY_KEY[first].label + (first === a.chain[0] ? ' (primary)' : ' (fallback)') : 'No model available'}</span>
+                      <span className='block truncate text-xs' style={{ color: first ? 'var(--muted)' : 'var(--bad)' }}>{first && MODEL_BY_KEY[first] ? 'Now: ' + MODEL_BY_KEY[first].label + (first === a.chain[0] ? ' (primary)' : ' (fallback)') : 'No model available'}</span>
                     </span>
                     <span style={{ transform: expanded ? 'rotate(90deg)' : undefined, transition: 'transform .2s' }}><Icon name='right' size={16} /></span>
                   </button>
@@ -121,6 +122,7 @@ export default function HealthPage() {
                     <ol className='fade-up px-3.5 pb-3.5'>
                       {a.chain.map((k, i) => {
                         const m = MODEL_BY_KEY[k];
+                        if (!m) return null;
                         const s = data.models[k];
                         return (
                           <li key={k} className='flex items-center gap-2.5 py-1.5 text-sm'>

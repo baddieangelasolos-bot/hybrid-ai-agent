@@ -1,7 +1,10 @@
 import { requireAuth } from '@/lib/auth';
+import { configureDurableStores, durableTaskStoreMode } from '@/lib/durable';
 import { errMsg, json } from '@/lib/http';
 import { createTask, listTasks } from '@/lib/tasks/engine';
 import { registerBuiltinTaskHandlers } from '@/lib/tasks/handlers';
+
+configureDurableStores();
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -13,8 +16,10 @@ const OWNER = 'owner';
 export async function GET(req: Request): Promise<Response> {
   const denied = requireAuth(req);
   if (denied) return denied;
-  const tasks = await listTasks(OWNER);
-  return json({ ok: true, tasks, types: ['research'] });
+  const showArchived = new URL(req.url).searchParams.get('archived') === '1';
+  const all = await listTasks(OWNER);
+  const tasks = showArchived ? all : all.filter((t) => t.archivedAt === null);
+  return json({ ok: true, tasks, types: ['research', 'web-monitor', 'coding', 'browser'], store: durableTaskStoreMode() });
 }
 
 export async function POST(req: Request): Promise<Response> {

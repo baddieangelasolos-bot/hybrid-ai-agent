@@ -1,7 +1,10 @@
 import { requireAuth } from '@/lib/auth';
+import { configureDurableStores } from '@/lib/durable';
 import { errMsg, json } from '@/lib/http';
 import { listTasks } from '@/lib/tasks/engine';
 import { restoreSnapshot, snapshotTasks } from '@/lib/tasks/store';
+
+configureDurableStores();
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';

@@ -9,10 +9,12 @@ export const metadata: Metadata = {
 const H2 = 'mt-8 mb-2 text-lg font-semibold';
 const P = 'mb-3 text-sm leading-relaxed text-[color:var(--muted)]';
 
+import Link from 'next/link';
+
 export default function PrivacyPage() {
   return (
     <main className='mx-auto max-w-2xl px-5 py-10'>
-      <a href='/' className='text-xs underline text-[color:var(--muted)]'>Back to Hybrid AI Agent</a>
+      <Link href='/' className='text-xs underline text-[color:var(--muted)]'>Back to Hybrid AI Agent</Link>
       <h1 className='mt-4 text-2xl font-bold'>Privacy Policy</h1>
       <p className={P}>Last updated: 27 November 2026</p>
 

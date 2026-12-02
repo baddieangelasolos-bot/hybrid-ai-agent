@@ -50,6 +50,8 @@ export interface TaskRecord {
   errorCategory: string | null;
   userMessage: string | null;
   idempotencyKey: string | null;
+  /** Set when the user dismisses the task from the Taskbar; the audit record is kept. */
+  archivedAt: number | null;
   events: TaskEvent[];
 }
 

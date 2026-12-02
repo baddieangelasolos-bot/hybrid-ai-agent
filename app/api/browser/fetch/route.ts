@@ -1,7 +1,8 @@
+import { isIP } from 'node:net';
 import { requireAuth } from '@/lib/auth';
 import { errMsg, json } from '@/lib/http';
 import { readPage } from '@/lib/reader';
-import { validateDestination } from '@/lib/safe-fetch';
+import { hostnameIsLocal, validateDestination } from '@/lib/safe-fetch';
 import { redactSecrets } from '@/lib/security';
 
 export const runtime = 'nodejs';
@@ -39,11 +40,21 @@ export async function POST(req: Request): Promise<Response> {
 
 const LINK_RE = /https?:\/\/[^\s)>\]"']+/g;
 
+/** Only public https links: local hosts, raw IPs and private address literals are dropped. */
 function extractLinks(text: string): string[] {
   const out = new Set<string>();
   for (const m of text.matchAll(LINK_RE)) {
     const u = m[0].replace(/[.,;]+$/, '');
     if (u.length < 12 || u.length > 400) continue;
+    let parsed: URL;
+    try {
+      parsed = new URL(u);
+    } catch {
+      continue;
+    }
+    if (parsed.protocol !== 'https:') continue;
+    const host = parsed.hostname.toLowerCase();
+    if (!host || hostnameIsLocal(host) || isIP(host.replace(/^\[|\]$/g, ''))) continue;
     out.add(u);
   }
   return [...out];

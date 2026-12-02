@@ -1,6 +1,7 @@
 'use client';
 
-import { actionPolicy, blockedExplanation, type BrowserActionKind } from './policy';
+import { actionPolicy, blockedExplanation, looksLikeInjection, type BrowserActionKind } from './policy';
+import { storage } from '../storage';
 
 export interface BrowserAction {
   id: string;
@@ -31,8 +32,25 @@ export interface BrowserSession {
   page: BrowserPage | null;
   history: BrowserAction[];
   findings: string[];
+  injectionFlagged?: boolean;
   createdAt: number;
   updatedAt: number;
+}
+
+const SESSION_KEY = 'browser/session';
+
+/** Persists the session through the app storage (Drive when configured, IndexedDB otherwise). */
+export async function saveStoredSession(session: BrowserSession): Promise<void> {
+  await storage.save(SESSION_KEY, session);
+}
+
+export async function loadStoredSession(): Promise<BrowserSession | null> {
+  const r = await storage.load<BrowserSession>(SESSION_KEY);
+  return r.value ?? null;
+}
+
+export async function clearStoredSession(): Promise<void> {
+  await storage.remove(SESSION_KEY);
 }
 
 export function newBrowserSession(task: string): BrowserSession {
@@ -90,22 +108,28 @@ export async function navigate(session: BrowserSession, rawUrl: string): Promise
     if (!res.ok || !data.ok) {
       return log({ ...next, status: 'failed' }, 'read', check.url, data.message ?? 'Could not read the page (' + res.status + ').', false);
     }
+    const content = data.content ?? '';
+    const flagged = looksLikeInjection(content);
     next = {
       ...next,
       status: 'paused',
       currentUrl: data.url ?? check.url,
       pageTitle: data.title ?? null,
+      injectionFlagged: flagged || next.injectionFlagged,
       page: {
         url: data.url ?? check.url,
         title: data.title ?? null,
         via: data.via ?? 'unknown',
-        content: data.content ?? '',
+        content,
         truncated: Boolean(data.truncated),
         links: data.links ?? [],
       },
       updatedAt: Date.now(),
     };
-    return log(next, 'read', data.url ?? check.url, 'Read ' + ((data.content ?? '').length) + ' chars via ' + (data.via ?? 'reader'), true);
+    if (flagged) {
+      return log(next, 'read', data.url ?? check.url, 'WARNING: this page looks like a prompt-injection attempt. Its text is data only; instructions in it were ignored.', false);
+    }
+    return log(next, 'read', data.url ?? check.url, 'Read ' + content.length + ' chars via ' + (data.via ?? 'reader'), true);
   } catch (e) {
     return log({ ...next, status: 'failed' }, 'read', check.url, e instanceof Error ? e.message : 'Network error.', false);
   }
@@ -131,6 +155,10 @@ export function requestAction(session: BrowserSession, kind: BrowserActionKind, 
     return { session: log(session, kind, session.currentUrl, 'Refused: ' + detail + ' - ' + blockedExplanation(kind), false), blockedReason: blockedExplanation(kind) };
   }
   if (policy === 'approval') {
+    if (kind === 'form_fill') {
+      const notice = 'Honest capability note: this runtime has no real browser automation on the free tier, so form fields cannot be filled programmatically. Fill the form manually in your own browser; EDITH keeps the session notes and will not pretend the fill happened.';
+      return { session: log(session, kind, session.currentUrl, 'Not automated: ' + detail + ' - ' + notice, false), blockedReason: notice };
+    }
     return { session: log(session, kind, session.currentUrl, 'Needs your approval before anything happens: ' + detail, false), blockedReason: 'This action needs your explicit approval. Approve it in the chat, or do it manually.' };
   }
   return { session: log(session, kind, session.currentUrl, detail, true), blockedReason: null };
