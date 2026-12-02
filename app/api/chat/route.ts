@@ -171,7 +171,7 @@ export async function POST(req: Request): Promise<Response> {
   const model = createFailoverModel(chain.nodes, { effort, ttftMs: def.ttftMs, onModel: (n) => (answered = n) });
   const agent = instantiateAgent(plan, model);
 
-  const run = (uiMessages: UIMessage[])
+  const run = (uiMessages: UIMessage[]) =>
     createAgentUIStreamResponse({
       agent,
       uiMessages,
@@ -199,4 +199,3 @@ export async function POST(req: Request): Promise<Response> {
   } catch (e) {
     return json({ ok: false, code: 'agent-error', message: friendlyStreamError(e) }, 500);
   }
-}

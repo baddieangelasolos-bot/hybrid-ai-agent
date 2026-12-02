@@ -1,6 +1,7 @@
-import { ghConfig } from '../tools/github';
-import { validatePath, redactSecrets } from '../security';
-import { errMsg } from '../http';
+import { ghConfig } from '../tools/github'
+import { validateSkillPath, forbidDelete, sanitizeSkillContent } from '../guards/self-modify-guard'
+import { invalidateSkillsCache } from '../skills/lazy'
+import { errMsg } from '../http'
 
 export interface InstallResult {
   ok: boolean;
@@ -9,24 +10,28 @@ export interface InstallResult {
 }
 
 /**
- * Compiles a skill from ingested repo data and writes it to the local skills/ directory.
- * This is path-locked and enforced via GitHub Contents API.
+ * Compiles a skill from ingested repo data and writes it to the hybrid-ai-agent repo
+ * via GitHub Contents API. Path-locked to skills/<slug>/SKILL.md, no delete, sanitized.
  */
 export async function installSkill(slug: string, content: string): Promise<InstallResult> {
   const path = `skills/${slug}/SKILL.md`;
-  
+
   // Guardrails
-  if (!/^[a-z0-9-]+$/.test(slug)) return { ok: false, message: 'Invalid skill slug.' };
-  const v = validatePath(path);
-  if (!v.ok) return { ok: false, message: v.reason };
+  if (!/^[a-z0-9-]+$/.test(slug)) return { ok: false, message: 'Invalid skill slug.' }
+  const vp = validateSkillPath(path);
+  if (!vp.ok) return { ok: false, message: vp.reason }
+  const fd = forbidDelete('write');
+  if (!fd.ok) return { ok: false, message: fd.reason }
+
+  const safeContent = sanitizeSkillContent(content);
 
   try {
     const { token, repo, branch } = ghConfig();
-    
+
     // 1. Get existing file SHA if it exists (for update)
     let sha: string | undefined;
     try {
-      const res = await fetch(`https://api.github.com/repos/${repo}/contents/${path}?ref=${branch}`, {
+      const res = await fetch(`https://api.github.com/repos/${repo}/contents/${encodeURIComponent(path)}?ref=${encodeURIComponent(branch)}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -36,7 +41,7 @@ export async function installSkill(slug: string, content: string): Promise<Insta
     } catch { /* ignore */ }
 
     // 2. PUT the new content
-    const res = await fetch(`https://api.github.com/repos/${repo}/contents/${path}`, {
+    const res = await fetch(`https://api.github.com/repos/${repo}/contents/${encodeURIComponent(path)}`, {
       method: 'PUT',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -44,7 +49,7 @@ export async function installSkill(slug: string, content: string): Promise<Insta
       },
       body: JSON.stringify({
         message: `feat(skill): install ${slug}`,
-        content: Buffer.from(content).toString('base64'),
+        content: Buffer.from(safeContent).toString('base64'),
         branch,
         sha,
       }),
@@ -52,11 +57,13 @@ export async function installSkill(slug: string, content: string): Promise<Insta
 
     if (!res.ok) {
       const text = await res.text();
-      throw new Error(`GitHub error ${res.status}: ${redactSecrets(text)}`);
+      throw new Error(`GitHub error ${res.status}: ${text.slice(0, 300)}`);
     }
+
+    // 3. Invalidate lazy skill cache so new skill is immediately discoverable
+    invalidateSkillsCache();
 
     return { ok: true, message: `Skill '${slug}' installed successfully at ${path}.`, path };
   } catch (e) {
     return { ok: false, message: `Installation failed: ${errMsg(e)}` };
   }
-}
