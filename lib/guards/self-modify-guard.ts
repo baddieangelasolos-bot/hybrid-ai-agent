@@ -32,3 +32,4 @@ export function sanitizeSkillContent(content: string): string {
   ]
   for (const re of SECRET_PATTERNS) out = out.replace(re, '[redacted]')
   return out
+}
