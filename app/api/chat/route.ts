@@ -13,6 +13,9 @@ import { detectSkill } from '@/lib/skills';
 import { REPLY_MARK, replyForModel } from '@/lib/markers';
 import { profileBlock } from '@/lib/profile';
 import { MODEL_BY_KEY } from '@/lib/models';
+import { ingestRepo } from '@/lib/agents/git-ingest';
+import { installSkill } from '@/lib/agents/self-modifier';
+import { loadSkill } from '@/lib/skills/lazy';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -37,7 +40,6 @@ interface PartLike {
   mediaType?: string;
 }
 
-/** A quoted message is stored with a marker; the model gets it as one plain sentence. */
 function withReadableReplies(m: UIMessage): UIMessage {
   const parts = m.parts as unknown as PartLike[];
   if (!parts.some((p) => p.type === 'text' && p.text?.startsWith(REPLY_MARK))) return m;
@@ -49,7 +51,6 @@ function lastUserMessage(messages: UIMessage[]): UIMessage | undefined {
   return undefined;
 }
 
-/** Turns any stream error into a short, safe, readable message for the chat UI. */
 function friendlyStreamError(error: unknown): string {
   console.error('[chat] stream error:', redactSecrets(errMsg(error)).slice(0, 800));
   if (error instanceof FailoverError) return redactSecrets(error.message);
@@ -75,21 +76,51 @@ export async function POST(req: Request): Promise<Response> {
 
   const lastUser = lastUserMessage(rawMessages);
   const lastParts = (lastUser?.parts ?? []) as unknown as PartLike[];
-  // Quoted text (reply marker) must not steer routing: only what the person typed does.
   const userText = lastParts.map((p) => (p.type === 'text' && !p.text?.startsWith(REPLY_MARK) ? (p.text ?? '') : '')).join(' ');
   const hasImage = lastParts.some((p) => p.type === 'file' && (p.mediaType ?? '').startsWith('image/'));
   const hasDoc = lastParts.some((p) => p.type === 'file' && !(p.mediaType ?? '').startsWith('image/'));
 
+  // 1. Git Ingest & Self-Modify Logic
+  const ghUrlMatch = userText.match(/https?:\/\/github\.com\/[^\/\s]+\/[^\/\s]+/);
+  const isInstallCommand = /\binstall\b.*\bskill\b/i.test(userText);
+
+  if (ghUrlMatch && !isInstallCommand) {
+    // Casual repo ingestion: return digest directly
+    try {
+      const ingest = await ingestRepo(ghUrlMatch[0], { saveToDrive: true });
+      return json({ ok: true, message: ingest.summary, content: ingest.content });
+    } catch (e) {
+      return json({ ok: false, message: errMsg(e) }, 500);
+    }
+  }
+
+  if (ghUrlMatch && isInstallCommand) {
+    // Explicit skill installation
+    try {
+      const ingest = await ingestRepo(ghUrlMatch[0]);
+      const slugMatch = userText.match(/\bskill\s+([a-z0-9-]+)\b/i);
+      const slug = slugMatch ? slugMatch[1].toLowerCase() : ghUrlMatch[0].split('/').pop() || 'new-skill';
+      const result = await installSkill(slug, ingest.content);
+      return json({ ok: result.ok, message: result.message });
+    } catch (e) {
+      return json({ ok: false, message: errMsg(e) }, 500);
+    }
+  }
+
+  // 2. Normal Routing & Lazy Skill Lookup
   const skill = detectSkill(userText).skill;
+  const customSkill = !skill ? await loadSkill(userText.toLowerCase()) : null;
+  const activeSkill = skill || customSkill;
+
   const requested = normalizeAgent(body.agent);
   let agentId: AgentId;
   let reason: string;
   if (requested !== 'auto') {
     agentId = requested;
     reason = 'You chose ' + AGENTS[requested].name;
-  } else if (skill) {
-    agentId = skill.agent;
-    reason = 'Command ' + skill.command;
+  } else if (activeSkill) {
+    agentId = activeSkill.agent;
+    reason = 'Command ' + (activeSkill.command || activeSkill.id);
   } else {
     const r = routeIntent(userText, { image: hasImage, doc: hasDoc });
     agentId = r.agent;
@@ -104,13 +135,14 @@ export async function POST(req: Request): Promise<Response> {
   const plan = planAgent({
     agent: agentId,
     persona: normalizePersona(body.persona),
-    skill,
+    skill: activeSkill,
     permissions: resolvePermissions(body.permissions),
     memory,
     incognito,
     wantMemoryTool: agentId === 'auto' && wantsMemoryTool(userText),
     profile: incognito ? '' : profileBlock(body.profile),
   });
+  
   const savedChain = body.chains && typeof body.chains === 'object' ? (body.chains as Record<string, unknown>)[agentId] : undefined;
   const order = Array.isArray(savedChain) ? (savedChain as unknown[]).filter((k): k is string => typeof k === 'string' && k in MODEL_BY_KEY).slice(0, 20) : undefined;
   
@@ -131,18 +163,13 @@ export async function POST(req: Request): Promise<Response> {
     order,
   });
   if (chain.nodes.length === 0) {
-    const why = chain.skipped.length > 0 ? ' (' + chain.skipped.slice(0, 4).map((s) => s.key.split(':')[1] + ': ' + s.why).join('; ') + ')' : '';
-    return json(
-      { ok: false, code: 'no-model', message: (hasDoc ? 'PDF and audio input need a Google AI Studio key (GEMINI_API_KEY). ' : hasImage ? 'Image input needs GEMINI_API_KEY (or a Groq key for Qwen vision). ' : 'No AI model is available for this request. Set GROQ_API_KEY and GEMINI_API_KEY in Vercel.') + why },
-      503,
-    );
+    return json({ ok: false, code: 'no-model', message: 'No AI model is available for this request.' }, 503);
   }
 
   const def = AGENTS[agentId];
   let answered: ModelNode | null = null;
   const model = createFailoverModel(chain.nodes, { effort, ttftMs: def.ttftMs, onModel: (n) => (answered = n) });
   const agent = instantiateAgent(plan, model);
-  console.log('[chat]', agentId, '~' + estTokens + ' tok', chain.nodes.map((n) => n.def.id).join(' > '), '(' + effort + ')');
 
   const run = (uiMessages: UIMessage[]) =>
     createAgentUIStreamResponse({

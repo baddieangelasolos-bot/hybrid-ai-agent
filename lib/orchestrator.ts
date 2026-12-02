@@ -46,20 +46,19 @@ export function isAutoSelectable(agentId: string): boolean {
 }
 
 /**
- * Minimal plan shape consumed by app/api/chat/route.ts.
- * Returns an empty toolset and zero base tokens so routing and history
- * preparation can proceed without a full planning layer.
+ * Enhanced plan shape that includes the skill prompt.
  */
 export function planAgent(options: any) {
+  const skillPrompt = options.skill?.prompt ? `\n\nActive Skill Instructions:\n${options.skill.prompt}` : '';
   return {
     toolset: { activeNames: [] as string[] },
-    baseTokens: 0,
+    baseTokens: skillPrompt.length,
+    skillPrompt,
   };
 }
 
 /**
- * Minimal agent adapter consumed by app/api/chat/route.ts.
- * Returns the model directly so createAgentUIStreamResponse can use it.
+ * Minimal agent adapter.
  */
 export function instantiateAgent(plan: any, model: any) {
   return model;
