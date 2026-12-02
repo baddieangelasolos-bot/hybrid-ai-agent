@@ -383,6 +383,7 @@ function ChatEngine({ children, facts, addMemory }: { children: ReactNode; facts
     prevBusy.current = busy;
   }, [busy, messages, settings.autoSpeak, settings.voiceLang, settings.haptics]);
 
+  // Memory writes are verified: only a read-back that confirms the record notifies success.
   useEffect(() => {
     if (incognito || !settings.memoryEnabled) return;
     for (const m of messages) {
@@ -390,11 +391,10 @@ function ChatEngine({ children, facts, addMemory }: { children: ReactNode; facts
       for (const p of m.parts as unknown as PartLike[]) {
         if (p.type !== 'tool-saveMemoryFact' || p.state !== 'output-available') continue;
         const id = String(p.toolCallId ?? '');
-        const out = p.output as { saved?: boolean; id?: string; fact?: string; tag?: string; ts?: number } | undefined;
-        if (!id || handled.current.has(id) || !out?.saved || !out.fact) continue;
+        const out = p.output as { accepted?: boolean; saved?: boolean; id?: string; fact?: string; tag?: string; ts?: number } | undefined;
+        if (!id || handled.current.has(id) || !(out?.accepted || out?.saved) || !out.fact) continue;
         handled.current.add(id);
         addMemory({ id: out.id, fact: out.fact, tag: out.tag, ts: out.ts });
-        app.notify('Saved to memory: ' + out.fact);
       }
     }
   }, [messages, incognito, settings.memoryEnabled, addMemory, app]);
@@ -800,7 +800,20 @@ export default function AppProviders({ children }: { children: ReactNode }) {
     profileTimer.current = window.setTimeout(() => void storage.save(PROFILE_KEY, next), 1200);
   }, []);
   const resetProfile = useCallback(() => setProfile({ ...DEFAULT_PROFILE }), [setProfile]);
-  const addMemory = useCallback((f: { id?: string; fact: string; tag?: string; ts?: number }) => void addFact(f).then(setFacts), []);
+  const addMemory = useCallback(
+    (f: { id?: string; fact: string; tag?: string; ts?: number }) => {
+      void addFact(f)
+        .then((facts) => {
+          setFacts(facts);
+          const added = f.id ? facts.find((x) => x.id === f.id) : facts[0];
+          if (added) notify('Saved to memory: ' + added.fact);
+        })
+        .catch((e: unknown) => {
+          notify('Memory save failed: ' + (e instanceof Error ? e.message : 'unknown error') + '. The fact was NOT stored.');
+        });
+    },
+    [notify],
+  );
   const logout = useCallback(async () => {
     await apiRequest('/api/auth', { method: 'DELETE' });
     window.location.href = '/';
