@@ -10,13 +10,49 @@ import { Icon, type IconName } from './Icons';
 import Logo from './Logo';
 import StorageBanner from './StorageBanner';
 
-const PAGES: { href: string; label: string; hint: string; icon: IconName }[] = [
+const PAGES: { href: string; label: string; hint: string; icon: IconName; badge?: 'tasks' | 'browser' }[] = [
   { href: '/', label: 'Chat', hint: 'Talk to your agents', icon: 'chat' },
+  { href: '/tasks', label: 'Taskbar', hint: 'Long-running tasks and alerts', icon: 'list', badge: 'tasks' },
+  { href: '/coding', label: 'Coding Sessions', hint: 'Resumeable coding workspaces', icon: 'folder' },
+  { href: '/browser', label: 'Browser Agent', hint: 'Safe guided web navigation', icon: 'globe', badge: 'browser' },
   { href: '/history', label: 'History', hint: 'Saved chats and branches', icon: 'history' },
   { href: '/agents', label: 'Agents', hint: 'Models and fallback order', icon: 'bot' },
   { href: '/health', label: 'Health', hint: 'Which models are ready', icon: 'activity' },
   { href: '/settings', label: 'Settings', hint: 'Profile, memory, connectors', icon: 'gear' },
 ];
+
+interface NavBadges {
+  activeTasks: number;
+  approvals: number;
+  browserBusy: boolean;
+}
+
+function useNavBadges(open: boolean): NavBadges {
+  const [badges, setBadges] = useState<NavBadges>({ activeTasks: 0, approvals: 0, browserBusy: false });
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/tasks');
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as { tasks?: { status: string }[] };
+        const tasks = data.tasks ?? [];
+        setBadges({
+          activeTasks: tasks.filter((t) => ['queued', 'planning', 'running', 'retrying'].includes(t.status)).length,
+          approvals: tasks.filter((t) => t.status === 'waiting_approval').length,
+          browserBusy: false,
+        });
+      } catch {
+        /* offline: badges stay as they are */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+  return badges;
+}
 
 const NavContext = createContext<{ open: () => void }>({ open: () => undefined });
 
@@ -184,6 +220,7 @@ function ChatList({ onNavigate }: { onNavigate: () => void }) {
 function NavDrawer({ onClose }: { onClose: () => void }) {
   const pathname = usePathname();
   const { settings, openConnectors } = useApp();
+  const badges = useNavBadges(true);
 
   useEffect(() => {
     const on = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -221,8 +258,21 @@ function NavDrawer({ onClose }: { onClose: () => void }) {
                 <span className='grid h-10 w-10 flex-none place-items-center rounded-xl' style={active ? { background: 'linear-gradient(135deg, var(--accent), var(--accent-2))', color: '#fff' } : { background: 'var(--surface-2)', color: 'var(--muted)' }}>
                   <Icon name={t.icon} size={19} />
                 </span>
-                <span className='min-w-0'>
-                  <span className='block text-[15px] font-medium'>{t.label}</span>
+                <span className='min-w-0 flex-1'>
+                  <span className='flex items-center gap-2'>
+                    <span className='block text-[15px] font-medium'>{t.label}</span>
+                    {t.badge === 'tasks' && badges.approvals > 0 && (
+                      <span className='chip flex-none !px-1.5 !py-0 text-[10px]' style={{ color: 'var(--warn)' }}>
+                        {badges.approvals} approval{badges.approvals > 1 ? 's' : ''}
+                      </span>
+                    )}
+                    {t.badge === 'tasks' && badges.approvals === 0 && badges.activeTasks > 0 && (
+                      <span className='chip flex-none !px-1.5 !py-0 text-[10px]' style={{ color: 'var(--accent)' }}>
+                        {badges.activeTasks} active
+                      </span>
+                    )}
+                    {t.badge === 'browser' && badges.browserBusy && <span className='chip flex-none !px-1.5 !py-0 text-[10px]' style={{ color: 'var(--accent)' }}>busy</span>}
+                  </span>
                   <span className='block truncate text-xs text-[color:var(--muted)]'>{t.hint}</span>
                 </span>
               </Link>
