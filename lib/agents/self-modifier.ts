@@ -67,3 +67,4 @@ export async function installSkill(slug: string, content: string): Promise<Insta
   } catch (e) {
     return { ok: false, message: `Installation failed: ${errMsg(e)}` };
   }
+}
