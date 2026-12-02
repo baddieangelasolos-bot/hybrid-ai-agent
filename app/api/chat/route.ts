@@ -85,7 +85,6 @@ export async function POST(req: Request): Promise<Response> {
   const isInstallCommand = /\binstall\b.*\bskill\b/i.test(userText);
 
   if (ghUrlMatch && !isInstallCommand) {
-    // Casual repo ingestion: return digest directly
     try {
       const ingest = await ingestRepo(ghUrlMatch[0], { saveToDrive: true });
       return json({ ok: true, message: ingest.summary, content: ingest.content });
@@ -95,7 +94,6 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   if (ghUrlMatch && isInstallCommand) {
-    // Explicit skill installation
     try {
       const ingest = await ingestRepo(ghUrlMatch[0]);
       const slugMatch = userText.match(/\bskill\s+([a-z0-9-]+)\b/i);
@@ -142,10 +140,10 @@ export async function POST(req: Request): Promise<Response> {
     wantMemoryTool: agentId === 'auto' && wantsMemoryTool(userText),
     profile: incognito ? '' : profileBlock(body.profile),
   });
-  
+
   const savedChain = body.chains && typeof body.chains === 'object' ? (body.chains as Record<string, unknown>)[agentId] : undefined;
   const order = Array.isArray(savedChain) ? (savedChain as unknown[]).filter((k): k is string => typeof k === 'string' && k in MODEL_BY_KEY).slice(0, 20) : undefined;
-  
+
   const savedEffort = body.efforts && typeof body.efforts === 'object' ? (body.efforts as Record<string, unknown>)[agentId] : undefined;
   const effort = effectiveEffort(agentId, typeof savedEffort === 'string' ? (savedEffort as Effort) : null);
 
@@ -171,16 +169,19 @@ export async function POST(req: Request): Promise<Response> {
   const model = createFailoverModel(chain.nodes, { effort, ttftMs: def.ttftMs, onModel: (n) => (answered = n) });
   const agent = instantiateAgent(plan, model);
 
-  const run = (uiMessages: UIMessage[]) =>
-    createAgentUIStreamResponse({
+  const run = (uiMessages: UIMessage[]) => {
+    return createAgentUIStreamResponse({
       agent,
       uiMessages,
       onError: friendlyStreamError,
-      messageMetadata: ({ part }: { part: { type: string } }) =>
-        part.type === 'start' || part.type === 'finish'
-          ? { agent: agentId, agentName: def.name, reason, model: (answered as ModelNode | null)?.label ?? chain.nodes[0].label }
-          : undefined,
+      messageMetadata: ({ part }: { part: { type: string } }) => {
+        if (part.type === 'start' || part.type === 'finish') {
+          return { agent: agentId, agentName: def.name, reason, model: (answered as ModelNode | null)?.label ?? chain.nodes[0].label };
+        }
+        return undefined;
+      },
     } as never);
+  };
 
   try {
     let response: Response;
@@ -199,3 +200,4 @@ export async function POST(req: Request): Promise<Response> {
   } catch (e) {
     return json({ ok: false, code: 'agent-error', message: friendlyStreamError(e) }, 500);
   }
+}
