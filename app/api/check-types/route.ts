@@ -19,16 +19,30 @@ export async function GET(req: Request) {
     proc.stdout.on('data', (d) => (stdout += d.toString()));
     proc.stderr.on('data', (d) => (stderr += d.toString()));
 
-    proc.on('close', (code) => {
-      const errors = stdout.split('\n').filter((line) => line.includes('error TS'));
+    const timeout = setTimeout(() => {
+      proc.kill('SIGKILL');
       resolve(
-        NextResponse.json({
-          success: code === 0,
-          stdout,
-          stderr,
-          errors,
-          timestamp: new Date().toISOString(),
-        })
+        NextResponse.json({ success: false, error: 'TypeScript check timed out after 30s' }, { status: 504 })
+      );
+    }, 30000);
+
+    proc.on('close', (code) => {
+      clearTimeout(timeout);
+      const errorRegex = /^(.+?) \((\d+),(\d+)\):\s+(error|warning) TS(\d+):\s+(.+)$/gm;
+      const errors = [];
+      let match;
+      while ((match = errorRegex.exec(stdout)) !== null) {
+        errors.push({
+          file: match[1],
+          line: parseInt(match[2], 10),
+          column: parseInt(match[3], 10),
+          severity: match[4],
+          code: parseInt(match[5], 10),
+          message: match[6].trim(),
+        });
+      }
+      resolve(
+        NextResponse.json({ success: code === 0, stdout, stderr, errors, timestamp: new Date().toISOString() })
       );
     });
   });
