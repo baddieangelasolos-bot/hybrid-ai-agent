@@ -5,6 +5,8 @@ import {
   listRepoFiles,
   readRepoFile,
   pushToGitHubRepo,
+  createGitHubBranch,
+  manageGitHubPullRequest,
 } from './github';
 import { webSearch, readWebPage } from './web';
 import { generateImageTool } from './image';
@@ -32,6 +34,8 @@ const TOOL_GROUP_MAP: Record<ToolGroup, () => ToolDef[]> = {
     toToolDef(listRepoFiles, 'read'),
     toToolDef(readRepoFile, 'read'),
     toToolDef(pushToGitHubRepo, 'write'),
+    toToolDef(createGitHubBranch, 'write'),
+    toToolDef(manageGitHubPullRequest, 'write'),
   ],
   selfrepo: () => [
     toToolDef(listRepoFiles, 'read'),
