@@ -150,7 +150,7 @@ export async function POST(req: Request): Promise<Response> {
   const effort = effectiveEffort(agentId, typeof savedEffort === 'string' ? (savedEffort as Effort) : null);
 
   const keepTools = plan.toolset.activeNames.length > 0;
-  const history = prepareHistory(messages, { keepTools, maxMessages: agentId === 'auto' || agentId === 'quick' ? 10 : 24, maxChars: agentId === 'auto' || agentId === 'quick' ? 12000 : 120000 });
+  const history = prepareHistory(messages, { keepTools, maxMessages: agentId === 'auto' ? 10 : 24, maxChars: agentId === 'auto' ? 12000 : 120000 });
   const estTokens = plan.baseTokens + estimateTokens(historyChars(history));
 
   const chain = getChain({
@@ -171,7 +171,7 @@ export async function POST(req: Request): Promise<Response> {
   const model = createFailoverModel(chain.nodes, { effort, ttftMs: def.ttftMs, onModel: (n) => (answered = n) });
   const agent = instantiateAgent(plan, model);
 
-  const run = (uiMessages: UIMessage[]) =>
+  const run = (uiMessages: UIMessage[])
     createAgentUIStreamResponse({
       agent,
       uiMessages,
