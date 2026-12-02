@@ -12,13 +12,11 @@ import { Icon } from './Icons';
 const PLACEHOLDER: Partial<Record<AgentId, string>> = {
   auto: 'Ask anything',
   coder: 'Describe what to build',
-  researcher: 'What to look up?',
-  reasoner: 'A problem to solve',
-  writer: 'What to write?',
-  vision: 'Attach a file and ask',
+  crawl: 'What to look up?',
+  expert: 'A problem to solve or research',
   study: 'What to learn?',
-  image: 'Describe the image',
-  quick: 'Quick question',
+  'image-gen': 'Describe the image',
+  translator: 'What to translate?',
 };
 
 const MAX_FILES = 4;

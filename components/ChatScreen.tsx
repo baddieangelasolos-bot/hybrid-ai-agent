@@ -13,11 +13,11 @@ import MessageView from './MessageView';
 const STARTERS: { agent: AgentId; prompt: string; title: string }[] = [
   { agent: 'auto', title: 'Explain simply', prompt: 'Explain how large language models work, in simple words.' },
   { agent: 'coder', title: 'Build something', prompt: 'Build a responsive pricing page with HTML and CSS.' },
-  { agent: 'researcher', title: 'Latest news', prompt: 'What are the latest developments in AI this week?' },
+  { agent: 'crawl', title: 'Latest news', prompt: 'What are the latest developments in AI this week?' },
   { agent: 'study', title: 'Quiz me', prompt: 'Make a 10-question HSC MCQ exam on Newtonian mechanics (Physics 1st paper). Tag each question with its topic.' },
   { agent: 'study', title: 'Board questions', prompt: '/board Give me one creative question (uddipak with ka, kha, ga, gha) on HSC Chemistry: Qualitative chemistry, then a model answer.' },
-  { agent: 'image', title: 'Make an image', prompt: 'Generate a neon-lit rainy city street at night, cinematic.' },
-  { agent: 'reasoner', title: 'Solve a problem', prompt: 'Solve step by step: a train leaves at 3pm going 80 km/h, another at 4pm going 100 km/h. When does the second catch up?' },
+  { agent: 'image-gen', title: 'Make an image', prompt: 'Generate a neon-lit rainy city street at night, cinematic.' },
+  { agent: 'expert', title: 'Solve a problem', prompt: 'Solve step by step: a train leaves at 3pm going 80 km/h, another at 4pm going 100 km/h. When does the second catch up?' },
   { agent: 'selfmod', title: 'Improve this app', prompt: 'List the files of this app and suggest one small, safe improvement. Do not push anything yet.' },
 ];
 

@@ -24,7 +24,7 @@ const CODE_ERROR = /\b(error|exception|traceback|stack ?trace|crash(ed|es|ing)?|
 
 const RULES: { agent: AgentId; reason: string; test: RegExp }[] = [
   {
-    agent: 'image',
+    agent: 'image-gen',
     reason: 'Looks like an image request',
     test: /^(please |can you |could you )?(draw|paint|sketch|illustrate)\b|\b(draw|paint|sketch|render|generate|create|make|design|imagine)\b[^.\n]{0,40}\b(image|picture|photo|pic|logo|icon|wallpaper|illustration|poster|artwork|portrait|banner|avatar|sticker)s?\b|\b(image|picture|photo) of\b/i,
   },
@@ -44,24 +44,24 @@ const RULES: { agent: AgentId; reason: string; test: RegExp }[] = [
     test: CODE_ERROR,
   },
   {
-    agent: 'reasoner',
+    agent: 'expert',
     reason: 'Needs careful step-by-step reasoning',
     test: /\b(solve|prove|derive|calculate|integral|derivative|equation|probability|theorem|algebra|geometry|puzzle|riddle|logic)\b/i,
   },
   {
-    agent: 'researcher',
+    agent: 'crawl',
     reason: 'Needs fresh information from the web',
     test: /https?:\/\/|\b(search|look ?up|google|latest|news|today|tonight|yesterday|this (week|month|year)|currently|right now|recent(ly)?|price of|weather|score|stock|release date|trending|reviews? of)\b/i,
   },
   {
-    agent: 'writer',
+    agent: 'expert',
     reason: 'Writing task',
     test: /\b(write|draft|compose|rewrite|rephrase|paraphrase|proofread|translate|summari[sz]e|essay|email|letter|story|poem|blog|caption|speech|resume)\b/i,
   },
 ];
 
 /** With an attachment only these can take the job over; anything else is plain reading of the file. */
-const ATTACHMENT_OK = new Set<AgentId>(['coder', 'study', 'reasoner']);
+const ATTACHMENT_OK = new Set<AgentId>(['coder', 'study', 'expert']);
 
 /** Free, instant intent routing. Plain chat stays on the lead orchestrator. */
 export function routeIntent(text: string, flags: { image: boolean; doc: boolean }): RouteResult {
@@ -69,10 +69,10 @@ export function routeIntent(text: string, flags: { image: boolean; doc: boolean 
   if (isMemoryIntent(t)) return { agent: 'auto', reason: 'Saving something about you' };
   const attached = flags.image || flags.doc;
   // An attached picture can never be handed to the image generator: it cannot edit or read pictures.
-  const rule = RULES.find((r) => (!attached || r.agent !== 'image') && r.test.test(t));
+  const rule = RULES.find((r) => (!attached || r.agent !== 'image-gen') && r.test.test(t));
   if (attached) {
     if (rule && ATTACHMENT_OK.has(rule.agent)) return { agent: rule.agent, reason: rule.reason + ' (with your attachment)' };
-    return { agent: 'vision', reason: flags.doc ? 'Document attached' : 'Image attached' };
+    return { agent: 'expert', reason: flags.doc ? 'Document attached' : 'Image attached' };
   }
   if (rule) return { agent: rule.agent, reason: rule.reason };
   return { agent: 'auto', reason: 'Direct answer' };

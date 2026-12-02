@@ -57,7 +57,7 @@ export async function POST(req: Request): Promise<Response> {
     }
   }
 
-  const chain = getChain({ agent: 'vision', docs: true });
+  const chain = getChain({ agent: 'expert', docs: true });
   if (chain.nodes.length > 0) {
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());

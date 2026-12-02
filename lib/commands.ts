@@ -30,13 +30,13 @@ export function recognizeAgent(text: string): AgentId | null {
   if (/orchest|lead|auto/.test(t)) return 'auto';
   if (/self|modif/.test(t)) return 'selfmod';
   if (/cod|dev/.test(t)) return 'coder';
-  if (/research|search/.test(t)) return 'researcher';
-  if (/reason|math|logic/.test(t)) return 'reasoner';
-  if (/writ/.test(t)) return 'writer';
-  if (/vision|doc|image read/.test(t)) return 'vision';
+  if (/research|search/.test(t)) return 'crawl';
+  if (/reason|math|logic/.test(t)) return 'expert';
+  if (/writ/.test(t)) return 'expert';
+  if (/vision|doc|image read/.test(t)) return 'expert';
   if (/stud|tutor/.test(t)) return 'study';
-  if (/image|draw/.test(t)) return 'image';
-  if (/quick|fast/.test(t)) return 'quick';
+  if (/image|draw/.test(t)) return 'image-gen';
+  if (/quick|fast/.test(t)) return 'auto';
   return AGENT_ORDER.find((id) => t.includes(norm(AGENTS[id].name))) ?? null;
 }
 

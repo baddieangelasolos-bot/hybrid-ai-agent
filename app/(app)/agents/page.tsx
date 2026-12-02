@@ -9,7 +9,7 @@ import { AGENTS, AGENT_ORDER, effectiveChain, type AgentId, type ToolGroup, type
 import { MODEL_BY_KEY, PROVIDER_LABEL, SPECIAL_MODELS } from '@/lib/models';
 import { STATE_COLOR, STATE_LABEL, useModelHealth } from '@/lib/useHealth';
 
-const TOOL_LABEL: Record<ToolGroup, string> = { repo: 'GitHub + Vercel', selfrepo: 'Self-Modifier connection (own repo + Vercel project)', web: 'Web search', image: 'Image generation', study: 'Quizzes + flashcards', workspace: 'File workspace', code: 'Code execution' };
+const TOOL_LABEL: Record<ToolGroup, string> = { repo: 'GitHub + Vercel', selfrepo: 'Self-Modifier connection (own repo + Vercel project)', web: 'Web search', image: 'Image generation', study: 'Quizzes + flashcards', workspace: 'File workspace', typescript: 'TypeScript checks', code: 'Code execution' };
 const EFFORTS: Effort[] = ['minimal', 'low', 'medium', 'high'];
 
 export default function AgentsPage() {
@@ -86,8 +86,8 @@ export default function AgentsPage() {
                       {customEffort && <button className='ml-1 text-[color:var(--accent)]' onClick={() => resetEffort(id)} aria-label='Reset effort'><Icon name='x' size={12} /></button>}
                     </div>
                     <span className='chip'>fails over after {Math.round(a.ttftMs / 1000)}s</span>
-                    {a.tools.map((t) => <span key={t} className='chip'>{TOOL_LABEL[t]}</span>)}
-                    {a.tools.length === 0 && <span className='chip'>answers directly</span>}
+                    {a.tools?.map((t) => <span key={t} className='chip'>{TOOL_LABEL[t]}</span>)}
+                    {(a.tools?.length ?? 0) === 0 && <span className='chip'>answers directly</span>}
                   </div>
                   <div className='mb-1 flex items-center justify-between'>
                     <span className='text-[11px] font-medium uppercase tracking-wide text-[color:var(--muted)]'>Fallback order</span>

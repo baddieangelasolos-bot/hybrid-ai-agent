@@ -19,9 +19,9 @@ export async function installSkill(slug: string, content: string): Promise<Insta
   // Guardrails
   if (!/^[a-z0-9-]+$/.test(slug)) return { ok: false, message: 'Invalid skill slug.' }
   const vp = validateSkillPath(path);
-  if (!vp.ok) return { ok: false, message: vp.reason }
+  if (!vp.ok) return { ok: false, message: vp.reason ?? 'Invalid skill path.' }
   const fd = forbidDelete('write');
-  if (!fd.ok) return { ok: false, message: fd.reason }
+  if (!fd.ok) return { ok: false, message: fd.reason ?? 'Blocked.' }
 
   const safeContent = sanitizeSkillContent(content);
 
