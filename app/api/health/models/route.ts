@@ -4,7 +4,7 @@ import { loadCatalog, type Catalog } from '@/lib/catalog';
 import { classifyModelError, cooldownRemaining, getChain, ledgerSnapshot, markFailure, markSuccess, type LedgerEntry } from '@/lib/failover';
 import { errMsg, json } from '@/lib/http';
 import { imageProviders } from '@/lib/image';
-import { MODELS, MODEL_BY_KEY, PROVIDER_ENV, PROVIDER_LABEL, SPECIAL_MODELS, providerConfigured, type Provider } from '@/lib/models';
+import { MODELS, MODEL_BY_KEY, PROVIDER_ENV, PROVIDER_LABEL, SPECIAL_MODELS, providerConfigured, providerUsable, providerUsableWithoutKey, type Provider } from '@/lib/models';
 import { redactSecrets } from '@/lib/security';
 
 export const runtime = 'nodejs';
@@ -24,7 +24,8 @@ interface ModelStatus {
 function stateFor(provider: Provider, id: string, key: string, catalog: Catalog | undefined, ledger: Map<string, LedgerEntry>): ModelStatus {
   const e = ledger.get(key);
   const base = { until: 0, rate: e?.rate, lastOkAt: e?.lastOkAt };
-  if (!providerConfigured(provider)) return { ...base, state: 'no-key', detail: PROVIDER_ENV[provider] + ' is not set in Vercel.' };
+  if (!providerUsable(provider)) return { ...base, state: 'no-key', detail: PROVIDER_ENV[provider] + ' is not set in Vercel.' };
+  if (!providerConfigured(provider) && providerUsableWithoutKey(provider)) return { ...base, state: 'ready', detail: 'Usable on the keyless free lane (no API key needed).' };
   if (catalog?.status === 'bad-key') return { ...base, state: 'bad-key', detail: 'The provider rejected your API key.' };
   if (catalog?.status === 'ok' && catalog.ids && !catalog.ids.has(id)) return { ...base, state: 'missing', detail: 'Not in ' + PROVIDER_LABEL[provider] + "'s current model list for your key (retired, renamed or not enabled)." };
   const remaining = cooldownRemaining(key);
@@ -70,7 +71,7 @@ export async function GET(req: Request): Promise<Response> {
     at: Date.now(),
     providers: providers.map((p) => {
       const c = catalogs.get(p);
-      return { id: p, label: PROVIDER_LABEL[p], env: PROVIDER_ENV[p], configured: providerConfigured(p), status: c?.status ?? 'error', detail: c?.detail ?? '', count: c?.ids?.size ?? 0 };
+      return { id: p, label: PROVIDER_LABEL[p], env: PROVIDER_ENV[p], configured: providerUsable(p), keyConfigured: providerConfigured(p), status: c?.status ?? 'error', detail: c?.detail ?? '', count: c?.ids?.size ?? 0 };
     }),
     models,
     special,

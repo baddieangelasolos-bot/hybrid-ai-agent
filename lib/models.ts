@@ -95,3 +95,16 @@ export const PROVIDER_ENV: Record<Provider, string> = { groq: 'GROQ_API_KEY', ge
 export function providerConfigured(p: Provider): boolean {
   return Boolean(process.env[PROVIDER_ENV[p]]?.trim());
 }
+
+/**
+ * Providers that can serve at least one usable model without any API key (Kilo's
+ * keyless :free lane). Routing, failover and health reporting must agree on this:
+ * a keyless provider is never reported as "no key".
+ */
+export function providerUsableWithoutKey(p: Provider): boolean {
+  return p === 'kilo';
+}
+
+export function providerUsable(p: Provider): boolean {
+  return providerConfigured(p) || providerUsableWithoutKey(p);
+}
