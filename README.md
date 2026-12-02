@@ -56,6 +56,10 @@ A private, installable (PWA) multi-agent AI assistant that runs on Vercel's free
 
 The app only sees files it created (`drive.file` scope), so it makes its own folder. If Drive is unreachable or full it keeps working in Local Backup Mode and syncs the queue when Drive returns.
 
+## Upgrade v3: Taskbar, Coding Sessions, Browser Agent
+
+The v3 upgrade adds a durable task engine (`lib/tasks/`: states, leases, checkpoints, retries, idempotency, approval gates), a **Taskbar** page (`/tasks`) that runs and supervises tasks with a notification center, **Coding Sessions** (`/coding`) with approval gates before protected-branch pushes and deployments, and a read-only **Browser Agent** (`/browser`) that blocks all consequential actions (form submit, download, login, purchase, publish, delete) and screens page text for prompt injection. All agent page reads go through an SSRF-safe fetcher (`lib/safe-fetch.ts`) with DNS and redirect revalidation. Search and reading are separated (`lib/search.ts`, `lib/reader.ts`) across free providers only, and every failure is reported honestly instead of inventing results. Memory writes are verified by read-back before the UI says "saved". See [docs/UPGRADE_V3.md](docs/UPGRADE_V3.md) for the full report, env vars, rollback steps, and free-tier limitations.
+
 ## Safety model
 
 - Every API route requires the signed session cookie (`requireAuth`).
