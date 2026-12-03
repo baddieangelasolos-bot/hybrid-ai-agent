@@ -16,7 +16,6 @@ export function selfModifyGuard(req: Request): NextResponse | null {
   const expected = process.env.SELF_MODIFIER_SECRET;
 
   if (!expected) {
-    // Not configured yet — fail closed
     return NextResponse.json({ error: "Self-Modifier secret not configured" }, { status: 500 });
   }
 

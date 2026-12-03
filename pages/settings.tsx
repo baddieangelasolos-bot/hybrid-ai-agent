@@ -17,7 +17,6 @@ import { WebResearchSettings } from "../components/settings/web-research";
 import { PINATA_GATEWAY } from "../lib/pinata";
 import { CommandPalette } from "../components/command-palette";
 
-// Available models across all providers
 const AVAILABLE_MODELS = [
   "gpt-4o",
   "gpt-4o-mini",
@@ -101,7 +100,6 @@ export default function SettingsPage() {
       <h1 className="text-2xl font-bold text-slate-900">Settings</h1>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Profile */}
         <SettingGroup title="Profile" subtitle="Manage your account information">
           <SettingItem label="Name" value={settings.profile?.name ?? ""} />
           <SettingItem label="Email" value={settings.profile?.email ?? ""} />
@@ -124,7 +122,6 @@ export default function SettingsPage() {
           />
         </SettingGroup>
 
-        {/* Notifications */}
         <SettingGroup title="Notifications" subtitle="Email, push, and desktop alerts">
           <SettingItem
             label="Email notifications"
@@ -142,19 +139,16 @@ export default function SettingsPage() {
           />
         </SettingGroup>
 
-        {/* Integrations */}
         <SettingGroup title="Integrations" subtitle="Google Drive and Supabase">
           <SettingItem label="Google Drive" value="Connected" render={() => <DriveIntegration />} />
           <SettingItem label="Supabase" value="Connected" render={() => <SupabaseIntegration />} />
         </SettingGroup>
 
-        {/* Research */}
         <SettingGroup title="Research" subtitle="Deep research and web search preferences">
           <SettingItem label="Deep Research" value="Configure" render={() => <DeepResearchSettings />} />
           <SettingItem label="Web Research" value="Configure" render={() => <WebResearchSettings />} />
         </SettingGroup>
 
-        {/* Model Chains */}
         <SettingGroup title="Model Chains" subtitle="Manually add or remove models for each agent">
           {AGENT_CONFIGS.map((agent) => {
             const current = chains[agent.id] ?? settings.chains?.[agent.id] ?? agent.defaultModels;
@@ -215,14 +209,12 @@ export default function SettingsPage() {
           })}
         </SettingGroup>
 
-        {/* Self-Modifier */}
         <SettingGroup title="Self-Modifier" subtitle="Agent self-modification status">
           <SettingItem label="Branch" value={selfModGithubConfig().branch} />
           <SettingItem label="Repository" value={selfModGithubConfig().repo} />
           <SettingItem label="Status" value={selfModStatus().status} />
         </SettingGroup>
 
-        {/* Account */}
         <SettingGroup title="Account" subtitle="Sign out and data">
           <SettingItem label="Sign out" value="" render={() => (
             <Button variant="destructive" onClick={() => signOut()}>Sign out</Button>
