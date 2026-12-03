@@ -31,3 +31,21 @@ export async function requireSelfModifyAuth(req: Request): Promise<{ ok: true } 
   if (block) return { ok: false, response: block };
   return { ok: true };
 }
+
+export function validateSkillPath(path: string): { ok: boolean; reason?: string } {
+  if (!/^skills\/[a-z0-9-]+\/SKILL\.md$/.test(path)) {
+    return { ok: false, reason: 'Invalid skill path. Expected skills/<slug>/SKILL.md' };
+  }
+  return { ok: true };
+}
+
+export function forbidDelete(action: string): { ok: boolean; reason?: string } {
+  if (action === 'delete') {
+    return { ok: false, reason: 'Delete operations are forbidden by self-modify guard' };
+  }
+  return { ok: true };
+}
+
+export function sanitizeSkillContent(content: string): string {
+  return content.replace(/<script[\s\S]*?<\/script>/gi, '').trim();
+}
