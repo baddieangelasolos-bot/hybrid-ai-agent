@@ -1,5 +1,6 @@
 import { requireAuth } from '@/lib/auth';
 import { defaultTaskQueue } from '@/lib/tasks/queue';
+import { TaskType } from '@/lib/tasks/types';
 import { errMsg, json } from '@/lib/http';
 
 export const runtime = 'nodejs';
@@ -9,7 +10,7 @@ export async function POST(req: Request): Promise<Response> {
   const denied = requireAuth(req);
   if (denied) return denied;
 
-  let body: { userId?: string; title?: string; type?: string; description?: string; idempotencyKey?: string; requiresApproval?: boolean; metadata?: Record<string, unknown> };
+  let body: { userId?: string; title?: string; type?: TaskType; description?: string; idempotencyKey?: string; requiresApproval?: boolean; metadata?: Record<string, unknown> };
   try {
     body = (await req.json()) as any;
   } catch {
@@ -20,10 +21,16 @@ export async function POST(req: Request): Promise<Response> {
     return json({ ok: false, code: 'bad-request', message: 'userId and title are required.' }, 400);
   }
 
+  const validTypes: TaskType[] = ['chat', 'coding', 'browser', 'research', 'selfmod', 'vercel', 'maintenance'];
+  const type: TaskType = (body.type ?? 'chat') as TaskType;
+  if (!validTypes.includes(type)) {
+    return json({ ok: false, code: 'bad-request', message: `Invalid type. Must be one of: ${validTypes.join(', ')}.` }, 400);
+  }
+
   const task = defaultTaskQueue.enqueue({
     userId: body.userId,
     title: body.title,
-    type: ((body.type as any) ?? 'chat') as any,
+    type,
     description: body.description,
     idempotencyKey: body.idempotencyKey ?? crypto.randomUUID(),
     requiresApproval: body.requiresApproval ?? false,

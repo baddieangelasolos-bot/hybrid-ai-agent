@@ -8,6 +8,7 @@ export const maxDuration = 300;
 
 export interface SearchResult {
   id: string;
+  taskId?: string;
   query: string;
   title: string;
   url: string;
@@ -18,6 +19,7 @@ export interface SearchResult {
 
 export interface PageReadResult {
   id: string;
+  taskId?: string;
   url: string;
   title: string;
   content: string;
@@ -71,6 +73,7 @@ async function handleSearch(query: string, taskId?: string): Promise<Response> {
   const results: SearchResult[] = [
     {
       id: crypto.randomUUID(),
+      taskId,
       query,
       title: `Search results for: ${query}`,
       url: `https://duckduckgo.com/?q=${encodeURIComponent(query)}`,
@@ -94,6 +97,7 @@ async function handlePageRead(url: string, taskId?: string): Promise<Response> {
 
   const result: PageReadResult = {
     id: crypto.randomUUID(),
+    taskId,
     url,
     title: `Page content from ${new URL(url).hostname}`,
     content: `Content extracted from ${url} via page reader adapter`,
@@ -123,12 +127,12 @@ export async function DELETE(req: Request): Promise<Response> {
   if (body.taskId) {
     // Clear research data for a task
     for (const [key, results] of searches.entries()) {
-      const filtered = results.filter((r) => r.id !== body.taskId);
+      const filtered = results.filter((r) => r.taskId !== body.taskId);
       if (filtered.length === 0) searches.delete(key);
       else searches.set(key, filtered);
     }
     for (const [key, results] of pages.entries()) {
-      const filtered = results.filter((r) => r.id !== body.taskId);
+      const filtered = results.filter((r) => r.taskId !== body.taskId);
       if (filtered.length === 0) pages.delete(key);
       else pages.set(key, filtered);
     }

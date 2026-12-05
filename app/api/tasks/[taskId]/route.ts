@@ -29,7 +29,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ taskId
     return json({ ok: false, code: 'not-found', message: 'Task not found.' }, 404);
   }
 
-  let body: { status?: string; progressPercent?: number; currentPhase?: string; currentStep?: string; resultSummary?: string; errorCode?: string; errorMessage?: string; cancel?: boolean; pause?: boolean; resume?: boolean; retry?: boolean };
+  let body: { status?: string; progressPercent?: number; currentPhase?: string; currentStep?: string; resultSummary?: string; errorCode?: string; errorMessage?: string; cancel?: boolean; pause?: boolean; resume?: boolean; retry?: boolean; approve?: boolean; deny?: boolean };
   try {
     body = (await req.json()) as any;
   } catch {
@@ -63,6 +63,22 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ taskId
 
   if (body.progressPercent !== undefined) {
     const updated = defaultTaskQueue.getStore().setProgress(taskId, body.progressPercent, body.currentPhase, body.currentStep);
+    return json({ ok: true, task: updated });
+  }
+
+  if (body.approve !== undefined) {
+    const updated = defaultTaskQueue.getStore().update(taskId, { requiresApproval: true, approved: true });
+    if (!updated) {
+      return json({ ok: false, code: 'not-found', message: 'Task not found.' }, 404);
+    }
+    return json({ ok: true, task: updated });
+  }
+
+  if (body.deny !== undefined) {
+    const updated = defaultTaskQueue.getStore().update(taskId, { requiresApproval: true, approved: false });
+    if (!updated) {
+      return json({ ok: false, code: 'not-found', message: 'Task not found.' }, 404);
+    }
     return json({ ok: true, task: updated });
   }
 
