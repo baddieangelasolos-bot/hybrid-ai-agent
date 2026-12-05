@@ -1,3 +1,4 @@
+import { synced } from '@/lib/tasks/sync';
 import { requireAuth } from '@/lib/auth';
 import { defaultTaskQueue } from '@/lib/tasks/queue';
 import { errMsg, json } from '@/lib/http';
@@ -5,7 +6,7 @@ import { errMsg, json } from '@/lib/http';
 export const runtime = 'nodejs';
 export const maxDuration = 300;
 
-export async function GET(req: Request, { params }: { params: Promise<{ taskId: string }> }): Promise<Response> {
+async function handleGET(req: Request, { params }: { params: Promise<{ taskId: string }> }): Promise<Response> {
   const denied = requireAuth(req);
   if (denied) return denied;
 
@@ -15,7 +16,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ taskId: 
   return json({ ok: true, artifacts });
 }
 
-export async function POST(req: Request, { params }: { params: Promise<{ taskId: string }> }): Promise<Response> {
+async function handlePOST(req: Request, { params }: { params: Promise<{ taskId: string }> }): Promise<Response> {
   const denied = requireAuth(req);
   if (denied) return denied;
 
@@ -49,7 +50,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ taskId:
   return json({ ok: true, artifact });
 }
 
-export async function DELETE(req: Request, { params }: { params: Promise<{ taskId: string }> }): Promise<Response> {
+async function handleDELETE(req: Request, { params }: { params: Promise<{ taskId: string }> }): Promise<Response> {
   const denied = requireAuth(req);
   if (denied) return denied;
 
@@ -109,3 +110,7 @@ export async function PATCH_ARTIFACT(req: Request, { params }: { params: Promise
   }
   return json({ ok: true, artifact });
 }
+
+export const GET = synced(handleGET);
+export const POST = synced(handlePOST);
+export const DELETE = synced(handleDELETE);

@@ -1,3 +1,4 @@
+import { synced } from '@/lib/tasks/sync';
 import { requireAuth } from '@/lib/auth';
 import { errMsg, json } from '@/lib/http';
 import { defaultTaskQueue } from '@/lib/tasks/queue';
@@ -19,7 +20,7 @@ export interface Notification {
 
 const NOTIFICATIONS_PREFIX = 'notifications/';
 
-export async function GET(req: Request): Promise<Response> {
+async function handleGET(req: Request): Promise<Response> {
   const denied = requireAuth(req);
   if (denied) return denied;
 
@@ -56,7 +57,7 @@ export async function GET(req: Request): Promise<Response> {
   return json({ ok: true, notifications: filtered });
 }
 
-export async function POST(req: Request): Promise<Response> {
+async function handlePOST(req: Request): Promise<Response> {
   const denied = requireAuth(req);
   if (denied) return denied;
 
@@ -86,7 +87,7 @@ export async function POST(req: Request): Promise<Response> {
   return json({ ok: true, notification });
 }
 
-export async function PATCH(req: Request): Promise<Response> {
+async function handlePATCH(req: Request): Promise<Response> {
   const denied = requireAuth(req);
   if (denied) return denied;
 
@@ -115,7 +116,7 @@ function mapStatusToNotificationType(status: string): Notification['type'] {
   }
 }
 
-export async function DELETE(req: Request): Promise<Response> {
+async function handleDELETE(req: Request): Promise<Response> {
   const denied = requireAuth(req);
   if (denied) return denied;
 
@@ -128,3 +129,8 @@ export async function DELETE(req: Request): Promise<Response> {
 
   return json({ ok: true, notificationId: body.notificationId, deleted: true });
 }
+
+export const GET = synced(handleGET);
+export const POST = synced(handlePOST);
+export const PATCH = synced(handlePATCH);
+export const DELETE = synced(handleDELETE);

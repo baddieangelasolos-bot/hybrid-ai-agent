@@ -1,3 +1,4 @@
+import { synced } from '@/lib/tasks/sync';
 import { requireAuth } from '@/lib/auth';
 import { errMsg, json } from '@/lib/http';
 import { edithCodeManager } from '@/lib/edith-code/manager';
@@ -6,7 +7,7 @@ import { defaultTaskQueue } from '@/lib/tasks/queue';
 export const runtime = 'nodejs';
 export const maxDuration = 300;
 
-export async function POST(req: Request): Promise<Response> {
+async function handlePOST(req: Request): Promise<Response> {
   const denied = requireAuth(req);
   if (denied) return denied;
 
@@ -44,7 +45,7 @@ export async function POST(req: Request): Promise<Response> {
   return json({ ok: true, session });
 }
 
-export async function GET(req: Request): Promise<Response> {
+async function handleGET(req: Request): Promise<Response> {
   const denied = requireAuth(req);
   if (denied) return denied;
 
@@ -71,7 +72,7 @@ export async function GET(req: Request): Promise<Response> {
   return json({ ok: false, code: 'bad-request', message: 'userId or sessionId is required.' }, 400);
 }
 
-export async function PATCH(req: Request): Promise<Response> {
+async function handlePATCH(req: Request): Promise<Response> {
   const denied = requireAuth(req);
   if (denied) return denied;
 
@@ -113,7 +114,7 @@ export async function PATCH(req: Request): Promise<Response> {
   return json({ ok: false, code: 'bad-request', message: 'No valid action specified.' }, 400);
 }
 
-export async function DELETE(req: Request): Promise<Response> {
+async function handleDELETE(req: Request): Promise<Response> {
   const denied = requireAuth(req);
   if (denied) return denied;
 
@@ -130,3 +131,8 @@ export async function DELETE(req: Request): Promise<Response> {
 
   return json({ ok: true, sessionId: body.sessionId, deleted: true });
 }
+
+export const POST = synced(handlePOST);
+export const GET = synced(handleGET);
+export const PATCH = synced(handlePATCH);
+export const DELETE = synced(handleDELETE);

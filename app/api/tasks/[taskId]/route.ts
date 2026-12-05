@@ -1,3 +1,4 @@
+import { synced } from '@/lib/tasks/sync';
 import { requireAuth } from '@/lib/auth';
 import { defaultTaskQueue } from '@/lib/tasks/queue';
 import { errMsg, json } from '@/lib/http';
@@ -5,7 +6,7 @@ import { errMsg, json } from '@/lib/http';
 export const runtime = 'nodejs';
 export const maxDuration = 300;
 
-export async function GET(req: Request, { params }: { params: Promise<{ taskId: string }> }): Promise<Response> {
+async function handleGET(req: Request, { params }: { params: Promise<{ taskId: string }> }): Promise<Response> {
   const denied = requireAuth(req);
   if (denied) return denied;
 
@@ -19,7 +20,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ taskId: 
   return json({ ok: true, task, events });
 }
 
-export async function PATCH(req: Request, { params }: { params: Promise<{ taskId: string }> }): Promise<Response> {
+async function handlePATCH(req: Request, { params }: { params: Promise<{ taskId: string }> }): Promise<Response> {
   const denied = requireAuth(req);
   if (denied) return denied;
 
@@ -69,7 +70,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ taskId
   return json({ ok: false, code: 'bad-request', message: 'No valid action specified.' }, 400);
 }
 
-export async function DELETE(req: Request, { params }: { params: Promise<{ taskId: string }> }): Promise<Response> {
+async function handleDELETE(req: Request, { params }: { params: Promise<{ taskId: string }> }): Promise<Response> {
   const denied = requireAuth(req);
   if (denied) return denied;
 
@@ -80,3 +81,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ taskI
   }
   return json({ ok: true, task: updated });
 }
+
+export const GET = synced(handleGET);
+export const PATCH = synced(handlePATCH);
+export const DELETE = synced(handleDELETE);

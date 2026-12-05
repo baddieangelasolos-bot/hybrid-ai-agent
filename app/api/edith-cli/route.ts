@@ -1,3 +1,4 @@
+import { synced } from '@/lib/tasks/sync';
 import { requireAuth } from '@/lib/auth';
 import { errMsg, json } from '@/lib/http';
 import { defaultTaskQueue } from '@/lib/tasks/queue';
@@ -5,7 +6,7 @@ import { defaultTaskQueue } from '@/lib/tasks/queue';
 export const runtime = 'nodejs';
 export const maxDuration = 300;
 
-export async function POST(req: Request): Promise<Response> {
+async function handlePOST(req: Request): Promise<Response> {
   const denied = requireAuth(req);
   if (denied) return denied;
 
@@ -40,7 +41,7 @@ export async function POST(req: Request): Promise<Response> {
   return json({ ok: true, task, duplicate: false });
 }
 
-export async function GET(req: Request): Promise<Response> {
+async function handleGET(req: Request): Promise<Response> {
   const denied = requireAuth(req);
   if (denied) return denied;
 
@@ -56,7 +57,7 @@ export async function GET(req: Request): Promise<Response> {
   return json({ ok: true, tasks });
 }
 
-export async function DELETE(req: Request): Promise<Response> {
+async function handleDELETE(req: Request): Promise<Response> {
   const denied = requireAuth(req);
   if (denied) return denied;
 
@@ -69,7 +70,7 @@ export async function DELETE(req: Request): Promise<Response> {
   return json({ ok: true, cancelled: tasks.length });
 }
 
-export async function PUT(req: Request): Promise<Response> {
+async function handlePUT(req: Request): Promise<Response> {
   const denied = requireAuth(req);
   if (denied) return denied;
 
@@ -108,3 +109,8 @@ export async function HEAD(req: Request): Promise<Response> {
   if (denied) return denied;
   return new Response(null, { status: 200 });
 }
+
+export const POST = synced(handlePOST);
+export const GET = synced(handleGET);
+export const DELETE = synced(handleDELETE);
+export const PUT = synced(handlePUT);

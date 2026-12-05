@@ -1,3 +1,4 @@
+import { synced } from '@/lib/tasks/sync';
 import { requireAuth } from '@/lib/auth';
 import { defaultTaskQueue } from '@/lib/tasks/queue';
 import { errMsg, json } from '@/lib/http';
@@ -5,7 +6,7 @@ import { errMsg, json } from '@/lib/http';
 export const runtime = 'nodejs';
 export const maxDuration = 300;
 
-export async function POST(req: Request): Promise<Response> {
+async function handlePOST(req: Request): Promise<Response> {
   const denied = requireAuth(req);
   if (denied) return denied;
 
@@ -33,7 +34,7 @@ export async function POST(req: Request): Promise<Response> {
   return json({ ok: true, task });
 }
 
-export async function GET(req: Request): Promise<Response> {
+async function handleGET(req: Request): Promise<Response> {
   const denied = requireAuth(req);
   if (denied) return denied;
 
@@ -53,3 +54,6 @@ export async function GET(req: Request): Promise<Response> {
   const allTasks = defaultTaskQueue.getStore().listAll();
   return json({ ok: true, tasks: allTasks });
 }
+
+export const POST = synced(handlePOST);
+export const GET = synced(handleGET);
