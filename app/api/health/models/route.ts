@@ -54,7 +54,7 @@ export async function GET(req: Request): Promise<Response> {
     return json({ ok: true, ledger: ledgerList.map((e) => ({ key: e.key, until: e.until })) });
   }
 
-  const providers: Provider[] = ['gemini', 'groq', 'kilo', 'openrouter'];
+  const providers: Provider[] = ['gemini', 'groq', 'kilo', 'openrouter', 'sambanova'];
   const catalogs = new Map<Provider, Catalog>();
   await Promise.all(providers.map(async (p) => catalogs.set(p, await loadCatalog(p, true))));
   const ledger = new Map(ledgerList.map((e) => [e.key, e]));

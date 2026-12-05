@@ -106,7 +106,7 @@ export function cachedCatalog(provider: Provider): Catalog | undefined {
 
 /** Fire-and-forget refresh for chat requests: never delays an answer. */
 export function kickCatalogRefresh(): void {
-  for (const p of ['groq', 'gemini', 'kilo'] as Provider[]) {
+  for (const p of ['groq', 'gemini', 'kilo', 'openrouter', 'sambanova'] as Provider[]) {
     const c = cache.get(p);
     if (!c || Date.now() - c.at > TTL_MS) void loadCatalog(p).catch(() => undefined);
   }
