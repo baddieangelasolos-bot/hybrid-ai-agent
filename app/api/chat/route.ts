@@ -129,7 +129,7 @@ export async function POST(req: Request): Promise<Response> {
 
   // MCP servers are only contacted for agents that can use them (and only when some are configured).
   const permissionsResolved = resolvePermissions(body.permissions);
-  const mcpServers = (customDef ?? AGENTS[agentId]).tools.includes('mcp') ? listMcpServers().filter((s) => (permissionsResolved['mcp:' + s.id] ?? 'ask') !== 'blocked') : [];
+  const mcpServers = (customDef ?? AGENTS[agentId]).tools?.includes('mcp') ? listMcpServers().filter((s) => (permissionsResolved['mcp:' + s.id] ?? 'ask') !== 'blocked') : [];
   const mcpFound = mcpServers.length > 0 ? await discoverMcp(mcpServers) : [];
   const mcpTools = mcpEntries(mcpFound);
   const plan = planAgent({

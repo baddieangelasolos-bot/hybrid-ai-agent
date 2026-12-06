@@ -26,7 +26,7 @@ function toToolDef(tool: any, risk: 'read' | 'write' = 'read'): ToolDef {
   };
 }
 
-const TOOL_GROUP_MAP: Record<ToolGroup, () => ToolDef[]> = {
+const TOOL_GROUP_MAP: Partial<Record<ToolGroup, () => ToolDef[]>> = {
   repo: () => [
     toToolDef(getGitHubMe, 'read'),
     toToolDef(listRepoFiles, 'read'),
