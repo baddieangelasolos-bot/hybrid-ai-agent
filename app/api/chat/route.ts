@@ -41,7 +41,7 @@ interface PartLike {
 }
 
 function withReadableReplies(m: UIMessage): UIMessage {
-  const parts = m.parts as unknown as PartLike[];
+  const parts = (m.parts ?? []) as unknown as PartLike[];
   if (!parts.some((p) => p.type === 'text' && p.text?.startsWith(REPLY_MARK))) return m;
   return { ...m, parts: parts.map((p) => (p.type === 'text' && p.text?.startsWith(REPLY_MARK) ? { ...p, text: replyForModel(p.text) } : p)) as unknown as UIMessage['parts'] };
 }
@@ -71,7 +71,7 @@ export async function POST(req: Request): Promise<Response> {
     return json({ ok: false, code: 'bad-request', message: 'messages must be a non-empty array.' }, 400);
   }
   const rawMessages = body.messages as UIMessage[];
-  const messages = rawMessages.map(withReadableReplies);
+  const messages = rawMessages.map((m, i) => ({ ...(m as any), id: (m as any).id ?? `msg-${i}` })).map(withReadableReplies);
   absorbClientCooldowns(body.cooldowns);
 
   const lastUser = lastUserMessage(rawMessages);
