@@ -603,8 +603,8 @@ export function createFailoverModel(nodes: ModelNode[], opts: FailoverOptions): 
             }
           }
           if (type === 'error' && synthetic) failed = true;
-          if (type === 'stream-start' || type === 'response-metadata') continue;
-          if (type === 'text-start') continue;
+          if ((continued || restarted) && (type === 'stream-start' || type === 'response-metadata')) continue;
+          if (continued && type === 'text-start') continue;
           if (type === 'finish') sawFinish = true;
           if (type === 'file') sawFile = true;
           if (type === 'reasoning-start') openReasoning.add(String(part.id ?? 'reasoning-0'));
@@ -673,7 +673,6 @@ export function createFailoverModel(nodes: ModelNode[], opts: FailoverOptions): 
   return new Proxy(models[0], {
     get(target, prop) {
       if (prop === 'doStream') return (options: Record<string, unknown>) => run('doStream', options);
-      if (prop === 'stream') return (options: Record<string, unknown>) => run('doStream', options);
       if (prop === 'doGenerate') return (options: Record<string, unknown>) => run('doGenerate', options);
       if (prop === 'modelId') return 'failover:' + nodes.map((n) => n.def.id).join(',');
       const value = Reflect.get(target, prop) as unknown;
