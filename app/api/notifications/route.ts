@@ -20,6 +20,9 @@ export interface Notification {
 
 const NOTIFICATIONS_PREFIX = 'notifications/';
 
+// In-memory notification store for dedup
+const notificationsStore = new Map<string, Notification>();
+
 async function handleGET(req: Request): Promise<Response> {
   const denied = requireAuth(req);
   if (denied) return denied;
@@ -72,6 +75,13 @@ async function handlePOST(req: Request): Promise<Response> {
     return json({ ok: false, code: 'bad-request', message: 'message is required.' }, 400);
   }
 
+  // Deduplication: check for existing notification with same message and taskId
+  const dedupKey = `${body.taskId || 'none'}:${body.message}`;
+  const existing = notificationsStore.get(dedupKey);
+  if (existing) {
+    return json({ ok: true, notification: existing, duplicate: true });
+  }
+
   const notification: Notification = {
     id: crypto.randomUUID(),
     userId: 'default',
@@ -84,7 +94,8 @@ async function handlePOST(req: Request): Promise<Response> {
     linkTo: body.linkTo,
   };
 
-  return json({ ok: true, notification });
+  notificationsStore.set(dedupKey, notification);
+  return json({ ok: true, notification, duplicate: false });
 }
 
 async function handlePATCH(req: Request): Promise<Response> {

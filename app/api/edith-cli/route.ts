@@ -10,7 +10,7 @@ async function handlePOST(req: Request): Promise<Response> {
   const denied = requireAuth(req);
   if (denied) return denied;
 
-  let body: { idempotencyKey?: string; title?: string; type?: string; description?: string };
+  let body: { idempotencyKey?: string; title?: string; type?: string; description?: string; draft?: boolean };
   try {
     body = (await req.json()) as any;
   } catch {
@@ -35,7 +35,7 @@ async function handlePOST(req: Request): Promise<Response> {
     description: body.description,
     idempotencyKey: body.idempotencyKey ?? crypto.randomUUID(),
     requiresApproval: false,
-    metadata: { source: 'edith-cli' },
+    metadata: { source: 'edith-cli', draft: body.draft === true },
   });
 
   return json({ ok: true, task, duplicate: false });
@@ -48,13 +48,15 @@ async function handleGET(req: Request): Promise<Response> {
   const { searchParams } = new URL(req.url);
   const userId = searchParams.get('userId') ?? 'cli-user';
   const stats = searchParams.get('stats') === 'true';
+  const drafts = searchParams.get('drafts') === 'true';
 
   if (stats) {
     return json({ ok: true, stats: defaultTaskQueue.getStats() });
   }
 
   const tasks = defaultTaskQueue.getStore().listByUser(userId);
-  return json({ ok: true, tasks });
+  const filtered = drafts ? tasks.filter((t) => t.metadata?.draft === true) : tasks;
+  return json({ ok: true, tasks: filtered });
 }
 
 async function handleDELETE(req: Request): Promise<Response> {
