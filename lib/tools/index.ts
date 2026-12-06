@@ -12,8 +12,6 @@ import { webSearch, readWebPage } from './web';
 import { generateImageTool } from './image';
 import { makeQuiz, makeFlashcards } from './study';
 import { saveMemoryFact, renderMultiFileWorkspace } from './core';
-import { typescriptToolDefs } from './typescript';
-import { codeToolDefs } from './code';
 
 function toToolDef(tool: any, risk: 'read' | 'write' = 'read'): ToolDef {
   return {
@@ -48,8 +46,6 @@ const TOOL_GROUP_MAP: Record<ToolGroup, () => ToolDef[]> = {
     toToolDef(saveMemoryFact, 'write'),
     toToolDef(renderMultiFileWorkspace, 'read'),
   ],
-  typescript: () => typescriptToolDefs,
-  code: () => codeToolDefs,
 };
 
 interface BuildToolsOpts {
@@ -107,5 +103,5 @@ export function buildToolsFor(opts: BuildToolsOpts = {}): ToolDef[] {
 }
 
 export function listToolGroups(): ToolGroup[] {
-  return ['repo', 'selfrepo', 'web', 'image', 'study', 'workspace', 'typescript', 'code'];
+  return ['repo', 'selfrepo', 'web', 'image', 'study', 'workspace'];
 }

@@ -10,8 +10,6 @@ import * as imageTools from './tools/image';
 import * as studyTools from './tools/study';
 import * as hookTools from './tools/webhook';
 import { SELF_MOD_TOOLS } from './tools/selfmod';
-import { typescriptToolDefs } from './tools/typescript';
-import { codeToolDefs } from './tools/code';
 import type { Permission, Persona } from './types';
 import { buildToolsFor } from './tools';
 import { getAgent, listAgents, canRouteTo, AgentId } from './agents';
@@ -160,13 +158,6 @@ function buildToolset(input: PlanInput): PlanToolset {
   // Self-modifier tools: always behind approval.
   if (def.id === 'selfmod' || def.id === 'oneforall') {
     for (const [name, t] of Object.entries(SELF_MOD_TOOLS)) add(name, t, 'critical', permissions.github, true);
-  }
-
-  // Plain definitions (TypeScript checker, sandboxed code runner).
-  const plain = [...((def.tools ?? []).includes('typescript') ? typescriptToolDefs : []), ...((def.tools ?? []).includes('code') ? codeToolDefs : [])];
-  for (const d of plain as unknown as { name: string; description: string; inputSchema: never; fn: (args: never) => Promise<unknown>; requiresApproval?: boolean }[]) {
-    const t = tool({ description: d.description, inputSchema: d.inputSchema, execute: async (args: never) => d.fn(args) } as never) as Tool;
-    add(d.name, t, d.requiresApproval ? 'write' : 'read', undefined, d.requiresApproval === true);
   }
 
   return { activeNames: Object.keys(tools), tools, toolApproval };
