@@ -66,6 +66,11 @@ export const MODELS: ModelDef[] = [
 
   /* --------------------------------- OpenRouter --------------------------------- */
   def({ provider: 'openrouter', id: 'openai/gpt-oss-120b:free', label: 'OpenRouter free model', tier: 'strong', vision: false, docs: false, tools: true, ctx: 131_072, maxOut: 2048, reasoning: 'none', free: 'Free models, about 50 req/day', best: 'Fourth provider if Google, Groq and Kilo are out' }),
+  def({ provider: 'openrouter', id: 'mistralai/mistral-nemo:free', label: 'Mistral Nemo', tier: 'strong', vision: false, docs: false, tools: true, ctx: 128_000, maxOut: 4096, reasoning: 'none', free: 'Free tier via OpenRouter', best: 'Multilingual, coding, reasoning' }),
+  def({ provider: 'openrouter', id: 'deepseek-ai/deepseek-chat-v3-0324:free', label: 'DeepSeek Chat V3', tier: 'frontier', vision: false, docs: false, tools: true, ctx: 128_000, maxOut: 8192, reasoning: 'none', free: 'Free tier via OpenRouter', best: 'Strong coding and reasoning, Chinese/English' }),
+  def({ provider: 'openrouter', id: 'deepseek-ai/deepseek-r1:free', label: 'DeepSeek R1', tier: 'frontier', vision: false, docs: false, tools: true, ctx: 128_000, maxOut: 8192, reasoning: 'none', free: 'Free tier via OpenRouter', best: 'Advanced reasoning, math, step-by-step' }),
+  def({ provider: 'openrouter', id: 'nova-lite/nova-lite-v1:free', label: 'Supernova Lite', tier: 'fast', vision: false, docs: false, tools: true, ctx: 128_000, maxOut: 4096, reasoning: 'none', free: 'Free tier via OpenRouter', best: 'Fast general-purpose responses' }),
+  def({ provider: 'openrouter', id: 'experimental/x-experimental:free', label: 'Experimental Lab Model', tier: 'strong', vision: false, docs: false, tools: true, ctx: 128_000, maxOut: 4096, reasoning: 'none', free: 'Free tier via OpenRouter', best: 'Experimental capabilities and edge features' }),
 ];
 
 export const MODEL_BY_KEY: Record<string, ModelDef> = Object.fromEntries(MODELS.map((m) => [m.key, m]));

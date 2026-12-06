@@ -1,4 +1,3 @@
-import { getRequestContext } from "@vercel/next";
 import { NextResponse } from "next/server";
 
 /**
