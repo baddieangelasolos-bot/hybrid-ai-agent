@@ -160,6 +160,8 @@ export function makeRepoTools(cfgOf: () => GhCfg) {
     }),
     execute: async ({ owner, repo: repoName, branch }) => {
       try {
+        // owner and repo come from the model: only plain GitHub names are allowed, so they cannot change the request path.
+        if (!/^[A-Za-z0-9_.-]{1,100}$/.test(owner) || !/^[A-Za-z0-9_.-]{1,100}$/.test(repoName) || owner === '..' || repoName === '..') return { ok: false, error: 'owner and repo must be plain GitHub names like facebook and react.' };
         const repoPath = `${owner}/${repoName}`;
         const ref = branch || ((await gh(`/repos/${repoPath}`)) as any).default_branch;
         const data = (await gh(`/repos/${repoPath}/git/trees/${encodeURIComponent(ref)}?recursive=1`)) as {

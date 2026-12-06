@@ -22,7 +22,7 @@ export interface Attachment {
 export const MAX_PDF_BYTES = 2.4 * 1024 * 1024;
 export const MAX_TEXT_CHARS = 120_000;
 const MAX_AUDIO_BYTES = 4 * 1024 * 1024;
-export const ACCEPT = 'image/*,application/pdf,audio/*,text/*,.md,.csv,.json,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.go,.rs,.php,.rb,.sql,.yml,.yaml,.xml,.log,.sh,.html,.css,.ini,.toml';
+export const ACCEPT = 'image/*,application/pdf,audio/*,text/*,.zip,.docx,.xlsx,.pptx,.md,.csv,.json,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.go,.rs,.php,.rb,.sql,.yml,.yaml,.xml,.log,.sh,.html,.css,.ini,.toml';
 
 const TEXT_EXT = /\.(txt|md|markdown|csv|tsv|json|jsonl|js|jsx|ts|tsx|py|java|c|h|cpp|cs|go|rs|php|rb|sql|yml|yaml|xml|log|sh|html|htm|css|scss|ini|toml|tex|srt|vtt)$/i;
 
@@ -102,12 +102,38 @@ export async function processFile(file: File, language: string): Promise<Attachm
     }
     return { ...base, kind: 'text', mediaType: type || 'text/plain', text, note };
   }
-  throw new Error('This file type is not supported yet. Use an image, PDF, audio or text/code file (for Word or Excel, export to PDF or CSV first).');
+  if (/\.zip$/i.test(file.name) || type === 'application/zip' || type === 'application/x-zip-compressed') {
+    const { extractZip, formatArchive, isTextBytes, DEFAULT_POLICY } = await import('./archive');
+    if (file.size > DEFAULT_POLICY.maxArchiveBytes) throw new Error('The zip is larger than 8 MB. Send a smaller one.');
+    const { extractOffice, officeKind } = await import('./office');
+    const ex = extractZip(new Uint8Array(await file.arrayBuffer()));
+    const read = formatArchive(file.name, ex, (f) => {
+      const kind = officeKind(f.path);
+      if (kind) {
+        try {
+          return extractOffice(kind, f.bytes, 20_000);
+        } catch {
+          return null;
+        }
+      }
+      return isTextBytes(f.path, f.bytes) ? new TextDecoder().decode(f.bytes) : null;
+    });
+    return { ...base, kind: 'text', mediaType: 'application/zip', text: read.text.slice(0, MAX_TEXT_CHARS), note: read.note };
+  }
+  const office = (await import('./office')).officeKind(file.name);
+  if (office) {
+    const { extractOffice } = await import('./office');
+    if (file.size > 12 * 1024 * 1024) throw new Error('This ' + office.toUpperCase() + ' file is larger than 12 MB.');
+    const text = extractOffice(office, new Uint8Array(await file.arrayBuffer()), MAX_TEXT_CHARS);
+    return { ...base, kind: 'text', mediaType: 'application/vnd.openxmlformats-officedocument.' + office, text, note: 'Text extracted from ' + (office === 'docx' ? 'Word' : office === 'xlsx' ? 'Excel' : 'PowerPoint') };
+  }
+  throw new Error('This file type is not supported yet. Use an image, PDF, audio, zip, Word, Excel, PowerPoint or text/code file. Old .doc, .xls and .ppt files: save them as .docx, .xlsx or .pptx first.');
 }
 
 /** Text attachments travel as their own text part with a marker, so the UI can show a chip instead of the content. */
 export function fileTextPart(a: Attachment): string {
-  return FILE_MARK + a.name + ']]\n' + (a.kind === 'audio' ? 'Transcript of audio file "' + a.name + '":\n' : '```\n') + (a.text ?? '') + (a.kind === 'audio' ? '' : '\n```');
+  const fenced = a.kind !== 'audio' && a.mediaType !== 'application/zip';
+  return FILE_MARK + a.name + ']]\n' + (a.kind === 'audio' ? 'Transcript of audio file "' + a.name + '":\n' : fenced ? '```\n' : '') + (a.text ?? '') + (fenced ? '\n```' : '');
 }
 
 export function formatBytes(n: number): string {
