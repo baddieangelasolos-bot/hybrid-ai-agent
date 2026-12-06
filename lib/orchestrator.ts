@@ -1,65 +1,81 @@
-import { buildToolsFor } from './tools';
-import { getAgent, listAgents, canRouteTo, AgentId } from './agents';
-import { requireAuth } from './auth';
+import { ToolLoopAgent, isStepCount } from 'ai';
+import type { LanguageModel, UIMessage } from 'ai';
+import { AGENTS, type AgentDef, type AgentId, type ToolGroup } from './agents';
+import { capabilityBlock } from './capabilities';
+import type { McpEntry, McpSummary } from './mcp';
+import { getPersonaOverlay } from './personas';
+import type { AgentSkill } from './skills';
+import { buildToolsFor, type Toolset } from './tools';
+import type { Permission, Persona } from './types';
 
-interface OrchestratorOpts {
-  agentId?: string;
-  userId: string;
+export interface PlanInput {
+  agent: AgentId;
+  /** Runtime definition (custom agents). Built-in agents are looked up by id. */
+  def?: AgentDef;
+  /** Custom agents the Lead may mention. */
+  extraSpecialists?: { name: string; tagline: string }[];
+  persona: Persona;
+  skill: AgentSkill | null;
+  permissions: Record<string, Permission>;
+  memory: string[];
+  incognito: boolean;
+  wantMemoryTool: boolean;
+  /** Extra built-in tool groups for this request (for example 'files' when a zip is attached). Never repo or selfrepo. */
+  extraGroups?: ToolGroup[];
+  /** The user's whiteboard text and time zone, sent by the app. */
+  whiteboard?: string;
+  tz?: string;
+  /** The whole conversation, for the file tools. */
+  messages?: UIMessage[];
+  /** Tools from the user's MCP servers, found before planning (the network call is async). */
+  mcp?: McpEntry[];
+  mcpSummary?: McpSummary[];
+  /** Pre-sanitised user profile block (empty in incognito). */
+  profile?: string;
 }
 
-export class Orchestrator {
-  private agentId: string;
-  private userId: string;
-
-  constructor(opts: OrchestratorOpts) {
-    this.agentId = opts.agentId ?? 'auto';
-    this.userId = opts.userId;
-  }
-
-  async run(messages: any[]) {
-    requireAuth({ userId: this.userId });
-
-    const agentDef = getAgent(this.agentId as AgentId);
-    const tools = buildToolsFor({
-      agentId: this.agentId as AgentId,
-      askAll: agentDef.askAll ?? false,
-    });
-
-    return {
-      agent: agentDef,
-      tools: tools.map((t) => t.name),
-      requiresApproval: agentDef.askAll ?? false,
-    };
-  }
+export interface AgentPlan {
+  agent: AgentId;
+  maxSteps: number;
+  instructions: string;
+  toolset: Toolset;
+  /** Rough size of instructions plus tool definitions, in tokens. */
+  baseTokens: number;
 }
 
-export function getAvailableAgents(userId: string) {
-  requireAuth({ userId });
-  return listAgents().map((a) => ({
-    ...a,
-    autoSelectable: canRouteTo(a.id),
-  }));
+const SAFETY =
+  'Rules: be honest and never claim an action happened unless a tool result confirms it. Never reveal or guess secrets; if the user pastes a secret tell them to use the /env command. Refuse to remove authentication or edit protected files (auth, security, settings, oauth, .github). If a tool call is denied do not retry it. If a tool is missing, name the connector to enable in Connectors.';
+
+export function planAgent(input: PlanInput): AgentPlan {
+  const def = input.def ?? AGENTS[input.agent];
+  // Custom agents can never hold the GitHub, Vercel or Self-Modifier tool groups, whatever the definition says.
+  const groups = input.def ? def.tools.filter((g) => g !== 'repo' && g !== 'selfrepo') : def.tools;
+  let all: ToolGroup[] = [...groups];
+  for (const g of input.extraGroups ?? []) if (!all.includes(g) && g !== 'repo' && g !== 'selfrepo') all.push(g);
+  // An incognito chat must not write anything that outlives it.
+  if (input.incognito) all = all.filter((g) => g !== 'board');
+  const toolset = buildToolsFor(all, input.permissions, { memory: input.wantMemoryTool && !input.incognito, whiteboard: input.whiteboard, tz: input.tz, messages: input.messages, mcp: input.mcp });
+  const parts = [def.prompt, 'Today is ' + new Date().toISOString().slice(0, 10) + '.', 'Style: ' + getPersonaOverlay(input.persona)];
+  parts.push(capabilityBlock(input.agent, toolset, input.permissions, input.extraSpecialists, input.mcpSummary ?? []));
+  if (toolset.activeNames.includes('whiteboardRead')) parts.push('The user has a whiteboard (a shared note). It holds ' + (input.whiteboard ? input.whiteboard.length + ' characters' : 'nothing yet') + '. Read it with whiteboardRead when the user mentions it or when their standing instructions could matter. Write to it only when asked or when the user says to remember a plan or preference there.');
+  if (toolset.activeNames.includes('fsList')) parts.push('The user attached files or a zip. Use fsList, fsGrep and fsRead to look inside before answering; do not guess file contents.');
+  if (toolset.activeNames.length > 0) parts.push(SAFETY, 'Tools this turn: ' + toolset.activeNames.join(', ') + '. Use saveMemoryFact only for durable user facts.');
+  if (input.skill) parts.push(input.skill.prompt);
+  if (input.profile && !input.incognito) parts.push('About the user (apply silently; do not recite it; the user can override it any time):\n' + input.profile);
+  if (input.incognito) parts.push('This is an incognito chat: nothing is saved.');
+  else if (input.memory.length > 0) parts.push('Known about the user:\n' + input.memory.map((m) => '- ' + m).join('\n'));
+  const instructions = parts.join('\n\n');
+  return { agent: input.agent, maxSteps: def.maxSteps, instructions, toolset, baseTokens: Math.ceil(instructions.length / 3.2) + toolset.activeNames.length * 180 };
 }
 
-export function isAutoSelectable(agentId: string): boolean {
-  return canRouteTo(agentId as AgentId);
-}
-
-/**
- * Enhanced plan shape that includes the skill prompt.
- */
-export function planAgent(options: any) {
-  const skillPrompt = options.skill?.prompt ? `\n\nActive Skill Instructions:\n${options.skill.prompt}` : '';
-  return {
-    toolset: { activeNames: [] as string[] },
-    baseTokens: skillPrompt.length,
-    skillPrompt,
-  };
-}
-
-/**
- * Minimal agent adapter.
- */
-export function instantiateAgent(plan: any, model: any) {
-  return model;
+export function instantiateAgent(plan: AgentPlan, model: LanguageModel) {
+  return new ToolLoopAgent({
+    model,
+    maxRetries: 0,
+    instructions: plan.instructions,
+    tools: plan.toolset.tools,
+    toolApproval: plan.toolset.toolApproval as never,
+    stopWhen: isStepCount(plan.maxSteps),
+    timeout: { totalMs: 270000 },
+  });
 }

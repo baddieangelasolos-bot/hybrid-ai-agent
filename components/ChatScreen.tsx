@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AGENTS, type AgentId } from '@/lib/agents';
+import { resolveAgent } from '@/lib/custom';
 import { titleFrom } from '@/lib/threads';
 import { useApp, useChatActions, useChatMessages, useChatMeta } from './AppProviders';
 import { NavButton } from './AppShell';
@@ -76,7 +77,8 @@ export default function ChatScreen() {
 
   const last = messages[messages.length - 1];
   const waiting = busy && (!last || last.role === 'user' || last.parts.length === 0);
-  const a = AGENTS[agent];
+  const customAgents = useApp().settings.customAgents;
+  const a = resolveAgent(agent, customAgents);
   const saved = threads.find((t) => t.id === threadId);
   const title = incognito ? 'Incognito chat' : saved?.title ?? (messages.length > 0 ? titleFrom(messages) : 'New chat');
   const status2 = busy && route ? route.name + (route.reason ? ' · ' + route.reason : '') : agent === 'auto' ? 'Auto · Lead Orchestrator' : a.name;
@@ -147,7 +149,7 @@ export default function ChatScreen() {
           ))}
 
           {waiting && (
-            <div className='fade-up agent-rail' style={{ ['--rail' as string]: route ? (AGENTS[route.agent as AgentId]?.hue ?? 'var(--accent)') : 'var(--accent)' }}>
+            <div className='fade-up agent-rail' style={{ ['--rail' as string]: route ? resolveAgent(route.agent, customAgents).hue : 'var(--accent)' }}>
               <div className='flex items-center gap-2 py-1 text-xs text-[color:var(--muted)]'>
                 <span className='dot' /><span className='dot' /><span className='dot' />
                 {settings.showRoute && route && <span>{route.name} · {route.node.replace(/^(Gemini|Groq|Kilo|OpenRouter) \/ /, '')}</span>}

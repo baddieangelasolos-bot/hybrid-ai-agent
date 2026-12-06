@@ -16,7 +16,6 @@ const TITLES: Record<string, string> = {
   pushToGitHubRepo: 'Push changes to GitHub',
   triggerRedeploy: 'Redeploy on Vercel',
   callWebhookConnector: 'Call an automation webhook',
-  codeExec: 'Run code in temporary sandbox',
 };
 
 const bytes = (n: number) => (n < 1024 ? n + ' B' : (n / 1024).toFixed(1) + ' KB');
@@ -34,7 +33,7 @@ function FileRow({ f }: { f: PushFile }) {
         <Icon name={open ? 'down' : 'right'} size={14} />
       </button>
       {open && !del && (
-        <pre className='code scroll-thin max-h-56 rounded-b-xl p-3 text-[11px]' style={{ background: 'var(--code_bg)' }}>
+        <pre className='code scroll-thin max-h-56 rounded-b-xl p-3 text-[11px]' style={{ background: 'var(--code-bg)' }}>
           {(f.content ?? '').slice(0, 3000)}
           {size > 3000 ? '\n... (' + (size - 3000).toLocaleString() + ' more characters)' : ''}
         </pre>
@@ -106,7 +105,7 @@ export default function ApprovalModal() {
               </div>
             </>
           ) : (
-            <pre className='code scroll-thin max-h-60 rounded-xl p-3 text-[11px]' style={{ background: 'var(--code_bg)' }}>{raw}</pre>
+            <pre className='code scroll-thin max-h-60 rounded-xl p-3 text-[11px]' style={{ background: 'var(--code-bg)' }}>{raw}</pre>
           )}
         </div>
 

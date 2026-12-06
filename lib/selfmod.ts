@@ -9,9 +9,6 @@ import type { VercelCfg } from './vercel';
 
 const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
-/** Hard‑coded branch the Self‑Modifier may ever touch. */
-export const SELF_MODIFIER_BRANCH = 'EDITH-self-modifyer-agent';
-
 export type RepoSource = 'vercel-git' | 'SELFMOD_GITHUB_REPO' | null;
 
 export interface PinnedRepo {
@@ -45,7 +42,7 @@ export function selfModGithubConfig(): SelfModGithubCfg {
   if (!token) throw new Error('The Self-Modifier is not connected: add its own GitHub token in Settings > Self-Modifier connection.');
   const { repo } = pinnedRepo();
   if (!repo) throw new Error('The Self-Modifier does not know which repository is this app. Enter it (owner/name) in Settings > Self-Modifier connection.');
-  return { token, repo, branch: SELF_MODIFIER_BRANCH };
+  return { token, repo, branch: process.env.SELFMOD_GITHUB_BRANCH?.trim() || 'main' };
 }
 
 export function selfModVercelConfig(): VercelCfg {
@@ -81,7 +78,7 @@ export function selfModStatus(): SelfModStatus {
   if (!vercelTokenSet) missing.push('SELFMOD_VERCEL_TOKEN');
   if (!pin.repo) missing.push('SELFMOD_GITHUB_REPO');
   if (!projectId) missing.push('VERCEL_PROJECT_ID');
-  return { githubTokenSet, vercelTokenSet, repo: pin.repo, repoSource: pin.source, repoConflict: pin.conflict, branch: SELF_MODIFIER_BRANCH, projectId, teamId, ready: missing.length === 0, missing };
+  return { githubTokenSet, vercelTokenSet, repo: pin.repo, repoSource: pin.source, repoConflict: pin.conflict, branch: process.env.SELFMOD_GITHUB_BRANCH?.trim() || 'main', projectId, teamId, ready: missing.length === 0, missing };
 }
 
 /** What the Self-Modifier is told about its own connection each turn. */
