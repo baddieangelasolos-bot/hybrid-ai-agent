@@ -18,6 +18,60 @@ A private, installable (PWA) multi-agent AI assistant that runs on Vercel's free
 | `lib/security.ts` | Code-level guard: protected files, no auth removal, SSRF-safe webhooks, secret redaction |
 | `lib/storage.ts` + `lib/drive.ts` | Google Drive first, IndexedDB fallback, self-healing sync queue |
 | `components/ConnectorsDrawer.tsx` | Connector marketplace, OAuth/token prompts, custom connectors |
+| `lib/tasks/` | Durable task engine: types, store, queue, recovery, leases, checkpoints |
+| `lib/memory.ts` | Memory system with verified writes and read-back confirmation |
+| `app/api/tasks/` | Task management API: create, list, update, cancel, pause, resume, retry |
+| `app/api/tasks/[taskId]/events/` | Task event timeline API |
+| `app/api/edith-cli/` | EDITH CLI bridge API for phone terminal tasks |
+| `app/api/notifications/` | Completion notifications API |
+| `app/api/browser-agent/` | Browser Agent session management API |
+| `app/api/research/` | Research search and page reading API |
+| `skills/` | Superpowers skills imported from https://github.com/obra/superpowers |
+| `AGENTS.md` | Contributor guidelines from Superpowers project |
+
+## New Pages (Left Sidebar)
+
+| Page | What it does |
+| --- | --- |
+| `/taskbar` | Taskbar showing active, queued, paused, retrying, completed, failed tasks with progress and controls |
+| `/coding-sessions` | Coding Sessions showing active, paused, completed, failed sessions with repository/branch context, progress, and export |
+
+## Task Engine
+
+The durable task engine supports:
+- **Task states:** queued, planning, running, waiting_approval, paused, retrying, completed, failed, cancelled, interrupted
+- **Leases and heartbeats:** Tasks can be claimed by a worker with a lease; stale leases are automatically recovered
+- **Checkpoints:** Tasks can save checkpoint data after meaningful steps for recovery
+- **Retries with exponential backoff:** Failed tasks are retried with jitter and capped retry counts
+- **Idempotency:** Task creation uses idempotency keys to prevent duplicate side effects
+- **API:** POST/GET/DELETE on `/api/tasks`, PATCH on `/api/tasks/[taskId]`, POST on `/api/tasks/[taskId]/events`
+
+## EDITH CLI Bridge
+
+The EDITH CLI bridge API at `/api/edith-cli/` supports:
+- **POST:** Create/enqueue a task from the phone terminal
+- **GET:** List tasks or get task statistics
+- **PUT:** Update task status, progress, or phase
+- **DELETE:** Cancel all tasks for a user
+
+This is Part One of the two-part EDITH architecture (Part Two is `Edith Code`, a terminal coding agent TUI running in Termux/PRoot Ubuntu).
+
+## Memory System Improvements
+
+Memory writes now include read-back verification:
+- After saving a memory fact, the system reads it back to confirm persistence
+- Write failures are reported honestly rather than silently ignored
+- Deduplication prevents duplicate facts
+- Source tracking (user, agent, system, task) for each memory fact
+
+## Skills
+
+Superpowers skills imported from https://github.com/obra/superpowers into `skills/`:
+- brainstorming, diagnosing-superpowers, dispatching-parallel-agents, executing-plans
+- finishing-a-development-branch, receiving-code-review, requesting-code-review
+- subagent-driven-development, systematic-debugging, test-driven-development
+- using-git-worktrees, using-superpowers, verification-before-completion, writing-plans, writing-skills
+
 
 ## Deploy
 

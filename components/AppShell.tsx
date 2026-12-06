@@ -12,6 +12,8 @@ import StorageBanner from './StorageBanner';
 
 const PAGES: { href: string; label: string; hint: string; icon: IconName }[] = [
   { href: '/', label: 'Chat', hint: 'Talk to your agents', icon: 'chat' },
+  { href: '/taskbar', label: 'Taskbar', hint: 'Your background tasks', icon: 'activity' },
+  { href: '/coding-sessions', label: 'Coding Sessions', hint: 'Manage coding sessions', icon: 'code' },
   { href: '/history', label: 'History', hint: 'Saved chats and branches', icon: 'history' },
   { href: '/agents', label: 'Agents', hint: 'Models and fallback order', icon: 'bot' },
   { href: '/health', label: 'Health', hint: 'Which models are ready', icon: 'activity' },

@@ -16,9 +16,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install pnpm
+        run: npm install -g pnpm
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
-      - name: Type-check and build
-        run: npx next build
+        run: pnpm install --frozen-lockfile
+      - name: Type-check
+        run: pnpm exec tsc --noEmit
+      - name: Build
+        run: pnpm exec next build
         env:
           APP_PASSWORD: ci-only-dummy-password

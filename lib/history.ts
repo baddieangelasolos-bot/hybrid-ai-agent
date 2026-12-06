@@ -24,8 +24,9 @@ function partsOf(m: UIMessage): Part[] {
     return parts.map((p, i) => ({ ...p, id: p.id ?? `${m.role}-${i}` } as unknown as Part));
   }
   // Fallback: messages with a simple `content` string (AI SDK v7 format)
-  if (typeof m.content === 'string' && m.content.length > 0) {
-    return [{ type: 'text', text: m.content, id: `${m.role}-0-content` }];
+  const content = (m as { content?: unknown }).content;
+  if (typeof content === 'string' && content.length > 0) {
+    return [{ type: 'text', text: content, id: `${m.role}-0-content` }];
   }
   return [];
 }

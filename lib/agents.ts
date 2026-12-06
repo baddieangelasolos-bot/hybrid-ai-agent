@@ -1,3 +1,4 @@
+import type { IconName } from '../components/Icons';
 import { MODEL_BY_KEY } from './models';
 
 export type AgentId =
@@ -14,7 +15,13 @@ export type AgentId =
   | 'selfmod'
   | 'vercel'
   | 'translator'
-  | 'image-gen';
+  | 'image-gen'
+  | 'reasoner'
+  | 'researcher'
+  | 'writer'
+  | 'image'
+  | 'quick'
+  | 'vision';
 
 export type Effort = 'minimal' | 'low' | 'medium' | 'high';
 
@@ -44,7 +51,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     name: 'Auto',
     tagline: 'Let the router pick the best agent',
     hue: 'slate',
-    icon: 'Zap',
+    icon: 'bolt',
     chain: ['kilo:kilo-auto/free', 'gemini:gemini-3.5-flash-lite', 'groq:qwen/qwen3.8-27b', 'kilo:nvidia/nemotron-3.5-lightning:free', 'groq:openai/gpt-oss-120b'],
     effort: 'medium',
     ttftMs: 3000,
@@ -55,7 +62,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     name: 'Coder',
     tagline: 'Write, refactor, and debug code',
     hue: 'blue',
-    icon: 'Code2',
+    icon: 'code',
     chain: ['gemini:gemini-3.5-flash-lite', 'groq:qwen/qwen3.8-27b', 'kilo:nvidia/nemotron-3.5-lightning:free', 'groq:openai/gpt-oss-120b', 'gemini:gemini-3.1-flash-lite'],
     effort: 'medium',
     ttftMs: 3000,
@@ -67,7 +74,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     name: 'Expert',
     tagline: 'Deep research and technical answers',
     hue: 'purple',
-    icon: 'Brain',
+    icon: 'brain',
     chain: ['gemini:gemini-3.5-flash-lite', 'groq:qwen/qwen3.8-27b', 'kilo:nvidia/nemotron-3.5-lightning:free', 'groq:openai/gpt-oss-120b', 'gemini:gemini-3.1-flash-lite'],
     effort: 'high',
     ttftMs: 3000,
@@ -79,7 +86,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     name: 'Lead Orchestrator',
     tagline: 'Routes tasks to the best specialist agent',
     hue: 'indigo',
-    icon: 'Users',
+    icon: 'user',
     chain: ['gemini:gemini-3.5-flash-lite', 'groq:qwen/qwen3.8-27b', 'kilo:nvidia/nemotron-3.5-lightning:free', 'groq:openai/gpt-oss-120b', 'gemini:gemini-3.1-flash-lite'],
     effort: 'medium',
     ttftMs: 3000,
@@ -91,7 +98,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     name: 'Meta',
     tagline: 'Think about thinking — self-improvement and meta-cognition',
     hue: 'pink',
-    icon: 'Sparkles',
+    icon: 'spark',
     chain: ['gemini:gemini-3.5-flash-lite', 'groq:qwen/qwen3.8-27b', 'kilo:nvidia/nemotron-3.5-lightning:free', 'groq:openai/gpt-oss-120b', 'gemini:gemini-3.1-flash-lite'],
     effort: 'medium',
     ttftMs: 3000,
@@ -103,7 +110,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     name: 'Planner',
     tagline: 'Break goals into steps and track progress',
     hue: 'amber',
-    icon: 'List',
+    icon: 'more',
     chain: ['gemini:gemini-3.5-flash-lite', 'groq:qwen/qwen3.8-27b', 'kilo:nvidia/nemotron-3.5-lightning:free', 'groq:openai/gpt-oss-120b', 'gemini:gemini-3.1-flash-lite'],
     effort: 'medium',
     ttftMs: 3000,
@@ -115,7 +122,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     name: 'One for All',
     tagline: 'Full access to everything — manual selection only',
     hue: 'emerald',
-    icon: 'Shield',
+    icon: 'shield',
     chain: ['gemini:gemini-3.5-flash-lite', 'groq:qwen/qwen3.8-27b', 'kilo:nvidia/nemotron-3.5-lightning:free', 'groq:openai/gpt-oss-120b', 'gemini:gemini-3.1-flash-lite'],
     effort: 'high',
     ttftMs: 3000,
@@ -128,7 +135,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     name: 'Study',
     tagline: 'HSC (Bangladesh) curriculum help — NCTB, board exams, subjects',
     hue: 'rose',
-    icon: 'BookOpen',
+    icon: 'book',
     chain: ['gemini:gemini-3.5-flash-lite', 'groq:qwen/qwen3.8-27b', 'kilo:nvidia/nemotron-3.5-lightning:free', 'groq:openai/gpt-oss-120b', 'gemini:gemini-3.1-flash-lite'],
     effort: 'medium',
     ttftMs: 3000,
@@ -140,7 +147,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     name: 'Crawl',
     tagline: 'Browse and extract information from the web',
     hue: 'orange',
-    icon: 'Globe',
+    icon: 'globe',
     chain: ['gemini:gemini-3.5-flash-lite', 'groq:qwen/qwen3.8-27b', 'kilo:nvidia/nemotron-3.5-lightning:free', 'groq:openai/gpt-oss-120b', 'gemini:gemini-3.1-flash-lite'],
     effort: 'medium',
     ttftMs: 3000,
@@ -152,7 +159,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     name: 'Retriever',
     tagline: 'Search your personal files and knowledge base',
     hue: 'cyan',
-    icon: 'Search',
+    icon: 'search',
     chain: ['gemini:gemini-3.5-flash-lite', 'groq:qwen/qwen3.8-27b', 'kilo:nvidia/nemotron-3.5-lightning:free', 'groq:openai/gpt-oss-120b', 'gemini:gemini-3.1-flash-lite'],
     effort: 'medium',
     ttftMs: 3000,
@@ -164,7 +171,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     name: 'Self-Modifier',
     tagline: 'Modify this app — read, write, push files to GitHub',
     hue: 'violet',
-    icon: 'Edit3',
+    icon: 'edit',
     chain: ['gemini:gemini-3.5-flash-lite', 'groq:qwen/qwen3.8-27b', 'kilo:nvidia/nemotron-3.5-lightning:free', 'groq:openai/gpt-oss-120b', 'gemini:gemini-3.1-flash-lite'],
     effort: 'high',
     ttftMs: 3000,
@@ -176,7 +183,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     name: 'Vercel',
     tagline: 'Deploy, check builds, and manage Vercel projects',
     hue: 'slate',
-    icon: 'Cloud',
+    icon: 'cloud',
     chain: ['gemini:gemini-3.5-flash-lite', 'groq:qwen/qwen3.8-27b', 'kilo:nvidia/nemotron-3.5-lightning:free', 'groq:openai/gpt-oss-120b', 'gemini:gemini-3.1-flash-lite'],
     effort: 'medium',
     ttftMs: 3000,
@@ -188,7 +195,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     name: 'Translator',
     tagline: 'Translate between English and Bangla',
     hue: 'lime',
-    icon: 'Languages',
+    icon: 'globe',
     chain: ['gemini:gemini-3.5-flash-lite', 'groq:qwen/qwen3.8-27b', 'kilo:nvidia/nemotron-3.5-lightning:free', 'groq:openai/gpt-oss-120b', 'gemini:gemini-3.1-flash-lite'],
     effort: 'medium',
     ttftMs: 3000,
@@ -200,12 +207,84 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     name: 'Image Generator',
     tagline: 'Create images from descriptions',
     hue: 'fuchsia',
-    icon: 'Image',
+    icon: 'image',
     chain: ['gemini:gemini-3.5-flash-lite', 'groq:qwen/qwen3.8-27b', 'kilo:nvidia/nemotron-3.5-lightning:free', 'groq:openai/gpt-oss-120b', 'gemini:gemini-3.1-flash-lite'],
     effort: 'low',
     ttftMs: 3000,
     maxSteps: 2,
     tools: ['image', 'web'],
+  },
+  reasoner: {
+    id: 'reasoner',
+    name: 'Reasoner',
+    tagline: 'Step-by-step math, logic, and reasoning',
+    hue: 'amber',
+    icon: 'alert',
+    chain: ['gemini:gemini-3.5-flash-lite', 'groq:qwen/qwen3.8-27b', 'kilo:nvidia/nemotron-3.5-lightning:free', 'groq:openai/gpt-oss-120b', 'gemini:gemini-3.1-flash-lite'],
+    effort: 'high',
+    ttftMs: 3000,
+    maxSteps: 6,
+    tools: ['web', 'workspace'],
+  },
+  researcher: {
+    id: 'researcher',
+    name: 'Researcher',
+    tagline: 'Search the web with source-backed answers',
+    hue: 'blue',
+    icon: 'search',
+    chain: ['gemini:gemini-3.5-flash-lite', 'groq:qwen/qwen3.8-27b', 'kilo:nvidia/nemotron-3.5-lightning:free', 'groq:openai/gpt-oss-120b', 'gemini:gemini-3.1-flash-lite'],
+    effort: 'high',
+    ttftMs: 3000,
+    maxSteps: 6,
+    tools: ['web', 'repo'],
+  },
+  writer: {
+    id: 'writer',
+    name: 'Writer',
+    tagline: 'Draft, rewrite, and polish text',
+    hue: 'purple',
+    icon: 'pen',
+    chain: ['gemini:gemini-3.5-flash-lite', 'groq:qwen/qwen3.8-27b', 'kilo:nvidia/nemotron-3.5-lightning:free', 'groq:openai/gpt-oss-120b', 'gemini:gemini-3.1-flash-lite'],
+    effort: 'medium',
+    ttftMs: 3000,
+    maxSteps: 4,
+    tools: ['web', 'repo'],
+  },
+  image: {
+    id: 'image',
+    name: 'Image Studio',
+    tagline: 'Generate and edit images',
+    hue: 'pink',
+    icon: 'image',
+    chain: ['gemini:gemini-3.5-flash-lite', 'groq:qwen/qwen3.8-27b', 'kilo:nvidia/nemotron-3.5-lightning:free', 'groq:openai/gpt-oss-120b', 'gemini:gemini-3.1-flash-lite'],
+    effort: 'low',
+    ttftMs: 3000,
+    maxSteps: 2,
+    tools: ['image', 'web'],
+  },
+  quick: {
+    id: 'quick',
+    name: 'Quick',
+    tagline: 'Instant short answers',
+    hue: 'lime',
+    icon: 'bolt',
+    chain: ['gemini:gemini-3.5-flash-lite', 'groq:qwen/qwen3.8-27b', 'kilo:nvidia/nemotron-3.5-lightning:free', 'groq:openai/gpt-oss-120b', 'gemini:gemini-3.1-flash-lite'],
+    effort: 'minimal',
+    ttftMs: 1500,
+    maxSteps: 2,
+    tools: [],
+  },
+  vision: {
+    id: 'vision',
+    name: 'Vision',
+    tagline: 'Analyze images and documents',
+    hue: 'orange',
+    icon: 'eye',
+    chain: ['gemini:gemini-3.5-flash-lite', 'groq:qwen/qwen3.8-27b', 'kilo:nvidia/nemotron-3.5-lightning:free', 'groq:openai/gpt-oss-120b', 'gemini:gemini-3.1-flash-lite'],
+    effort: 'medium',
+    ttftMs: 3000,
+    maxSteps: 4,
+    tools: ['web', 'repo'],
   },
 };
 
@@ -225,6 +304,12 @@ export const AGENT_ORDER: AgentId[] = [
   'selfmod',
   'vercel',
   'translator',
+  'reasoner',
+  'researcher',
+  'writer',
+  'image',
+  'quick',
+  'vision',
   'image-gen',
   'meta',
 ];
@@ -244,7 +329,7 @@ export function canRouteTo(id: AgentId): boolean {
 
 /** Map a user-supplied agent string to a valid AgentId; defaults to 'auto'. */
 export function normalizeAgent(agent?: string | null): AgentId {
-  if (agent && typeof agent === 'string' && agent in AGENT_REGISTRY) return agent;
+  if (agent && typeof agent === 'string' && agent in AGENT_REGISTRY) return agent as AgentId;
   return 'auto';
 }
 
