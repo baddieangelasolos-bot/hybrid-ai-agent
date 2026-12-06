@@ -161,21 +161,6 @@ export const CONNECTORS: ConnectorDef[] = [
     accent: '#e5e7eb',
   },
   {
-    id: 'zapier',
-    name: 'Zapier',
-    category: 'Automation',
-    description: 'Trigger Zapier Zaps through webhooks for connecting to 7000+ apps without code.',
-    status: 'active',
-    method: 'webhook',
-    fields: [
-      { env: 'ZAPIER_WEBHOOK_URL', label: 'Zapier Webhook URL', secret: true, placeholder: 'https://hooks.zapier.com/hooks/catch/...', help: 'Zapier > Webhooks by Zapier > Catch Hook > copy the webhook URL.' },
-    ],
-    defaultPermission: 'ask',
-    tools: [{ name: 'callWebhookConnector', risk: 'write' }],
-    docsUrl: 'https://zapier.com',
-    accent: '#ff6b00',
-  },
-  {
     id: 'make',
     name: 'Make.com',
     category: 'Automation',
@@ -256,7 +241,6 @@ export function requiredEnv(def: ConnectorDef): string[] {
 export function webhookEnvFor(connectorId: string): { url: string; key?: string } | null {
   if (connectorId === 'make') return { url: 'MAKE_WEBHOOK_URL' };
   if (connectorId === 'n8n') return { url: 'N8N_WEBHOOK_URL' };
-  if (connectorId === 'zapier') return { url: 'ZAPIER_WEBHOOK_URL' };
   const m = connectorId.match(/^custom:([a-z0-9_]{1,30})$/);
   if (m) {
     const id = m[1].toUpperCase();

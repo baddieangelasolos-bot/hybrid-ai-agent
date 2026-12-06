@@ -19,14 +19,15 @@ export async function installSkill(slug: string, content: string): Promise<Insta
   // Guardrails
   if (!/^[a-z0-9-]+$/.test(slug)) return { ok: false, message: 'Invalid skill slug.' }
   const vp = validateSkillPath(path);
-  if (!vp.ok) return { ok: false, message: vp.reason ?? 'Invalid skill path.' }
+  if (!vp.ok) return { ok: false, message: vp.reason }
   const fd = forbidDelete('write');
-  if (!fd.ok) return { ok: false, message: fd.reason ?? 'Delete forbidden.' }
+  if (!fd.ok) return { ok: false, message: fd.reason }
 
   const safeContent = sanitizeSkillContent(content);
 
   try {
     const { token, repo, branch } = ghConfig();
+
     // 1. Get existing file SHA if it exists (for update)
     let sha: string | undefined;
     try {

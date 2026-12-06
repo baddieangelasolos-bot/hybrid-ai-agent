@@ -68,13 +68,6 @@ export interface ToolDef {
   requiresApproval?: boolean;
 }
 
-export type Toolset = ToolDef[];
-
-export interface ToolSetResolved {
-  activeNames: string[];
-  tools: Record<string, ToolDef>;
-}
-
 function buildGroupDefs(groups: ToolGroup[], askAll: boolean): ToolDef[] {
   const defs: ToolDef[] = [];
   for (const group of groups) {

@@ -16,11 +16,8 @@ export class Orchestrator {
     this.userId = opts.userId;
   }
 
-  async run(messages: any[], req?: Request) {
-    if (req) {
-      const denied = requireAuth(req);
-      if (denied) throw denied;
-    }
+  async run(messages: any[]) {
+    requireAuth({ userId: this.userId });
 
     const agentDef = getAgent(this.agentId as AgentId);
     const tools = buildToolsFor({
@@ -36,7 +33,8 @@ export class Orchestrator {
   }
 }
 
-export function getAvailableAgents() {
+export function getAvailableAgents(userId: string) {
+  requireAuth({ userId });
   return listAgents().map((a) => ({
     ...a,
     autoSelectable: canRouteTo(a.id),
