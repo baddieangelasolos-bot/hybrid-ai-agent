@@ -13,6 +13,11 @@ import { detectSkill } from '@/lib/skills';
 import { REPLY_MARK, replyForModel } from '@/lib/markers';
 import { profileBlock } from '@/lib/profile';
 import { MODEL_BY_KEY } from '@/lib/models';
+import { BOARD_MAX } from '@/lib/board';
+import { discoverMcp, listMcpServers, mcpEntries, mcpSummary } from '@/lib/mcp';
+import { FILE_MARK } from '@/lib/markers';
+import { cleanZone } from '@/lib/tools/utility';
+import { customToDef, leadList, validateCustomAgent, type CustomAgent } from '@/lib/custom';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -29,6 +34,15 @@ interface Body {
   profile?: unknown;
   chains?: Record<string, unknown>;
   efforts?: Record<string, unknown>;
+  /** Definition of the selected custom agent (the server has no settings store). */
+  customAgent?: unknown;
+  /** Custom agents the Lead may mention (name and tagline only). */
+  leadAgents?: unknown;
+  /** The client already expanded slash commands, so typed command names must not trigger built-in skills. */
+  noSkills?: boolean;
+  /** The user's whiteboard text and time zone. */
+  whiteboard?: unknown;
+  tz?: unknown;
 }
 
 interface PartLike {
@@ -80,11 +94,21 @@ export async function POST(req: Request): Promise<Response> {
   const hasImage = lastParts.some((p) => p.type === 'file' && (p.mediaType ?? '').startsWith('image/'));
   const hasDoc = lastParts.some((p) => p.type === 'file' && !(p.mediaType ?? '').startsWith('image/'));
 
-  const skill = detectSkill(userText).skill;
+  const skill = body.noSkills === true ? null : detectSkill(userText).skill;
+  let custom: CustomAgent | null = null;
+  if (typeof body.agent === 'string' && body.agent.startsWith('custom:')) {
+    const v = validateCustomAgent(body.customAgent);
+    if (!v.ok || v.agent.id !== body.agent) return json({ ok: false, code: 'bad-agent', message: 'This custom agent is not valid: ' + (v.ok ? 'its id does not match.' : v.error) }, 400);
+    custom = v.agent;
+  }
+  const customDef = custom ? customToDef(custom) : undefined;
   const requested = normalizeAgent(body.agent);
   let agentId: AgentId;
   let reason: string;
-  if (requested !== 'auto') {
+  if (custom) {
+    agentId = 'quick';
+    reason = 'You chose ' + custom.name;
+  } else if (requested !== 'auto') {
     agentId = requested;
     reason = 'You chose ' + AGENTS[requested].name;
   } else if (skill) {
@@ -96,29 +120,45 @@ export async function POST(req: Request): Promise<Response> {
     reason = r.reason;
   }
 
+  const shownId: string = custom ? custom.id : agentId;
+  const archiveInChat = messages.some((m) => m.role === 'user' && (m.parts as { type: string; text?: string }[]).some((p) => p.type === 'text' && typeof p.text === 'string' && p.text.startsWith(FILE_MARK) && /^=== FILE .+ \[\d+\] ===$/m.test(p.text)));
   const incognito = body.incognito === true;
   const memory = !incognito && Array.isArray(body.memory)
     ? (body.memory as unknown[]).filter((m): m is string => typeof m === 'string').map((m) => redactSecrets(m).slice(0, 300)).slice(0, 10)
     : [];
 
+  // MCP servers are only contacted for agents that can use them (and only when some are configured).
+  const permissionsResolved = resolvePermissions(body.permissions);
+  const mcpServers = (customDef ?? AGENTS[agentId]).tools.includes('mcp') ? listMcpServers().filter((s) => (permissionsResolved['mcp:' + s.id] ?? 'ask') !== 'blocked') : [];
+  const mcpFound = mcpServers.length > 0 ? await discoverMcp(mcpServers) : [];
+  const mcpTools = mcpEntries(mcpFound);
   const plan = planAgent({
     agent: agentId,
+    mcp: mcpTools,
+    mcpSummary: mcpSummary(mcpFound, mcpTools),
+    def: customDef,
+    extraGroups: archiveInChat && !custom && ['coder', 'researcher', 'study'].includes(agentId) ? ['files'] : [],
+    whiteboard: typeof body.whiteboard === 'string' ? body.whiteboard.slice(0, BOARD_MAX) : '',
+    tz: typeof body.tz === 'string' ? (cleanZone(body.tz) ?? undefined) : undefined,
+    messages,
+    extraSpecialists: agentId === 'auto' && !custom ? leadList(body.leadAgents) : [],
     persona: normalizePersona(body.persona),
     skill,
-    permissions: resolvePermissions(body.permissions),
+    permissions: permissionsResolved,
     memory,
     incognito,
     wantMemoryTool: agentId === 'auto' && wantsMemoryTool(userText),
     profile: incognito ? '' : profileBlock(body.profile),
   });
   const savedChain = body.chains && typeof body.chains === 'object' ? (body.chains as Record<string, unknown>)[agentId] : undefined;
-  const order = Array.isArray(savedChain) ? (savedChain as unknown[]).filter((k): k is string => typeof k === 'string' && k in MODEL_BY_KEY).slice(0, 20) : undefined;
+  const order = custom ? custom.chain : Array.isArray(savedChain) ? (savedChain as unknown[]).filter((k): k is string => typeof k === 'string' && k in MODEL_BY_KEY).slice(0, 20) : undefined;
   
   const savedEffort = body.efforts && typeof body.efforts === 'object' ? (body.efforts as Record<string, unknown>)[agentId] : undefined;
-  const effort = effectiveEffort(agentId, typeof savedEffort === 'string' ? (savedEffort as Effort) : null);
+  const effort = custom ? custom.effort : effectiveEffort(agentId, typeof savedEffort === 'string' ? (savedEffort as Effort) : null);
 
   const keepTools = plan.toolset.activeNames.length > 0;
-  const history = prepareHistory(messages, { keepTools, maxMessages: agentId === 'auto' || agentId === 'quick' ? 10 : 24, maxChars: agentId === 'auto' || agentId === 'quick' ? 12000 : 120000 });
+  const tight = !custom && (agentId === 'auto' || agentId === 'quick');
+  const history = prepareHistory(messages, { keepTools, maxMessages: tight ? 10 : 24, maxChars: tight ? 12000 : 120000 });
   const estTokens = plan.baseTokens + estimateTokens(historyChars(history));
 
   const chain = getChain({
@@ -129,6 +169,7 @@ export async function POST(req: Request): Promise<Response> {
     estTokens,
     rotation: typeof body.rotation === 'number' ? body.rotation : 0,
     order,
+    exact: Boolean(custom),
   });
   if (chain.nodes.length === 0) {
     const why = chain.skipped.length > 0 ? ' (' + chain.skipped.slice(0, 4).map((s) => s.key.split(':')[1] + ': ' + s.why).join('; ') + ')' : '';
@@ -138,7 +179,7 @@ export async function POST(req: Request): Promise<Response> {
     );
   }
 
-  const def = AGENTS[agentId];
+  const def = customDef ?? AGENTS[agentId];
   let answered: ModelNode | null = null;
   const model = createFailoverModel(chain.nodes, { effort, ttftMs: def.ttftMs, onModel: (n) => (answered = n) });
   const agent = instantiateAgent(plan, model);
@@ -151,7 +192,7 @@ export async function POST(req: Request): Promise<Response> {
       onError: friendlyStreamError,
       messageMetadata: ({ part }: { part: { type: string } }) =>
         part.type === 'start' || part.type === 'finish'
-          ? { agent: agentId, agentName: def.name, reason, model: (answered as ModelNode | null)?.label ?? chain.nodes[0].label }
+          ? { agent: shownId, agentName: def.name, reason, model: (answered as ModelNode | null)?.label ?? chain.nodes[0].label }
           : undefined,
     } as never);
 
@@ -164,7 +205,7 @@ export async function POST(req: Request): Promise<Response> {
       response = await run(prepareHistory(messages, { keepTools: false, maxMessages: 24, maxChars: 120000 }));
     }
     const headers = new Headers(response.headers);
-    headers.set('x-agent-id', agentId);
+    headers.set('x-agent-id', shownId);
     headers.set('x-agent-name', def.name);
     headers.set('x-agent-reason', reason);
     headers.set('x-agent-node', chain.nodes[0].label);

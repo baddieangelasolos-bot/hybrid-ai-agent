@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useApp, useChatActions, useChatCtx } from '@/components/AppProviders';
@@ -9,7 +10,7 @@ import { AGENTS, AGENT_ORDER, effectiveChain, type AgentId, type ToolGroup, type
 import { MODEL_BY_KEY, PROVIDER_LABEL, SPECIAL_MODELS } from '@/lib/models';
 import { STATE_COLOR, STATE_LABEL, useModelHealth } from '@/lib/useHealth';
 
-const TOOL_LABEL: Record<ToolGroup, string> = { repo: 'GitHub + Vercel', selfrepo: 'Self-Modifier connection (own repo + Vercel project)', web: 'Web search', image: 'Image generation', study: 'Quizzes + flashcards', workspace: 'File workspace' };
+const TOOL_LABEL: Record<ToolGroup, string> = { repo: 'GitHub + Vercel', selfrepo: 'Self-Modifier connection (own repo + Vercel project)', web: 'Web search', image: 'Image generation', study: 'Quizzes + flashcards', workspace: 'File workspace', utility: 'Calculator, clock, to-do, clipboard, notices', files: 'Files in attached zips', board: 'Whiteboard', mcp: 'Your MCP servers' };
 const EFFORTS: Effort[] = ['minimal', 'low', 'medium', 'high'];
 
 export default function AgentsPage() {
@@ -51,6 +52,14 @@ export default function AgentsPage() {
       <p className='mb-4 px-1 text-[13px] leading-snug text-[color:var(--muted)]'>
         Specialists try <b className='text-[color:var(--ink)]'>Google Gemini 4 Hydrogen</b> first, then the next best model, down the list. The Lead Orchestrator runs on <b className='text-[color:var(--ink)]'>Groq</b> for instant replies. If a model is out of quota, too slow, or retired, the next one answers automatically.
       </p>
+      <Link href='/settings/custom-agents' className='card mb-3 flex items-center gap-3 p-3.5 transition active:bg-[color:var(--hover)]'>
+        <span className='grid h-10 w-10 flex-none place-items-center rounded-xl' style={{ background: 'var(--surface-2)' }}><Icon name='plus' size={19} /></span>
+        <span className='min-w-0 flex-1'>
+          <span className='block text-[15px] font-medium'>Create your own agent</span>
+          <span className='block truncate text-xs text-[color:var(--muted)]'>{settings.customAgents.length ? settings.customAgents.length + ' of yours: ' + settings.customAgents.map((c) => c.name).join(', ') : 'Your instructions, your models, your tools'}</span>
+        </span>
+        <Icon name='right' size={16} />
+      </Link>
       <div className='flex flex-col gap-3'>
         {AGENT_ORDER.map((id) => {
           const a = AGENTS[id];

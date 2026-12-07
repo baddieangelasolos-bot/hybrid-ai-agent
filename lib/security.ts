@@ -118,6 +118,25 @@ export function maskValue(value: string): string {
   return value.slice(0, 3) + '*'.repeat(Math.min(value.length - 6, 12)) + value.slice(-3);
 }
 
+/** The eight 16-bit groups of an IPv6 address, or null when it is not valid. Handles :: and a dotted IPv4 tail. */
+function v6Groups(ip: string): number[] | null {
+  let s = ip.split('%')[0].toLowerCase();
+  const dotted = s.match(/(\d+\.\d+\.\d+\.\d+)$/);
+  if (dotted) {
+    const p = dotted[1].split('.').map(Number);
+    if (p.some((n) => n > 255)) return null;
+    s = s.slice(0, -dotted[1].length) + ((p[0] << 8) | p[1]).toString(16) + ':' + ((p[2] << 8) | p[3]).toString(16);
+  }
+  const halves = s.split('::');
+  if (halves.length > 2) return null;
+  const head = halves[0] ? halves[0].split(':') : [];
+  const tail = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+  const fill = 8 - head.length - tail.length;
+  if (halves.length === 1 ? head.length !== 8 : fill < 1) return null;
+  const groups = [...head, ...Array(halves.length === 2 ? fill : 0).fill('0'), ...tail].map((x) => (/^[0-9a-f]{1,4}$/.test(x) ? parseInt(x, 16) : NaN));
+  return groups.length === 8 && groups.every((n) => Number.isInteger(n)) ? groups : null;
+}
+
 export function isPrivateIp(ip: string): boolean {
   const kind = isIP(ip);
   if (kind === 4) {
@@ -133,11 +152,18 @@ export function isPrivateIp(ip: string): boolean {
     return false;
   }
   if (kind === 6) {
-    const lower = ip.toLowerCase();
-    if (lower === '::1' || lower === '::') return true;
-    if (lower.startsWith('fc') || lower.startsWith('fd') || lower.startsWith('fe8') || lower.startsWith('fe9') || lower.startsWith('fea') || lower.startsWith('feb')) return true;
-    const mapped = lower.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-    if (mapped) return isPrivateIp(mapped[1]);
+    const g = v6Groups(ip);
+    if (!g) return true;
+    const embedded = (hi: number, lo: number) => isPrivateIp([hi >> 8, hi & 255, lo >> 8, lo & 255].join('.'));
+    if (g.every((x) => x === 0)) return true; // ::
+    if (g.slice(0, 7).every((x) => x === 0) && g[7] === 1) return true; // ::1
+    if (g.slice(0, 5).every((x) => x === 0) && g[5] === 0xffff) return embedded(g[6], g[7]); // ::ffff:a.b.c.d in any spelling
+    if (g.slice(0, 6).every((x) => x === 0)) return embedded(g[6], g[7]); // deprecated IPv4-compatible ::a.b.c.d
+    if (g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every((x) => x === 0)) return embedded(g[6], g[7]); // NAT64 64:ff9b::/96
+    if (g[0] === 0x2002) return embedded(g[1], g[2]); // 6to4 carries an IPv4 address
+    if ((g[0] & 0xfe00) === 0xfc00) return true; // unique local fc00::/7
+    if ((g[0] & 0xffc0) === 0xfe80 || (g[0] & 0xffc0) === 0xfec0) return true; // link-local and site-local
+    if ((g[0] & 0xff00) === 0xff00) return true; // multicast
     return false;
   }
   return true;
@@ -153,7 +179,7 @@ export async function assertSafeWebhookUrl(raw: string): Promise<URL> {
   }
   if (url.protocol !== 'https:') throw new Error('Webhook URL must use https.');
   if (url.username || url.password) throw new Error('Webhook URL must not contain credentials.');
-  const host = url.hostname.toLowerCase();
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
   if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal') || host.endsWith('.localhost')) {
     throw new Error('Webhook host is not public.');
   }

@@ -1,8 +1,13 @@
-import type { Tool } from 'ai';
+import type { Tool, UIMessage } from 'ai';
 import type { ToolGroup } from '../agents';
+import { strictest } from '../connectors/permissions';
 import { CONNECTORS, type ToolRisk } from '../connectors/registry';
+import type { McpEntry } from '../mcp';
 import type { Permission } from '../types';
+import { makeBoardTools } from './board';
 import { renderMultiFileWorkspace, saveMemoryFact } from './core';
+import { makeFileTools } from './files';
+import { makeUtilityTools } from './utility';
 import {
   createGitHubBranch,
   getGitHubCommit,
@@ -87,7 +92,7 @@ export interface Toolset {
  * Builds only the tools one agent needs. Small toolsets keep prompts short, which matters on
  * free tiers with tight per-minute token limits.
  */
-export function buildToolsFor(groups: ToolGroup[], permissions: Record<string, Permission>, opts: { memory: boolean }): Toolset {
+export function buildToolsFor(groups: ToolGroup[], permissions: Record<string, Permission>, opts: { memory: boolean; whiteboard?: string; tz?: string; messages?: UIMessage[]; mcp?: McpEntry[] }): Toolset {
   const tools: Record<string, Tool> = {};
   const toolApproval: Toolset['toolApproval'] = {};
 
@@ -98,6 +103,11 @@ export function buildToolsFor(groups: ToolGroup[], permissions: Record<string, P
     tools.makeQuiz = makeQuiz as unknown as Tool;
     tools.makeFlashcards = makeFlashcards as unknown as Tool;
   }
+
+  // Built-in tools: they only touch this chat, the user's whiteboard or the screen, so they never need approval.
+  if (groups.includes('utility')) Object.assign(tools, makeUtilityTools(opts.tz) as unknown as Record<string, Tool>);
+  if (groups.includes('files')) Object.assign(tools, makeFileTools(opts.messages ?? []) as unknown as Record<string, Tool>);
+  if (groups.includes('board')) Object.assign(tools, makeBoardTools(opts.whiteboard ?? '') as unknown as Record<string, Tool>);
 
   const wanted = new Set<string>();
   if (groups.includes('repo')) for (const id of ['github', 'vercel']) wanted.add(id);
@@ -110,12 +120,30 @@ export function buildToolsFor(groups: ToolGroup[], permissions: Record<string, P
     for (const t of c.tools) {
       const impl = IMPLEMENTATIONS[t.name];
       if (!impl || t.name === 'callWebhookConnector') continue;
+      // A single tool can be blocked or made stricter than its connector (never looser; the server enforces that when it reads the settings).
+      const toolPermission = permissions[c.id + '/' + t.name] ?? permission;
+      if (toolPermission === 'blocked') continue;
       tools[t.name] = impl;
-      const rule = approvalFor(t.name, t.risk, permission);
+      const rule = approvalFor(t.name, t.risk, toolPermission);
       if (t.name === 'manageGitHubPullRequest') {
         // Merging is as impactful as a push, so it asks every time, even when the connector is set to "always allow".
         toolApproval[t.name] = (input) => (input?.method === 'merge' ? { type: 'user-approval', reason: MERGE_REASON } : rule);
       } else if (rule) toolApproval[t.name] = () => rule;
+    }
+  }
+
+  // The user's own MCP servers. Unknown servers default to "ask"; each tool can be blocked or set to always allow.
+  for (const e of groups.includes('mcp') ? (opts.mcp ?? []) : []) {
+    const serverPermission = permissions['mcp:' + e.serverId] ?? 'ask';
+    const chosen = permissions['mcp:' + e.serverId + '/' + e.toolName] ?? serverPermission;
+    if (serverPermission === 'blocked' || chosen === 'blocked') continue;
+    // Tools the server does not mark read-only are writes: they ask every time, even when allowed.
+    const toolPermission = e.risk === 'write' ? strictest(chosen, 'ask') : chosen;
+    tools[e.key] = e.tool;
+    const rule = approvalFor(e.key, e.risk, toolPermission);
+    if (rule) {
+      const reason = 'The agent wants to run "' + e.toolName + '" on your MCP server "' + e.serverId + '".';
+      toolApproval[e.key] = () => ({ type: 'user-approval', reason });
     }
   }
 

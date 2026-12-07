@@ -1,4 +1,6 @@
 import { AGENT_ORDER, AGENTS, type AgentId } from './agents';
+import { BUILTIN_CANON, isBuiltinAgent, isCustomKey, type AgentKey, type SlashCommand } from './custom';
+import { isMarkerText } from './markers';
 import { MODELS, type ModelDef } from './models';
 
 export type ChatCommand =
@@ -89,4 +91,67 @@ export function parseCommand(text: string, currentAgent: AgentId): ChatCommand |
   const named = recognizeAgent(agentText);
   if (agentText.trim() && !named) return slash ? { kind: 'model-unknown', text: agentText } : null;
   return { kind: 'primary', model, agent: named ?? currentAgent };
+}
+
+/* ------------------------- user-editable slash commands ------------------------- */
+
+const SLASH = /^\s*\/([a-z0-9-]{1,24})(?=\s|$)([\s\S]*)$/i;
+
+/** Turns "/name some words" into the command's prompt (or null when it is not an enabled prompt command). */
+export function expandCustomCommand(text: string, commands: SlashCommand[]): { text: string; agent?: AgentKey } | null {
+  const m = text.match(SLASH);
+  if (!m) return null;
+  const cmd = commands.find((c) => c.enabled && c.kind === 'prompt' && c.name === m[1].toLowerCase());
+  if (!cmd || !cmd.prompt) return null;
+  const rest = m[2].trim();
+  const out = cmd.prompt.includes('{{input}}') ? cmd.prompt.split('{{input}}').join(rest) : rest ? cmd.prompt + '\n\n' + rest : cmd.prompt;
+  const agent = cmd.agent && (isBuiltinAgent(cmd.agent) || isCustomKey(cmd.agent)) ? cmd.agent : undefined;
+  return { text: out.trim(), agent };
+}
+
+export interface CommandResult {
+  /** For built-in actions: the canonical command text the app already understands. Otherwise the typed text. */
+  text: string;
+  /** True when the text may be handled by the app's own commands (/env, /clear, natural phrases...). */
+  builtin: boolean;
+  /** True when a user prompt command matched (the model gets its prompt; the chat keeps showing what was typed). */
+  expanded: boolean;
+}
+
+/**
+ * Applies the user's command list to typed text:
+ * - a renamed built-in is mapped back to its canonical name,
+ * - a disabled, deleted or renamed-away built-in is NOT run (it is sent as plain text),
+ * - prompt commands are flagged so the request builder can expand them.
+ */
+export function applyCommands(text: string, commands: SlashCommand[]): CommandResult {
+  const m = text.match(SLASH);
+  if (!m) return { text, builtin: true, expanded: false };
+  const word = m[1].toLowerCase();
+  const rest = m[2].trim();
+  const cmd = commands.find((c) => c.name === word);
+  if (cmd) {
+    if (!cmd.enabled) return { text, builtin: false, expanded: false };
+    if (cmd.kind === 'prompt') return { text, builtin: false, expanded: true };
+    const canon = cmd.builtinKey ? BUILTIN_CANON[cmd.builtinKey] : word;
+    return { text: '/' + canon + (rest ? ' ' + rest : ''), builtin: true, expanded: false };
+  }
+  const isCanon = (Object.values(BUILTIN_CANON) as string[]).includes(word);
+  return { text, builtin: !isCanon, expanded: false };
+}
+
+/** Expands the last user message for the request body only (the chat window keeps the typed text). */
+export function expandLastUserMessage<M extends { role: string; parts: unknown[] }>(messages: M[], commands: SlashCommand[]): { messages: M[]; agent?: AgentKey } {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i].role !== 'user') continue;
+    const parts = messages[i].parts as { type: string; text?: string }[];
+    const j = parts.findIndex((p) => p.type === 'text' && !isMarkerText(p.text ?? ''));
+    if (j < 0) return { messages };
+    const e = expandCustomCommand(parts[j].text ?? '', commands);
+    if (!e) return { messages };
+    const next = messages.slice();
+    next[i] = { ...messages[i], parts: parts.map((p, k) => (k === j ? { ...p, text: e.text } : p)) } as M;
+    return { messages: next, agent: e.agent };
+  }
+  return { messages };
 }

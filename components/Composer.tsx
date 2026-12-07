@@ -2,9 +2,9 @@
 
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { AGENTS, AGENT_ORDER, type AgentId } from '@/lib/agents';
+import type { AgentId } from '@/lib/agents';
+import { allAgentViews, resolveAgent, type AgentKey } from '@/lib/custom';
 import { ACCEPT, formatBytes, processFile, type Attachment } from '@/lib/files';
-import { CLIENT_COMMANDS, SKILLS } from '@/lib/skills';
 import { useVoice } from '@/lib/voice';
 import { useApp, useChatActions, useChatMeta } from './AppProviders';
 import { Icon } from './Icons';
@@ -28,6 +28,7 @@ const keepFocus = { onMouseDown: (e: { preventDefault: () => void }) => e.preven
 
 export function AgentSheet({ onClose }: { onClose: () => void }) {
   const { agent } = useChatMeta();
+  const { settings } = useApp();
   const actions = useChatActions();
   return createPortal(
     <div className='fixed inset-0 z-[60] flex items-end justify-center' onClick={onClose}>
@@ -38,8 +39,8 @@ export function AgentSheet({ onClose }: { onClose: () => void }) {
           <div className='text-base font-semibold'>Choose an agent</div>
           <div className='text-xs text-[color:var(--muted)]'>Auto lets the Lead Orchestrator answer directly or route to a specialist.</div>
         </div>
-        {AGENT_ORDER.map((id) => {
-          const a = AGENTS[id];
+        {allAgentViews(settings.customAgents).map((a) => {
+          const id = a.key as AgentKey;
           const on = agent === id;
           return (
             <button
@@ -137,13 +138,10 @@ function Composer() {
   }, []);
 
   const slash = useMemo(() => {
-    if (!/^\/[a-z-]*$/i.test(input)) return [];
+    if (!/^\/[a-z0-9-]*$/i.test(input)) return [];
     const q = input.toLowerCase();
-    return [
-      ...SKILLS.map((s) => ({ command: s.command, hint: s.hint })),
-      ...CLIENT_COMMANDS.map((c) => ({ command: c.command.split(' ')[0], hint: c.hint })),
-    ].filter((c) => c.command.startsWith(q));
-  }, [input]);
+    return settings.commands.filter((c) => c.enabled).map((c) => ({ command: '/' + c.name, hint: c.description })).filter((c) => c.command.startsWith(q));
+  }, [input, settings.commands]);
 
   async function addFiles(list: FileList | File[] | null) {
     if (!list) return;
@@ -188,7 +186,7 @@ function Composer() {
   }
 
   const canSend = (input.trim().length > 0 || files.length > 0) && processing === 0;
-  const a = AGENTS[agent];
+  const a = resolveAgent(agent, settings.customAgents);
 
   return (
     <div className='px-3 pb-2 pt-1' style={{ paddingBottom: 'max(8px, env(safe-area-inset-bottom))' }}>
@@ -254,7 +252,7 @@ function Composer() {
                 void submit();
               }
             }}
-            placeholder={voice.listening ? 'Listening...' : (PLACEHOLDER[agent] ?? 'Ask anything')}
+            placeholder={voice.listening ? 'Listening...' : (PLACEHOLDER[agent as AgentId] ?? (a.custom ? 'Message ' + a.name : 'Ask anything'))}
             className='max-h-[168px] min-h-[40px] flex-1 resize-none bg-transparent px-2 py-2.5 text-[16px] leading-snug outline-none placeholder:text-[color:var(--muted)]'
             enterKeyHint={settings.sendOnEnter ? 'send' : 'enter'}
             aria-label='Message'

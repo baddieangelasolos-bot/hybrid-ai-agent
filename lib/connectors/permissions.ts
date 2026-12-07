@@ -23,9 +23,27 @@ export function resolvePermissions(client: Record<string, unknown> | undefined):
   }
   if (client) {
     for (const key of Object.keys(client)) {
-      if (!/^custom:[a-z0-9_]{1,30}$/.test(key)) continue;
+      if (/^custom:[a-z0-9_]{1,30}$/.test(key)) {
+        const requested = normalizePermission(client[key]);
+        out[key] = requested ? strictest(requested, 'ask') : 'ask';
+      } else if (/^mcp:[a-z0-9]{1,20}$/.test(key)) {
+        // MCP servers default to "ask". The user may allow a server; write tools still always ask (see buildToolsFor).
+        out[key] = normalizePermission(client[key]) ?? 'ask';
+      }
+    }
+    // Per-tool settings ("github/pushToGitHubRepo", "mcp:notion/search"): a tool can be made stricter than its connector, never looser.
+    for (const key of Object.keys(client)) {
+      const m = key.match(/^(mcp:[a-z0-9]{1,20}|[a-z0-9_]{1,30})\/([A-Za-z0-9_.-]{1,128})$/);
+      if (!m) continue;
       const requested = normalizePermission(client[key]);
-      out[key] = requested ? strictest(requested, 'ask') : 'ask';
+      if (!requested) continue;
+      if (m[1].startsWith('mcp:')) {
+        out[key] = requested;
+        continue;
+      }
+      const base = out[m[1]];
+      if (base === undefined || !CONNECTORS.find((c) => c.id === m[1])?.tools.some((t) => t.name === m[2])) continue;
+      out[key] = strictest(requested, base);
     }
   }
   return out;
