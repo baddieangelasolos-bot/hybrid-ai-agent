@@ -7,11 +7,11 @@ Status: [ ] open, [~] in progress, [x] done.
 - [ ] A2. Smoke-test the live app by hand and list what is broken (owner and AI together): login, chat streams, history, Agents (fallback order), Settings, Connectors, Health, Taskbar, Coding sessions.
 
 ## B. Bring back the missing features (branch restore/phases-2b-4, never straight to main)
-Source: owner's zip hybrid-ai-agent-v18-batch1-unpushed.zip (repo_snapshot/ = tested tree, 129 files; patches/). Tests live in workpack/.
-- [ ] B1. Merge the snapshot onto current main. Take main for the 7 conflict files, then re-apply the feature hooks: lib/agents.ts (tool groups files, board, utility, mcp; effectiveChain), lib/orchestrator.ts, lib/tools/index.ts, lib/capabilities.ts, app/(app)/agents/page.tsx. Keep lib/agents/self-modifier.ts and the guard file (do not delete the owner's work).
-- [ ] B2. tsc --noEmit and next build green; Vercel preview READY.
-- [ ] B3. Re-test: editable slash commands, your own agents, zip/Office attachments, calculator/clock/to-do/clipboard/notices, whiteboard page, MCP servers, per-tool permissions.
-- [ ] B4. Merge PR to main; confirm production READY.
+DONE on branch restore/phases-2b-4 (core files kept as main's, features plugged into planAgent/buildToolset; custom agents restricted to safe tool groups). Source was owner's zip hybrid-ai-agent-v18-batch1-unpushed.zip (repo_snapshot/ = tested tree, 129 files; patches/). Tests live in workpack/.
+- [x] B1. Merge the snapshot onto current main. Take main for the 7 conflict files, then re-apply the feature hooks: lib/agents.ts (tool groups files, board, utility, mcp; effectiveChain), lib/orchestrator.ts, lib/tools/index.ts, lib/capabilities.ts, app/(app)/agents/page.tsx. Keep lib/agents/self-modifier.ts and the guard file (do not delete the owner's work).
+- [x] B2. tsc --noEmit and next build green; Vercel preview READY.
+- [~] B3. (unit + mocked end-to-end pass; owner to click through the live UI) Re-test: editable slash commands, your own agents, zip/Office attachments, calculator/clock/to-do/clipboard/notices, whiteboard page, MCP servers, per-tool permissions.
+- [~] B4. (merged via PR; confirm production READY) Merge PR to main; confirm production READY.
 
 ## C. Fix what the owner tried and did not work
 - [ ] C1. Model chains editor per agent: already exists on the Agents page (Make #1, move up/down, reset). Verify it saves and that the chat route uses body.chains.
@@ -19,8 +19,8 @@ Source: owner's zip hybrid-ai-agent-v18-batch1-unpushed.zip (repo_snapshot/ = te
 - [ ] C3. Make the Self-Modifier safe: set Vercel env SELFMOD_GITHUB_BRANCH=EDITH-self-modifyer-agent so it never pushes to main; protect lib/orchestrator.ts, lib/agents.ts, lib/tools/index.ts, app/api/chat/route.ts from it (needs the owner's yes).
 
 ## D. Security
-- [ ] D1. Disable or rewrite lib/tools/code.ts (no arbitrary code with server env) and lib/tools/typescript.ts (use execFile, no shell, fixed arguments, approval).
-- [ ] D2. SSRF: IPv4-mapped/NAT64/6to4 IPv6 handling in lib/security.ts isPrivateIp (included in the snapshot).
+- [x] D1. (done in 2e01a93: tools removed) Disable or rewrite lib/tools/code.ts (no arbitrary code with server env) and lib/tools/typescript.ts (use execFile, no shell, fixed arguments, approval).
+- [x] D2. SSRF: IPv4-mapped/NAT64/6to4 IPv6 handling in lib/security.ts isPrivateIp (included in the snapshot).
 
 ## E. Build health
 - [ ] E1. Pin dependency versions (several are "latest"; ai is ^7) and make pnpm-lock.yaml match package.json.

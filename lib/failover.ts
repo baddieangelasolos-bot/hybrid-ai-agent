@@ -308,6 +308,8 @@ export interface ChainRequest {
   rotation?: number;
   /** User-saved fallback order for this agent (model keys). */
   order?: string[];
+  /** Use `order` exactly as given (custom agents): no built-in models appended, no AGENT_PRIMARY_* override. */
+  exact?: boolean;
 }
 
 export interface Chain {
@@ -319,10 +321,10 @@ export function getChain(req: ChainRequest): Chain {
   kickCatalogRefresh();
   void AGENTS[req.agent];
   const skipped: Chain['skipped'] = [];
-  const keys = [...effectiveChain(req.agent, req.order)];
+  const keys = req.exact ? (req.order ?? []).filter((k, i, a) => a.indexOf(k) === i) : [...effectiveChain(req.agent, req.order)];
   const primaryGemini = process.env.AGENT_PRIMARY_GEMINI?.trim();
   const primaryGroq = process.env.AGENT_PRIMARY_GROQ?.trim();
-  const override = req.agent === 'auto' ? primaryGroq && 'groq:' + primaryGroq : primaryGemini && 'gemini:' + primaryGemini;
+  const override = req.exact ? undefined : req.agent === 'auto' ? primaryGroq && 'groq:' + primaryGroq : primaryGemini && 'gemini:' + primaryGemini;
   if (override && MODEL_BY_KEY[override]) keys.unshift(override);
 
   const nodes: ModelNode[] = [];

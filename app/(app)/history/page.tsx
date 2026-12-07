@@ -2,10 +2,10 @@
 
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
-import { useChatActions, useChatCtx } from '@/components/AppProviders';
+import { useApp, useChatActions, useChatCtx } from '@/components/AppProviders';
 import { PageScroll } from '@/components/AppShell';
 import { Icon } from '@/components/Icons';
-import { AGENTS, type AgentId } from '@/lib/agents';
+import { knownAgent } from '@/lib/custom';
 import type { ThreadMeta } from '@/lib/threads';
 
 function bucket(ts: number): string {
@@ -19,6 +19,7 @@ function bucket(ts: number): string {
 export default function HistoryPage() {
   const router = useRouter();
   const { threads, threadId, incognito } = useChatCtx();
+  const customAgents = useApp().settings.customAgents;
   const actions = useChatActions();
   const [q, setQ] = useState('');
   const [confirm, setConfirm] = useState<string | null>(null);
@@ -69,7 +70,7 @@ export default function HistoryPage() {
           <h2 className='mb-2 px-1 text-xs font-medium uppercase tracking-wide text-[color:var(--muted)]'>{g.label}</h2>
           <div className='card divide-y divide-[color:var(--line)] overflow-hidden'>
             {g.items.map((t) => {
-              const ag = t.agent && t.agent in AGENTS ? AGENTS[t.agent as AgentId] : null;
+              const ag = knownAgent(t.agent, customAgents);
               return (
                 <div key={t.id} className='flex items-center gap-1 pr-1.5' style={t.id === threadId ? { background: 'var(--hover)' } : undefined}>
                   <button className='flex min-w-0 flex-1 items-center gap-3 p-3.5 text-left' onClick={() => void open(t.id)}>

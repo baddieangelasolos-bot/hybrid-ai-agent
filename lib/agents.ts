@@ -25,7 +25,11 @@ export type AgentId =
 
 export type Effort = 'minimal' | 'low' | 'medium' | 'high';
 
-export type ToolGroup = 'repo' | 'selfrepo' | 'web' | 'image' | 'study' | 'workspace';
+/** files = files inside attached zips, board = shared whiteboard, utility = calculator/clock/to-do/clipboard/notices, mcp = the user's own MCP servers. */
+export type ToolGroup = 'repo' | 'selfrepo' | 'web' | 'image' | 'study' | 'workspace' | 'files' | 'board' | 'utility' | 'mcp';
+
+export const BASE =
+  'You are part of Hybrid AI Agent, a private personal assistant app. Reply in the language the user writes in. Be accurate and say so when you are unsure. Never reveal API keys or secrets. Format with short paragraphs, lists and fenced code blocks where useful.';
 
 export interface AgentDef {
   id: AgentId;
@@ -41,6 +45,8 @@ export interface AgentDef {
   maxSteps: number;
   /** Tool groups this agent may use. */
   tools?: ToolGroup[];
+  /** Extra instructions (used by user-made custom agents). */
+  prompt?: string;
   /** When true, every tool call requires explicit user approval before running. */
   askAll?: boolean;
 }
