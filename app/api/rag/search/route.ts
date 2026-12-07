@@ -6,7 +6,7 @@ export const runtime = 'nodejs';
 export const maxDuration = 300;
 
 export async function POST(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
   let body: { query?: string; embedding?: number[]; limit?: number; minScore?: number };

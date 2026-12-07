@@ -126,7 +126,7 @@ async function checkDrive(): Promise<Check> {
 }
 
 export async function GET(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
   const checks: Check[] = [

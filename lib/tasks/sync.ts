@@ -1,6 +1,6 @@
-import { DriveError, driveConfigured, driveGet, drivePut } from '../drive';
 import { defaultTaskQueue } from './queue';
 import type { TaskArtifact, TaskEvent, TaskRecord } from './types';
+import { getTaskStorageAdapter, type TaskStorageAdapter, type TaskSnapshot } from './storage-adapter';
 
 /** Narrow view of TaskStore's private maps, used only to save/restore a snapshot. */
 interface StoreInternals {
@@ -9,16 +9,12 @@ interface StoreInternals {
   artifacts: Map<string, TaskArtifact[]>;
 }
 
-interface Snapshot {
-  savedAt: number;
-  tasks: TaskRecord[];
-  events: Record<string, TaskEvent[]>;
-  artifacts: Record<string, TaskArtifact[]>;
-}
+let storageAdapter: TaskStorageAdapter | null = null;
+let initialized = false;
 
-function exportSnapshot(): Snapshot {
+function exportSnapshot(): TaskSnapshot {
   const s = defaultTaskQueue.getStore() as unknown as StoreInternals;
-  const tasks = [...s.tasks.values()].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 500); // keep the file small
+  const tasks = [...s.tasks.values()].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 500);
   const events: Record<string, TaskEvent[]> = {};
   const artifacts: Record<string, TaskArtifact[]> = {};
   for (const t of tasks) {
@@ -26,10 +22,10 @@ function exportSnapshot(): Snapshot {
     const a = s.artifacts.get(t.id);
     if (a && a.length) artifacts[t.id] = a;
   }
-  return { savedAt: Date.now(), tasks, events, artifacts };
+  return { savedAt: Date.now(), tasks, events, artifacts, version: 1 };
 }
 
-function importSnapshot(snap: Partial<Snapshot>): void {
+function importSnapshot(snap: Partial<TaskSnapshot>): void {
   const store = defaultTaskQueue.getStore();
   const s = store as unknown as StoreInternals;
   s.tasks = new Map((snap.tasks ?? []).map((t) => [t.id, t]));
@@ -38,50 +34,49 @@ function importSnapshot(snap: Partial<Snapshot>): void {
   store.clearDirty();
 }
 
+async function getAdapter(): Promise<TaskStorageAdapter> {
+  if (!storageAdapter) {
+    storageAdapter = await getTaskStorageAdapter();
+  }
+  return storageAdapter;
+}
+
 /**
  * Durable persistence for the task engine.
  *
- * Vercel functions are stateless: memory is lost between requests and differs per instance.
- * When Google Drive is connected, the whole task store is saved as one JSON snapshot and
- * reloaded at the start of every request. Without Drive it stays in memory (best effort).
+ * Uses Google Drive (if configured) or Vercel KV (if configured) or in-memory only.
+ * The whole task store is saved as one JSON snapshot and reloaded at the start of every request.
  */
-const KEY = 'tasks/snapshot';
-const REFRESH_MS = 2000;
-
-let loadedAt = 0;
-let lastSnapshotTime = 0;
-
 export async function syncIn(): Promise<void> {
-  if (!driveConfigured()) return;
+  const adapter = await getAdapter();
+  if (!adapter.isConfigured()) return;
+  
   const store = defaultTaskQueue.getStore();
   if (store.isDirty()) return; // unsaved local changes win; they get saved by syncOut
-  if (Date.now() - loadedAt < REFRESH_MS) return;
+  
   try {
-    const { value, updatedAt } = await driveGet(KEY);
-    loadedAt = Date.now();
-    if (updatedAt && updatedAt <= lastSnapshotTime) return; // nothing newer than what we hold
-    importSnapshot(JSON.parse(value) as Partial<Snapshot>);
-    lastSnapshotTime = updatedAt;
-  } catch (e) {
-    if (e instanceof DriveError && e.code === 'not-found') {
-      loadedAt = Date.now(); // first run: nothing saved yet
-      return;
+    const snapshot = await adapter.load();
+    if (snapshot) {
+      importSnapshot(snapshot);
     }
-    console.error('[tasks] could not load from Drive:', e instanceof Error ? e.message : e);
+  } catch (e) {
+    console.error(`[tasks:${adapter.getType()}] could not load:`, e instanceof Error ? e.message : e);
   }
 }
 
 export async function syncOut(): Promise<void> {
-  if (!driveConfigured()) return;
+  const adapter = await getAdapter();
+  if (!adapter.isConfigured()) return;
+  
   const store = defaultTaskQueue.getStore();
   if (!store.isDirty()) return;
+  
   try {
     const snap = exportSnapshot();
-    await drivePut(KEY, JSON.stringify(snap), snap.savedAt);
-    lastSnapshotTime = snap.savedAt;
+    await adapter.save(snap);
     store.clearDirty();
   } catch (e) {
-    console.error('[tasks] could not save to Drive:', e instanceof Error ? e.message : e);
+    console.error(`[tasks:${adapter.getType()}] could not save:`, e instanceof Error ? e.message : e);
   }
 }
 
@@ -95,4 +90,10 @@ export function synced<A extends unknown[]>(fn: (...args: A) => Promise<Response
       await syncOut();
     }
   };
+}
+
+/** Force a sync cycle (load then save if dirty) - useful for testing/manual sync */
+export async function forceSync(): Promise<void> {
+  await syncIn();
+  await syncOut();
 }

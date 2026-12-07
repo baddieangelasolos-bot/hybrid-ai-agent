@@ -24,7 +24,7 @@ const NOTIFICATIONS_PREFIX = 'notifications/';
 const notificationsStore = new Map<string, Notification>();
 
 async function handleGET(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
   const { searchParams } = new URL(req.url);
@@ -61,7 +61,7 @@ async function handleGET(req: Request): Promise<Response> {
 }
 
 async function handlePOST(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
   let body: { taskId?: string; type?: string; title?: string; message?: string; linkTo?: string };
@@ -99,7 +99,7 @@ async function handlePOST(req: Request): Promise<Response> {
 }
 
 async function handlePATCH(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
   let body: { notificationId?: string; read?: boolean };
@@ -128,7 +128,7 @@ function mapStatusToNotificationType(status: string): Notification['type'] {
 }
 
 async function handleDELETE(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
   let body: { notificationId?: string };

@@ -4,8 +4,9 @@ import { useParams } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useApp, useChatActions } from '@/components/AppProviders';
 import { Icon } from '@/components/Icons';
-import { Row, Section, Seg, SubPage, TextField, Toggle, FactRow } from '@/components/SettingsUI';
+import { VoiceSettings } from '@/components/VoiceSettings';
 import { StoragePill } from '@/components/StorageBanner';
+import { Row, Section, Seg, SubPage, TextField, Toggle, FactRow } from '@/components/SettingsUI';
 import { AGENTS, AGENT_ORDER, type AgentId } from '@/lib/agents';
 import { PERSONAS } from '@/lib/personas';
 import { DEFAULT_PROFILE, type UserProfile } from '@/lib/profile';
@@ -81,21 +82,9 @@ function ChatSection() {
 }
 
 function VoiceSection() {
-  const { settings: s, setSetting } = useApp();
-  const set = <K extends keyof Settings>(k: K) => (v: Settings[K]) => setSetting(k, v);
   return (
     <>
-      <Section title='Voice'>
-        <Row label='Voice typing engine' hint={s.voiceEngine === 'browser' ? 'Instant and free. Uses your phone speech recognition.' : 'More accurate for Bangla and noisy rooms. Uses Groq Whisper (free quota).'} stack>
-          <Seg value={s.voiceEngine} onChange={set('voiceEngine')} options={[{ id: 'browser', label: 'Browser' }, { id: 'whisper', label: 'Whisper (Groq)' }]} />
-        </Row>
-        <Row label='Voice language' stack>
-          <select className='field' value={s.voiceLang} onChange={(e) => set('voiceLang')(e.target.value)}>
-            {LANGS.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
-          </select>
-        </Row>
-        <Row label='Read replies aloud' hint='Speaks each answer when it finishes'><Toggle on={s.autoSpeak} onChange={set('autoSpeak')} label='Auto speak' /></Row>
-      </Section>
+      <VoiceSettings />
     </>
   );
 }

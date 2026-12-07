@@ -17,7 +17,7 @@ function fail(e: unknown): Response {
 }
 
 export async function GET(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
   const params = new URL(req.url).searchParams;
   try {
@@ -41,7 +41,7 @@ export async function GET(req: Request): Promise<Response> {
 }
 
 export async function PUT(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
   try {
     const body = (await req.json()) as { key?: unknown; value?: unknown; updatedAt?: unknown };
@@ -60,7 +60,7 @@ export async function PUT(req: Request): Promise<Response> {
 }
 
 export async function DELETE(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
   const key = new URL(req.url).searchParams.get('key');
   if (!key) return json({ ok: false, code: 'bad-request', message: 'key is required.' }, 400);

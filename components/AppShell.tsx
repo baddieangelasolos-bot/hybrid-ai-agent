@@ -9,11 +9,18 @@ import { useApp, useChatActions, useChatMeta } from './AppProviders';
 import { Icon, type IconName } from './Icons';
 import Logo from './Logo';
 import StorageBanner from './StorageBanner';
+import { TaskbarSidebar } from './TaskbarSidebar';
+import { TaskDetailDrawer } from './TaskDetailDrawer';
+import { CodingSessionsSidebar } from './CodingSessionsSidebar';
+import { BrowserSessionSidebar } from './BrowserSessionSidebar';
+import { BrowserSessionDrawer } from './BrowserSessionDrawer';
+import { NotificationCenter } from './NotificationCenter';
 
 const PAGES: { href: string; label: string; hint: string; icon: IconName }[] = [
   { href: '/', label: 'Chat', hint: 'Talk to your agents', icon: 'chat' },
   { href: '/taskbar', label: 'Taskbar', hint: 'Your background tasks', icon: 'activity' },
   { href: '/coding-sessions', label: 'Coding Sessions', hint: 'Manage coding sessions', icon: 'code' },
+  { href: '/browser-sessions', label: 'Browser Sessions', hint: 'Monitor browser automation', icon: 'globe' },
   { href: '/history', label: 'History', hint: 'Saved chats and branches', icon: 'history' },
   { href: '/agents', label: 'Agents', hint: 'Models and fallback order', icon: 'bot' },
   { href: '/health', label: 'Health', hint: 'Which models are ready', icon: 'activity' },
@@ -183,7 +190,7 @@ function ChatList({ onNavigate }: { onNavigate: () => void }) {
   );
 }
 
-function NavDrawer({ onClose }: { onClose: () => void }) {
+function NavDrawer({ onClose, openNotifications }: { onClose: () => void; openNotifications: () => void }) {
   const pathname = usePathname();
   const { settings, openConnectors } = useApp();
 
@@ -243,6 +250,16 @@ function NavDrawer({ onClose }: { onClose: () => void }) {
             <span className='grid h-10 w-10 flex-none place-items-center rounded-xl' style={{ background: 'var(--surface-2)' }}><Icon name='plug' size={19} /></span>
             <span className='text-[15px] font-medium'>Connectors</span>
           </button>
+          <button
+            className='ghost-btn flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left'
+            onClick={() => {
+              onClose();
+              openNotifications();
+            }}
+          >
+            <span className='grid h-10 w-10 flex-none place-items-center rounded-xl' style={{ background: 'var(--surface-2)' }}><Icon name='bell' size={19} /></span>
+            <span className='text-[15px] font-medium'>Notifications</span>
+          </button>
           <p className='mt-3 text-center text-[11px] text-[color:var(--muted)]'>EDITH v17</p>
         </div>
       </nav>
@@ -256,9 +273,88 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { openConnectors } = useApp();
   const [navOpen, setNavOpen] = useState(false);
+  const [taskbarOpen, setTaskbarOpen] = useState(false);
+  const [codingSessionsOpen, setCodingSessionsOpen] = useState(false);
+  const [browserSessionsOpen, setBrowserSessionsOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [taskDetailId, setTaskDetailId] = useState<string | null>(null);
+  const [codingSessionDetailId, setCodingSessionDetailId] = useState<string | null>(null);
+  const [browserSessionDetailId, setBrowserSessionDetailId] = useState<string | null>(null);
   const ctx = useMemo(() => ({ open: () => setNavOpen(true) }), []);
 
-  useEffect(() => setNavOpen(false), [pathname]);
+  useEffect(() => {
+    setNavOpen(false);
+    setTaskbarOpen(false);
+    setCodingSessionsOpen(false);
+    setBrowserSessionsOpen(false);
+    setNotificationsOpen(false);
+    setTaskDetailId(null);
+    setCodingSessionDetailId(null);
+    setBrowserSessionDetailId(null);
+  }, [pathname]);
+
+  const openTaskbar = () => {
+    setNavOpen(false);
+    setTaskbarOpen(true);
+  };
+
+  const closeTaskbar = () => {
+    setTaskbarOpen(false);
+    setTaskDetailId(null);
+  };
+
+  const openCodingSessions = () => {
+    setNavOpen(false);
+    setCodingSessionsOpen(true);
+  };
+
+  const closeCodingSessions = () => {
+    setCodingSessionsOpen(false);
+    setCodingSessionDetailId(null);
+  };
+
+  const openBrowserSessions = () => {
+    setNavOpen(false);
+    setBrowserSessionsOpen(true);
+  };
+
+  const closeBrowserSessions = () => {
+    setBrowserSessionsOpen(false);
+    setBrowserSessionDetailId(null);
+  };
+
+  const openNotifications = () => {
+    setNavOpen(false);
+    setNotificationsOpen(true);
+  };
+
+  const closeNotifications = () => {
+    setNotificationsOpen(false);
+  };
+
+  const openTaskDetail = (taskId: string) => {
+    setTaskDetailId(taskId);
+  };
+
+  const openCodingSessionDetail = (sessionId: string) => {
+    setCodingSessionDetailId(sessionId);
+  };
+
+  const openBrowserSessionDetail = (sessionId: string) => {
+    setBrowserSessionDetailId(sessionId);
+  };
+
+  const handleTaskAction = (taskId: string, action: string) => {
+    // Actions are handled by the components themselves
+  };
+
+  const handleCodingSessionAction = (sessionId: string, action: string) => {
+    // Actions are handled by the components themselves
+  };
+
+  const handleBrowserSessionAction = (sessionId: string, action: string) => {
+    // Actions are handled by the components themselves
+  };
 
   return (
     <NavContext.Provider value={ctx}>
@@ -266,7 +362,58 @@ export default function AppShell({ children }: { children: ReactNode }) {
         <StorageBanner onOpenConnectors={() => openConnectors()} />
         <main className='min-h-0 flex-1 overflow-hidden'>{children}</main>
       </div>
-      {navOpen && <NavDrawer onClose={() => setNavOpen(false)} />}
+      {navOpen && <NavDrawer onClose={() => setNavOpen(false)} openNotifications={openNotifications} />}
+      {taskbarOpen && (
+        <TaskbarSidebar
+          isOpen={taskbarOpen}
+          onClose={closeTaskbar}
+          onOpenDetail={openTaskDetail}
+        />
+      )}
+      {taskDetailId && (
+        <TaskDetailDrawer
+          taskId={taskDetailId}
+          isOpen={!!taskDetailId}
+          onClose={() => setTaskDetailId(null)}
+          onAction={handleTaskAction}
+        />
+      )}
+      {codingSessionsOpen && (
+        <CodingSessionsSidebar
+          isOpen={codingSessionsOpen}
+          onClose={closeCodingSessions}
+          onOpenDetail={openCodingSessionDetail}
+        />
+      )}
+      {codingSessionDetailId && (
+        <TaskDetailDrawer
+          taskId={codingSessionDetailId}
+          isOpen={!!codingSessionDetailId}
+          onClose={() => setCodingSessionDetailId(null)}
+          onAction={handleCodingSessionAction}
+        />
+      )}
+      {browserSessionsOpen && (
+        <BrowserSessionSidebar
+          isOpen={browserSessionsOpen}
+          onClose={closeBrowserSessions}
+          onOpenDetail={openBrowserSessionDetail}
+        />
+      )}
+      {browserSessionDetailId && (
+        <BrowserSessionDrawer
+          sessionId={browserSessionDetailId}
+          isOpen={!!browserSessionDetailId}
+          onClose={() => setBrowserSessionDetailId(null)}
+          onAction={handleBrowserSessionAction}
+        />
+      )}
+      {notificationsOpen && (
+        <NotificationCenter
+          isOpen={notificationsOpen}
+          onClose={() => setNotificationsOpen(false)}
+        />
+      )}
       <ApprovalModal />
     </NavContext.Provider>
   );

@@ -5,7 +5,7 @@ import { appOrigin, json } from '@/lib/http';
 export const runtime = 'nodejs';
 
 export async function POST(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
   const clientId = process.env.GOOGLE_CLIENT_ID;
   if (!clientId || !process.env.GOOGLE_CLIENT_SECRET) {

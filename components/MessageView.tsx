@@ -258,7 +258,7 @@ function MessageView({ message, isLast, busy }: { message: UIMessage; isLast: bo
       return;
     }
     setSpeaking(true);
-    speak(text, settings.voiceLang, {
+    speak(text, {
       onEnd: () => setSpeaking(false),
       onError: (m) => notify(m),
     });

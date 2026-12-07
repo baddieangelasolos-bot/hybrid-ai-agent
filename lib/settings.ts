@@ -20,6 +20,14 @@ export interface Settings {
   voiceEngine: 'browser' | 'whisper';
   voiceLang: string;
   autoSpeak: boolean;
+  voiceName?: string;
+  voiceRate: number;
+  voicePitch: number;
+  voiceVolume: number;
+  voiceEngineV2: 'browser' | 'elevenlabs';
+  imageSize: '512x512' | '768x768' | '1024x1024' | '1024x576' | '576x1024';
+  imageSteps: number;
+  pushNotifications: boolean;
   /** Saved fallback order per agent (model keys); empty = built-in order. */
   chains: Record<string, string[]>;
   /** Saved thinking level per agent; empty = built-in default. */
@@ -42,6 +50,14 @@ export const DEFAULT_SETTINGS: Settings = {
   voiceEngine: 'browser',
   voiceLang: 'en-US',
   autoSpeak: false,
+  voiceName: undefined,
+  voiceRate: 1,
+  voicePitch: 1,
+  voiceVolume: 1,
+  voiceEngineV2: 'browser',
+  imageSize: '1024x1024',
+  imageSteps: 30,
+  pushNotifications: false,
   chains: {},
   efforts: {},
 };

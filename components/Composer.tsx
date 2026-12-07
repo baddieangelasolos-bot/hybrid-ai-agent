@@ -82,12 +82,11 @@ function Composer() {
   const fileRef = useRef<HTMLInputElement>(null);
   const voiceBase = useRef('');
 
-  const voice = useVoice({
-    engine: settings.voiceEngine,
-    lang: settings.voiceLang,
-    onText: (t) => setInput((voiceBase.current ? voiceBase.current.replace(/\s+$/, '') + ' ' : '') + t),
-    onError: notify,
-  });
+  const voice = useVoice(
+    { engine: settings.voiceEngine === 'whisper' ? 'elevenlabs' : 'browser', lang: settings.voiceLang },
+    (t) => setInput((voiceBase.current ? voiceBase.current.replace(/\s+$/, '') + ' ' : '') + t),
+    notify
+  );
 
   useLayoutEffect(() => {
     const ta = taRef.current;

@@ -13,7 +13,7 @@ const WHISPER = ['whisper-large-v3-turbo', 'whisper-large-v3'];
 
 /** Speech to text: Groq Whisper first (free, 99 languages), Gemini audio understanding as fallback. */
 export async function POST(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
   let form: FormData;

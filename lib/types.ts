@@ -6,11 +6,22 @@ export interface WorkspaceFile {
   content: string;
 }
 
+export interface MemoryCategory {
+  id: string;
+  name: string;
+  description: string;
+  parentId?: string;
+  color?: string;
+  icon?: string;
+}
+
 export interface MemoryFact {
   id: string;
   fact: string;
-  tag: string;
+  categoryId: string;
+  tag?: string;
   ts: number;
+  embedding?: number[];
 }
 
 export interface ThreadMeta {

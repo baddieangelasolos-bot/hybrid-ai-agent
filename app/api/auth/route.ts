@@ -12,7 +12,7 @@ export async function POST(req: Request): Promise<Response> {
     return json({ ok: false, code: 'not-configured', message: 'APP_PASSWORD is not set (minimum 8 characters).' }, 503);
   }
   const ip = clientIp(req);
-  if (isThrottled(ip)) {
+  if (await isThrottled(ip)) {
     return json({ ok: false, code: 'throttled', message: 'Too many attempts. Try again in a few minutes.' }, 429);
   }
   let password = '';
@@ -23,10 +23,10 @@ export async function POST(req: Request): Promise<Response> {
     return json({ ok: false, code: 'bad-request', message: 'Invalid JSON body.' }, 400);
   }
   if (!verifyPassword(password)) {
-    recordFailure(ip);
+    await recordFailure(ip);
     return json({ ok: false, code: 'bad-password', message: 'Wrong password.' }, 401);
   }
-  clearFailures(ip);
+  await clearFailures(ip);
   const secure = requestOrigin(req).startsWith('https');
   return json({ ok: true, authed: true }, 200, { 'set-cookie': sessionCookie(secure) });
 }

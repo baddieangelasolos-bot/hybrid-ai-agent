@@ -1,7 +1,8 @@
-import { TaskRecord, TaskEvent, TaskQueueOptions, DEFAULT_QUEUE_OPTIONS, TaskStatus, TaskType, TaskArtifact } from './types';
+import { TaskRecord, TaskEvent, TaskQueueOptions, DEFAULT_QUEUE_OPTIONS, TaskStatus, TaskType, TaskArtifact, DeadLetterEntry } from './types';
 
 const TASKS_PREFIX = 'tasks/';
 const EVENTS_PREFIX = 'task-events/';
+const DEAD_LETTER_PREFIX = 'dead-letter/';
 
 interface TaskStoreOptions {
   queueOptions?: Partial<TaskQueueOptions>;
@@ -11,6 +12,7 @@ export class TaskStore {
   private options: TaskQueueOptions;
   private tasks: Map<string, TaskRecord> = new Map();
   private events: Map<string, TaskEvent[]> = new Map();
+  private deadLetterQueue: Map<string, DeadLetterEntry> = new Map();
   private dirty = false;
 
   constructor(opts: TaskStoreOptions = {}) {
@@ -39,6 +41,8 @@ export class TaskStore {
     currentStep?: string;
     progressPercent?: number;
     id?: string;
+    priority?: number;
+    scheduledAt?: number;
   }): TaskRecord {
     const now = Date.now();
     const record: TaskRecord = {
@@ -49,7 +53,7 @@ export class TaskStore {
       type: (task.type ?? 'chat') as TaskType,
       title: task.title,
       description: task.description,
-      status: 'queued',
+      status: task.scheduledAt && task.scheduledAt > now ? 'queued' : 'queued',
       progressPercent: task.progressPercent,
       currentPhase: task.currentPhase,
       currentStep: task.currentStep,
@@ -67,6 +71,9 @@ export class TaskStore {
       idempotencyKey: task.idempotencyKey ?? crypto.randomUUID(),
       tags: task.tags ?? [],
       metadata: task.metadata ?? {},
+      version: 1,
+      priority: task.priority ?? 5,
+      scheduledAt: task.scheduledAt,
     };
     this.tasks.set(record.id, record);
     this.dirty = true;
@@ -93,7 +100,7 @@ export class TaskStore {
   update(taskId: string, patch: Partial<TaskRecord>): TaskRecord | undefined {
     const existing = this.tasks.get(taskId);
     if (!existing) return undefined;
-    const updated: TaskRecord = { ...existing, ...patch, updatedAt: Date.now() };
+    const updated: TaskRecord = { ...existing, ...patch, updatedAt: Date.now(), version: existing.version + 1 };
     this.tasks.set(taskId, updated);
     this.dirty = true;
     return updated;
@@ -108,6 +115,7 @@ export class TaskStore {
       ...existing,
       status,
       updatedAt: now,
+      version: existing.version + 1,
       ...(status === 'running' && !existing.startedAt ? { startedAt: now } : {}),
       ...(status === 'completed' ? { completedAt: now } : {}),
       ...(status === 'failed' ? { completedAt: now } : {}),
@@ -128,6 +136,7 @@ export class TaskStore {
       currentPhase: currentPhase ?? existing.currentPhase,
       currentStep: currentStep ?? existing.currentStep,
       updatedAt: Date.now(),
+      version: existing.version + 1,
     };
     this.tasks.set(taskId, updated);
     this.dirty = true;
@@ -143,6 +152,7 @@ export class TaskStore {
       ...existing,
       checkpointData: { ...(existing.checkpointData ?? {}), ...data },
       updatedAt: Date.now(),
+      version: existing.version + 1,
     };
     this.tasks.set(taskId, updated);
     this.dirty = true;
@@ -161,6 +171,7 @@ export class TaskStore {
       workerLeaseOwner: owner,
       workerLeaseExpiry: now + (leaseDurationMs ?? this.options.leaseDurationMs),
       updatedAt: now,
+      version: existing.version + 1,
     };
     this.tasks.set(taskId, updated);
     this.dirty = true;
@@ -182,6 +193,7 @@ export class TaskStore {
       errorCode,
       errorMessage,
       updatedAt: Date.now(),
+      version: existing.version + 1,
     };
     this.tasks.set(taskId, updated);
     this.dirty = true;
@@ -196,6 +208,14 @@ export class TaskStore {
 
   /** Mark task as failed. */
   fail(taskId: string, errorCode: string, errorMessage: string): TaskRecord | undefined {
+    const existing = this.tasks.get(taskId);
+    if (!existing) return undefined;
+    
+    // Check if retries are exhausted
+    if (existing.retryCount >= existing.maxRetries) {
+      return this.moveToDeadLetter(taskId, errorCode, errorMessage, 'Max retries exceeded');
+    }
+    
     return this.setStatus(taskId, 'failed', `Task failed: ${errorMessage}`, { errorCode, errorMessage });
   }
 
@@ -255,9 +275,49 @@ export class TaskStore {
     );
   }
 
-  /** Get all queued tasks ready to run. */
-  getQueuedTasks(): TaskRecord[] {
-    return [...this.tasks.values()].filter((t) => t.status === 'queued');
+  /** Get all queued tasks ready to run (excludes scheduled tasks not yet due). */
+  getQueuedTasks(now?: number): TaskRecord[] {
+    const nowMs = now ?? Date.now();
+    return [...this.tasks.values()].filter(
+      (t) => t.status === 'queued' && (!t.scheduledAt || t.scheduledAt <= nowMs)
+    );
+  }
+
+  /** Get tasks that are due for scheduled execution. */
+  getDueScheduledTasks(now?: number): TaskRecord[] {
+    const nowMs = now ?? Date.now();
+    return [...this.tasks.values()].filter(
+      (t) => t.status === 'queued' && t.scheduledAt && t.scheduledAt <= nowMs
+    );
+  }
+
+  /** Set task priority. */
+  setTaskPriority(taskId: string, priority: number): TaskRecord | undefined {
+    const existing = this.tasks.get(taskId);
+    if (!existing) return undefined;
+    const updated: TaskRecord = {
+      ...existing,
+      priority: Math.max(0, Math.min(10, priority)),
+      updatedAt: Date.now(),
+      version: existing.version + 1,
+    };
+    this.tasks.set(taskId, updated);
+    this.dirty = true;
+    this.addEvent(taskId, 'status_change', `Task priority changed to ${priority}`, { priority: updated.priority });
+    return updated;
+  }
+
+  /** Get tasks grouped by priority. */
+  getTasksByPriority(): Record<number, TaskRecord[]> {
+    const result: Record<number, TaskRecord[]> = {};
+    for (let i = 0; i <= 10; i++) {
+      result[i] = [];
+    }
+    for (const task of this.tasks.values()) {
+      const priority = task.priority ?? 5;
+      result[priority].push(task);
+    }
+    return result;
   }
 
   /** Check idempotency - return existing task if key matches. */
@@ -281,6 +341,82 @@ export class TaskStore {
 
   clearDirty(): void {
     this.dirty = false;
+  }
+
+  /** Move a task to the dead letter queue when retries are exhausted. */
+  private moveToDeadLetter(taskId: string, errorCode: string, errorMessage: string, failureReason: string): TaskRecord | undefined {
+    const existing = this.tasks.get(taskId);
+    if (!existing) return undefined;
+
+    const now = Date.now();
+    const entry: DeadLetterEntry = {
+      id: crypto.randomUUID(),
+      task: { ...existing, status: 'failed', updatedAt: now, version: existing.version + 1 },
+      failureReason,
+      errorCode,
+      errorMessage,
+      retryCount: existing.retryCount,
+      maxRetries: existing.maxRetries,
+      failedAt: now,
+      createdAt: existing.createdAt,
+    };
+
+    this.deadLetterQueue.set(entry.id, entry);
+    this.tasks.delete(taskId);
+    this.dirty = true;
+    this.addEvent(taskId, 'error', `Task moved to dead letter queue: ${failureReason}`, { errorCode, errorMessage, retryCount: existing.retryCount, maxRetries: existing.maxRetries });
+    return entry.task;
+  }
+
+  /** Get all dead letter queue entries. */
+  getDeadLetterEntries(): DeadLetterEntry[] {
+    return [...this.deadLetterQueue.values()].sort((a, b) => b.failedAt - a.failedAt);
+  }
+
+  /** Get a specific dead letter entry by ID. */
+  getDeadLetterEntry(entryId: string): DeadLetterEntry | undefined {
+    return this.deadLetterQueue.get(entryId);
+  }
+
+  /** Retry a dead letter entry (move back to queued). */
+  retryDeadLetter(entryId: string): TaskRecord | undefined {
+    const entry = this.deadLetterQueue.get(entryId);
+    if (!entry) return undefined;
+
+    const now = Date.now();
+    const task: TaskRecord = {
+      ...entry.task,
+      status: 'queued',
+      retryCount: 0,
+      nextRetryAt: undefined,
+      errorCode: undefined,
+      errorMessage: undefined,
+      updatedAt: now,
+      version: entry.task.version + 1,
+    };
+
+    this.tasks.set(task.id, task);
+    this.deadLetterQueue.delete(entryId);
+    this.dirty = true;
+    this.addEvent(task.id, 'status_change', 'Task retried from dead letter queue', { previousStatus: 'failed', deadLetterEntryId: entryId });
+    return task;
+  }
+
+  /** Purge the dead letter queue (remove all entries). */
+  purgeDeadLetter(): number {
+    const count = this.deadLetterQueue.size;
+    this.deadLetterQueue.clear();
+    this.dirty = true;
+    return count;
+  }
+
+  /** Delete a specific dead letter entry. */
+  deleteDeadLetterEntry(entryId: string): boolean {
+    const deleted = this.deadLetterQueue.delete(entryId);
+    if (deleted) {
+      this.dirty = true;
+    }
+    return deleted;
   }
 
   calculateBackoff(retryCount: number): number {
@@ -319,6 +455,7 @@ export class TaskStore {
     if (taskRecord) {
       taskRecord.resultArtifactIds = [...(taskRecord.resultArtifactIds ?? []), newArtifact.id];
       taskRecord.updatedAt = Date.now();
+      taskRecord.version += 1;
     }
 
     return newArtifact;
@@ -346,6 +483,13 @@ export class TaskStore {
         const updated: TaskArtifact = { ...artifacts[idx], ...patch, metadata: { ...artifacts[idx].metadata, ...patch.metadata } };
         artifacts[idx] = updated;
         this.dirty = true;
+
+        // Increment task version
+        const task = this.tasks.get(taskId);
+        if (task) {
+          task.updatedAt = Date.now();
+          task.version += 1;
+        }
         return updated;
       }
     }
@@ -365,6 +509,7 @@ export class TaskStore {
         if (task) {
           task.resultArtifactIds = (task.resultArtifactIds ?? []).filter((id) => id !== artifactId);
           task.updatedAt = Date.now();
+          task.version += 1;
         }
         return true;
       }

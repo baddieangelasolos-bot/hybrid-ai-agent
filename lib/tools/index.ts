@@ -11,7 +11,19 @@ import {
 import { webSearch, readWebPage } from './web';
 import { generateImageTool } from './image';
 import { makeQuiz, makeFlashcards } from './study';
-import { saveMemoryFact, renderMultiFileWorkspace } from './core';
+import { saveMemoryFact, renderMultiFileWorkspace, findSimilarFacts, mergeSimilarFacts, manageMemoryCategory, searchMemoryByCategory, getMemoryCategories, getCategoryInsights } from './core';
+import { deepResearch, quickResearch, verifyClaims, multiSearch, readPage } from './research';
+import {
+  browserNavigate,
+  browserClick,
+  browserFill,
+  browserExtract,
+  browserScreenshot,
+  browserGetConsole,
+  browserGetNetwork,
+  browserWait,
+  browserClose,
+} from './browser';
 
 function toToolDef(tool: any, risk: 'read' | 'write' = 'read'): ToolDef {
   return {
@@ -40,11 +52,35 @@ const TOOL_GROUP_MAP: Record<ToolGroup, () => ToolDef[]> = {
     toToolDef(readRepoFile, 'read'),
   ],
   web: () => [toToolDef(webSearch, 'read'), toToolDef(readWebPage, 'read')],
+  browser: () => [
+    toToolDef(browserNavigate, 'write'),
+    toToolDef(browserClick, 'write'),
+    toToolDef(browserFill, 'write'),
+    toToolDef(browserExtract, 'read'),
+    toToolDef(browserScreenshot, 'read'),
+    toToolDef(browserGetConsole, 'read'),
+    toToolDef(browserGetNetwork, 'read'),
+    toToolDef(browserWait, 'read'),
+    toToolDef(browserClose, 'write'),
+  ],
   image: () => [toToolDef(generateImageTool, 'write')],
   study: () => [toToolDef(makeQuiz, 'read'), toToolDef(makeFlashcards, 'read')],
   workspace: () => [
     toToolDef(saveMemoryFact, 'write'),
     toToolDef(renderMultiFileWorkspace, 'read'),
+    toToolDef(findSimilarFacts, 'read'),
+    toToolDef(mergeSimilarFacts, 'write'),
+    toToolDef(manageMemoryCategory, 'write'),
+    toToolDef(searchMemoryByCategory, 'read'),
+    toToolDef(getMemoryCategories, 'read'),
+    toToolDef(getCategoryInsights, 'read'),
+  ],
+  research: () => [
+    toToolDef(deepResearch, 'read'),
+    toToolDef(quickResearch, 'read'),
+    toToolDef(verifyClaims, 'read'),
+    toToolDef(multiSearch, 'read'),
+    toToolDef(readPage, 'read'),
   ],
 };
 
@@ -103,5 +139,5 @@ export function buildToolsFor(opts: BuildToolsOpts = {}): ToolDef[] {
 }
 
 export function listToolGroups(): ToolGroup[] {
-  return ['repo', 'selfrepo', 'web', 'image', 'study', 'workspace'];
+  return ['repo', 'selfrepo', 'web', 'browser', 'image', 'study', 'workspace', 'research'];
 }

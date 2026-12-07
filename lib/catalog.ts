@@ -1,4 +1,5 @@
 import { PROVIDER_ENV, type Provider } from './models';
+import { safeFetch } from './security';
 
 /**
  * Live model catalogs. Listing models is a metadata call: it spends no tokens and no
@@ -46,10 +47,25 @@ async function fetchCatalog(provider: Provider): Promise<Catalog> {
     } else {
       url = 'https://openrouter.ai/api/v1/models';
     }
-    let res = await fetch(url, { headers, signal: AbortSignal.timeout(7000), cache: 'no-store' });
+    
+    let res: Response;
+    try {
+      res = await safeFetch(url, {
+        headers,
+        timeout: 7000,
+        allowedHosts: ['api.groq.com', 'generativelanguage.googleapis.com', 'ai-gateway.kilo.ai', 'openrouter.ai'],
+      });
+    } catch (e) {
+      return { provider, status: 'error', ids: null, detail: 'Could not reach the provider: ' + (e instanceof Error ? e.message : 'network error').slice(0, 120), at };
+    }
+    
     if (provider === 'kilo' && (res.status === 401 || res.status === 403) && headers.Authorization) {
       delete headers.Authorization;
-      res = await fetch(url, { headers, signal: AbortSignal.timeout(7000), cache: 'no-store' });
+      res = await safeFetch(url, {
+        headers,
+        timeout: 7000,
+        allowedHosts: ['ai-gateway.kilo.ai'],
+      });
     }
     if (res.status === 400 || res.status === 401 || res.status === 403) {
       return { provider, status: 'bad-key', ids: null, detail: 'The provider rejected the API key (HTTP ' + res.status + ').', at };

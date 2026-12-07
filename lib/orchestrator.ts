@@ -96,6 +96,7 @@ function namesForGroup(group: string, memory: boolean): string[] {
     case 'image': return ['generateImageTool'];
     case 'study': return ['makeQuiz', 'makeFlashcards'];
     case 'workspace': return memory ? ['renderMultiFileWorkspace', 'saveMemoryFact'] : ['renderMultiFileWorkspace'];
+    case 'research': return ['deepResearch', 'quickResearch', 'verifyClaims', 'multiSearch', 'readPage'];
     default: return [];
   }
 }

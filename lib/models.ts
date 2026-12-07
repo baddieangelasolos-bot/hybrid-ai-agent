@@ -96,6 +96,7 @@ export const SPECIAL_MODELS: SpecialModel[] = [
 
 export const PROVIDER_LABEL: Record<Provider, string> = { groq: 'Groq', gemini: 'Google AI Studio', sambanova: 'SambaNova', kilo: 'Kilo Gateway', openrouter: 'OpenRouter' };
 export const PROVIDER_ENV: Record<Provider, string> = { groq: 'GROQ_API_KEY', gemini: 'GEMINI_API_KEY', sambanova: 'SAMBANOVA_API_KEY', kilo: 'KILO_API_KEY', openrouter: 'OPENROUTER_API_KEY' };
+export const PROVIDER_PRIORITY: Provider[] = ['groq', 'gemini', 'kilo', 'sambanova', 'openrouter'];
 
 export function providerConfigured(p: Provider): boolean {
   return Boolean(process.env[PROVIDER_ENV[p]]?.trim());

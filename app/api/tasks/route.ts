@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 export const maxDuration = 300;
 
 async function handlePOST(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
   let body: { userId?: string; title?: string; type?: string; description?: string; idempotencyKey?: string; requiresApproval?: boolean; metadata?: Record<string, unknown> };
@@ -35,7 +35,7 @@ async function handlePOST(req: Request): Promise<Response> {
 }
 
 async function handleGET(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
   const { searchParams } = new URL(req.url);

@@ -1,4 +1,5 @@
 import { catalogHas } from './catalog';
+import { safeFetch } from './security';
 
 const GUARDS = ['meta-llama/llama-prompt-guard-2-86m', 'meta-llama/llama-prompt-guard-2-22m'];
 
@@ -14,11 +15,12 @@ export async function guardText(text: string): Promise<{ flagged: boolean; score
   for (const model of GUARDS) {
     if (!catalogHas('groq', model)) continue;
     try {
-      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      const res = await safeFetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
         body: JSON.stringify({ model, messages: [{ role: 'user', content: sample }], max_tokens: 8, temperature: 0 }),
-        signal: AbortSignal.timeout(4000),
+        timeout: 4000,
+        allowedHosts: ['api.groq.com'],
       });
       if (!res.ok) continue;
       const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };

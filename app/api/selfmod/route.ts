@@ -24,7 +24,7 @@ async function savedNames(): Promise<string[] | null> {
 }
 
 export async function GET(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
   return json({ ok: true, status: selfModStatus(), saved: await savedNames(), canManage: canManage() });
 }
@@ -83,7 +83,7 @@ async function testConnection(): Promise<{ github: { ok: boolean; detail: string
 }
 
 export async function POST(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
   let body: { action?: unknown; githubToken?: unknown; vercelToken?: unknown; repo?: unknown; redeploy?: unknown };
@@ -129,7 +129,7 @@ export async function POST(req: Request): Promise<Response> {
 }
 
 export async function DELETE(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
   if (!canManage()) return json({ ok: false, code: 'not-configured', message: 'VERCEL_TOKEN is not set, so the app cannot remove these for you.' }, 400);
   let redeployAfter = false;

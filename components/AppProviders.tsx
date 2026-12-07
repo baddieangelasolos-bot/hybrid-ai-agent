@@ -376,7 +376,7 @@ function ChatEngine({ children, facts, addMemory }: { children: ReactNode; facts
       if (settings.autoSpeak) {
         const last = [...messages].reverse().find((m) => m.role === 'assistant');
         const text = ((last?.parts ?? []) as unknown as PartLike[]).map((p) => (p.type === 'text' ? (p.text ?? '') : '')).join(' ');
-        if (text) speak(text, settings.voiceLang);
+        if (text) speak(text, { lang: settings.voiceLang });
       }
       haptic(settings.haptics, 12);
     }

@@ -49,6 +49,12 @@ export interface TaskRecord {
   checkpointData?: Record<string, unknown>;
   tags: string[];
   metadata: Record<string, unknown>;
+  /** Optimistic locking version for concurrent updates */
+  version: number;
+  /** Task priority (0 = highest, 10 = lowest, default 5) */
+  priority?: number;
+  /** Timestamp when task should run (for scheduled tasks) */
+  scheduledAt?: number;
 }
 
 export interface TaskArtifact {
@@ -80,6 +86,18 @@ export interface TaskQueueOptions {
   leaseDurationMs: number;
   heartbeatIntervalMs: number;
   staleLeaseAfterMs: number;
+}
+
+export interface DeadLetterEntry {
+  id: string;
+  task: TaskRecord;
+  failureReason: string;
+  errorCode?: string;
+  errorMessage?: string;
+  retryCount: number;
+  maxRetries: number;
+  failedAt: number;
+  createdAt: number;
 }
 
 export const DEFAULT_QUEUE_OPTIONS: TaskQueueOptions = {

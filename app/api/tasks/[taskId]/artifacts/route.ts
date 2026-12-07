@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 export const maxDuration = 300;
 
 async function handleGET(req: Request, { params }: { params: Promise<{ taskId: string }> }): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
   const { taskId } = await params;
@@ -17,7 +17,7 @@ async function handleGET(req: Request, { params }: { params: Promise<{ taskId: s
 }
 
 async function handlePOST(req: Request, { params }: { params: Promise<{ taskId: string }> }): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
   const { taskId } = await params;
@@ -51,7 +51,7 @@ async function handlePOST(req: Request, { params }: { params: Promise<{ taskId: 
 }
 
 async function handleDELETE(req: Request, { params }: { params: Promise<{ taskId: string }> }): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
   const { taskId } = await params;
@@ -73,7 +73,7 @@ async function handleDELETE(req: Request, { params }: { params: Promise<{ taskId
 }
 
 export async function GET_ARTIFACT(req: Request, { params }: { params: Promise<{ taskId: string; artifactId: string }> }): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
   const { artifactId } = await params;
@@ -86,7 +86,7 @@ export async function GET_ARTIFACT(req: Request, { params }: { params: Promise<{
 }
 
 export async function PATCH_ARTIFACT(req: Request, { params }: { params: Promise<{ taskId: string; artifactId: string }> }): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
   const { artifactId } = await params;

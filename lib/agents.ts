@@ -25,7 +25,7 @@ export type AgentId =
 
 export type Effort = 'minimal' | 'low' | 'medium' | 'high';
 
-export type ToolGroup = 'repo' | 'selfrepo' | 'web' | 'image' | 'study' | 'workspace';
+export type ToolGroup = 'repo' | 'selfrepo' | 'web' | 'browser' | 'image' | 'study' | 'workspace' | 'research';
 
 export interface AgentDef {
   id: AgentId;
@@ -79,7 +79,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     effort: 'high',
     ttftMs: 3000,
     maxSteps: 6,
-    tools: ['repo', 'selfrepo', 'web', 'workspace'],
+    tools: ['repo', 'selfrepo', 'web', 'workspace', 'research'],
   },
   leader: {
     id: 'leader',
@@ -91,7 +91,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     effort: 'medium',
     ttftMs: 3000,
     maxSteps: 4,
-    tools: ['repo', 'selfrepo', 'web'],
+    tools: ['repo', 'selfrepo', 'web', 'browser', 'research'],
   },
   meta: {
     id: 'meta',
@@ -115,7 +115,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     effort: 'medium',
     ttftMs: 3000,
     maxSteps: 5,
-    tools: ['repo', 'selfrepo', 'web', 'workspace'],
+    tools: ['repo', 'selfrepo', 'web', 'workspace', 'research'],
   },
   oneforall: {
     id: 'oneforall',
@@ -127,7 +127,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     effort: 'high',
     ttftMs: 3000,
     maxSteps: 10,
-    tools: ['repo', 'selfrepo', 'web', 'image', 'study', 'workspace'],
+    tools: ['repo', 'selfrepo', 'web', 'browser', 'image', 'study', 'workspace', 'research'],
     askAll: true,
   },
   study: {
@@ -152,7 +152,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     effort: 'medium',
     ttftMs: 3000,
     maxSteps: 6,
-    tools: ['web', 'repo'],
+    tools: ['web', 'browser', 'repo'],
   },
   retriever: {
     id: 'retriever',
@@ -236,7 +236,7 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     effort: 'high',
     ttftMs: 3000,
     maxSteps: 6,
-    tools: ['web', 'repo'],
+    tools: ['web', 'browser', 'repo', 'research'],
   },
   writer: {
     id: 'writer',

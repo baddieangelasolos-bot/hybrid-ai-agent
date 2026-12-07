@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 export const maxDuration = 300;
 
 async function handleGET(req: Request, { params }: { params: Promise<{ taskId: string }> }): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
   const { taskId } = await params;
@@ -21,7 +21,7 @@ async function handleGET(req: Request, { params }: { params: Promise<{ taskId: s
 }
 
 async function handlePATCH(req: Request, { params }: { params: Promise<{ taskId: string }> }): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
   const { taskId } = await params;
@@ -71,7 +71,7 @@ async function handlePATCH(req: Request, { params }: { params: Promise<{ taskId:
 }
 
 async function handleDELETE(req: Request, { params }: { params: Promise<{ taskId: string }> }): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
   const { taskId } = await params;

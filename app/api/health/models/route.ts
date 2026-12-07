@@ -1,7 +1,7 @@
 import { generateText } from 'ai';
 import { requireAuth } from '@/lib/auth';
 import { loadCatalog, type Catalog } from '@/lib/catalog';
-import { classifyModelError, cooldownRemaining, getChain, ledgerSnapshot, markFailure, markSuccess, type LedgerEntry } from '@/lib/failover';
+import { classifyModelError, cooldownRemaining, getChain, ledgerSnapshot, markFailure, markSuccess, getProviderHealth, type LedgerEntry } from '@/lib/failover';
 import { errMsg, json } from '@/lib/http';
 import { imageProviders } from '@/lib/image';
 import { MODELS, MODEL_BY_KEY, PROVIDER_ENV, PROVIDER_LABEL, SPECIAL_MODELS, providerConfigured, type Provider } from '@/lib/models';
@@ -46,7 +46,7 @@ function stateFor(provider: Provider, id: string, key: string, catalog: Catalog 
  * POST {probe} = optional single 1-request test of one model.
  */
 export async function GET(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
   const ledgerList = ledgerSnapshot();
   const url = new URL(req.url);
@@ -57,21 +57,32 @@ export async function GET(req: Request): Promise<Response> {
   const providers: Provider[] = ['gemini', 'groq', 'kilo', 'openrouter'];
   const catalogs = new Map<Provider, Catalog>();
   await Promise.all(providers.map(async (p) => catalogs.set(p, await loadCatalog(p, true))));
-  const ledger = new Map(ledgerList.map((e) => [e.key, e]));
+  const ledgerMap = new Map(ledgerList.map((e) => [e.key, e]));
 
   const models: Record<string, ModelStatus> = {};
-  for (const m of MODELS) models[m.key] = stateFor(m.provider, m.id, m.key, catalogs.get(m.provider), ledger);
+  for (const m of MODELS) models[m.key] = stateFor(m.provider, m.id, m.key, catalogs.get(m.provider), ledgerMap);
 
   const special: Record<string, ModelStatus> = {};
-  for (const s of SPECIAL_MODELS) special[s.id] = stateFor(s.provider, s.id, s.provider + ':' + s.id, catalogs.get(s.provider), ledger);
+  for (const s of SPECIAL_MODELS) special[s.id] = stateFor(s.provider, s.id, s.provider + ':' + s.id, catalogs.get(s.provider), ledgerMap);
+
+  // Use unified provider health
+  const providerHealth = getProviderHealth(catalogs);
 
   return json({
     ok: true,
     at: Date.now(),
-    providers: providers.map((p) => {
-      const c = catalogs.get(p);
-      return { id: p, label: PROVIDER_LABEL[p], env: PROVIDER_ENV[p], configured: providerConfigured(p), status: c?.status ?? 'error', detail: c?.detail ?? '', count: c?.ids?.size ?? 0 };
-    }),
+    providers: providerHealth.map((p) => ({
+      id: p.id,
+      label: p.label,
+      env: PROVIDER_ENV[p.id],
+      configured: p.configured,
+      healthy: p.healthy,
+      reason: p.reason,
+      freeModelCount: p.freeModelCount,
+      nextFailover: p.nextFailover,
+      rateLimitRemaining: p.rateLimitRemaining,
+      rateLimitLimit: p.rateLimitLimit,
+    })),
     models,
     special,
     image: imageProviders(),
@@ -80,7 +91,7 @@ export async function GET(req: Request): Promise<Response> {
 }
 
 export async function POST(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
   let key = '';
   try {

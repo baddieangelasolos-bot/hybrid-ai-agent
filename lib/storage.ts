@@ -7,6 +7,8 @@
  * marked "dirty", and replayed automatically once Drive is healthy again.
  */
 
+export const MEMORY_CATEGORIES_KEY = 'memory/categories';
+
 export type StorageMode = 'drive' | 'local';
 export type FailureReason = 'not-configured' | 'auth' | 'quota' | 'offline' | 'timeout' | 'app-auth' | 'error';
 

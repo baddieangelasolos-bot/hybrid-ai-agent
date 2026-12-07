@@ -4,7 +4,67 @@ import { json, requestOrigin } from './http';
 const COOKIE_NAME = 'hya_session';
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_FAILS = 8;
-const failures = new Map<string, { count: number; first: number }>();
+const FAILURE_TTL = 10 * 60; // 10 minutes in seconds
+
+// In-memory fallback for local development
+const memoryFailures = new Map<string, { count: number; first: number }>();
+
+// Vercel KV client (only loaded if VERCEL_KV_URL is set)
+let kv: { 
+  get: (key: string) => Promise<string | null>; 
+  set: (key: string, value: string, options?: Record<string, unknown>) => Promise<unknown>; 
+  del: (key: string) => Promise<unknown>;
+} | null = null;
+
+async function getKv() {
+  if (!kv && process.env.VERCEL_KV_URL) {
+    try {
+      const { kv: vercelKv } = await import('@vercel/kv');
+      kv = vercelKv;
+    } catch {
+      // @vercel/kv not available, use in-memory fallback
+    }
+  }
+  return kv;
+}
+
+function failureKey(ip: string): string {
+  return `auth:failures:${ip}`;
+}
+
+async function getFailureEntry(ip: string): Promise<{ count: number; first: number } | null> {
+  const client = await getKv();
+  if (client) {
+    const data = await client.get(failureKey(ip));
+    return data ? JSON.parse(data) : null;
+  }
+  // Fallback to in-memory
+  const entry = memoryFailures.get(ip);
+  if (!entry) return null;
+  if (Date.now() - entry.first > WINDOW_MS) {
+    memoryFailures.delete(ip);
+    return null;
+  }
+  return entry;
+}
+
+async function setFailureEntry(ip: string, entry: { count: number; first: number }): Promise<void> {
+  const client = await getKv();
+  if (client) {
+    await client.set(failureKey(ip), JSON.stringify(entry), { ex: FAILURE_TTL });
+  } else {
+    memoryFailures.set(ip, entry);
+  }
+}
+
+async function deleteFailureEntry(ip: string): Promise<void> {
+  const client = await getKv();
+  if (client) {
+    await client.del(failureKey(ip));
+  } else {
+    memoryFailures.delete(ip);
+  }
+}
 
 function digest(value: string): Buffer {
   return createHash('sha256').update(value).digest();
@@ -39,28 +99,28 @@ export function clientIp(req: Request): string {
   return req.headers.get('x-real-ip') ?? 'unknown';
 }
 
-export function isThrottled(ip: string): boolean {
-  const entry = failures.get(ip);
+export async function isThrottled(ip: string): Promise<boolean> {
+  const entry = await getFailureEntry(ip);
   if (!entry) return false;
   if (Date.now() - entry.first > WINDOW_MS) {
-    failures.delete(ip);
+    await deleteFailureEntry(ip);
     return false;
   }
   return entry.count >= MAX_FAILS;
 }
 
-export function recordFailure(ip: string): void {
+export async function recordFailure(ip: string): Promise<void> {
   const now = Date.now();
-  const entry = failures.get(ip);
+  const entry = await getFailureEntry(ip);
   if (!entry || now - entry.first > WINDOW_MS) {
-    failures.set(ip, { count: 1, first: now });
+    await setFailureEntry(ip, { count: 1, first: now });
   } else {
-    entry.count += 1;
+    await setFailureEntry(ip, { count: entry.count + 1, first: entry.first });
   }
 }
 
-export function clearFailures(ip: string): void {
-  failures.delete(ip);
+export async function clearFailures(ip: string): Promise<void> {
+  await deleteFailureEntry(ip);
 }
 
 export function parseCookies(header: string | null): Record<string, string> {
@@ -94,16 +154,26 @@ function originAllowed(req: Request): boolean {
 }
 
 /** Returns an error Response when the request is not allowed, otherwise null. */
-export function requireAuth(req: Request): Response | null {
+export async function requireAuth(req: Request): Promise<Response | null> {
   if (!passwordConfigured()) {
     return json({ ok: false, code: 'not-configured', message: 'APP_PASSWORD is not set (minimum 8 characters).' }, 503);
   }
   if (!originAllowed(req)) {
     return json({ ok: false, code: 'bad-origin', message: 'Cross-origin request blocked.' }, 403);
   }
+  
+  const ip = clientIp(req);
+  if (await isThrottled(ip)) {
+    return json({ ok: false, code: 'rate-limited', message: 'Too many failed attempts. Please wait before trying again.' }, 429);
+  }
+  
   if (!isAuthed(req)) {
+    await recordFailure(ip);
     return json({ ok: false, code: 'app-auth', message: 'Not signed in.' }, 401);
   }
+  
+  // Clear failures on successful auth
+  await clearFailures(ip);
   return null;
 }
 

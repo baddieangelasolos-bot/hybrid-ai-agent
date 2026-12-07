@@ -30,7 +30,7 @@ function checkName(key: unknown): { ok: true; key: string } | { ok: false; res: 
 }
 
 export async function GET(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
   if (!configured()) {
     return json({ ok: true, configured: false, vars: [], message: 'Add VERCEL_TOKEN in Vercel once (Project > Settings > Environment Variables), redeploy, and this page will manage every variable for you.' });
@@ -44,7 +44,7 @@ export async function GET(req: Request): Promise<Response> {
 }
 
 export async function POST(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
   if (!configured()) return json({ ok: false, code: 'not-configured', message: 'VERCEL_TOKEN is not set, so variables cannot be changed from the app.' }, 400);
 
@@ -77,7 +77,7 @@ export async function POST(req: Request): Promise<Response> {
 }
 
 export async function DELETE(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
   if (!configured()) return json({ ok: false, code: 'not-configured', message: 'VERCEL_TOKEN is not set, so variables cannot be changed from the app.' }, 400);
 

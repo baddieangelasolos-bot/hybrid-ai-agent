@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 export const maxDuration = 300;
 
 async function handlePOST(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
   let body: { idempotencyKey?: string; title?: string; type?: string; description?: string; draft?: boolean };
@@ -42,7 +42,7 @@ async function handlePOST(req: Request): Promise<Response> {
 }
 
 async function handleGET(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
   const { searchParams } = new URL(req.url);
@@ -60,7 +60,7 @@ async function handleGET(req: Request): Promise<Response> {
 }
 
 async function handleDELETE(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
   // Cancel all tasks for CLI user via store
@@ -73,7 +73,7 @@ async function handleDELETE(req: Request): Promise<Response> {
 }
 
 async function handlePUT(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
   let body: { taskId?: string; status?: string; progressPercent?: number; currentPhase?: string; errorMessage?: string };
@@ -107,7 +107,7 @@ async function handlePUT(req: Request): Promise<Response> {
 }
 
 export async function HEAD(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
   return new Response(null, { status: 200 });
 }

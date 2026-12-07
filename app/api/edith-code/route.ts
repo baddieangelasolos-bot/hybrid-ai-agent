@@ -1,4 +1,4 @@
-import { synced } from '@/lib/tasks/sync';
+import { synced } from '@/lib/edith-code/sync';
 import { requireAuth } from '@/lib/auth';
 import { errMsg, json } from '@/lib/http';
 import { edithCodeManager } from '@/lib/edith-code/manager';
@@ -8,10 +8,10 @@ export const runtime = 'nodejs';
 export const maxDuration = 300;
 
 async function handlePOST(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
-  let body: { userId?: string; title?: string; goal?: string; repository?: string; branch?: string; workspacePath?: string; mode?: 'plan' | 'build' };
+  let body: { userId?: string; title?: string; goal?: string; repository?: string; branch?: string; workspacePath?: string; mode?: 'plan' | 'build'; autoCreateBranch?: boolean };
   try {
     body = (await req.json()) as any;
   } catch {
@@ -32,6 +32,16 @@ async function handlePOST(req: Request): Promise<Response> {
     mode: body.mode ?? 'plan',
   });
 
+  // Auto-create feature branch if repository is provided and autoCreateBranch is true (default)
+  if (body.repository && body.autoCreateBranch !== false) {
+    try {
+      await edithCodeManager.createFeatureBranch(session.id);
+    } catch (e) {
+      console.error('Failed to create feature branch:', e);
+      // Don't fail session creation if branch creation fails
+    }
+  }
+
   // Also create a task for tracking
   defaultTaskQueue.enqueue({
     userId: body.userId,
@@ -46,7 +56,7 @@ async function handlePOST(req: Request): Promise<Response> {
 }
 
 async function handleGET(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
   const { searchParams } = new URL(req.url);
@@ -73,10 +83,10 @@ async function handleGET(req: Request): Promise<Response> {
 }
 
 async function handlePATCH(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
-  let body: { sessionId?: string; mode?: 'plan' | 'build'; status?: string; approved?: boolean; currentFile?: string; planSummary?: string; diffSummary?: string; testResults?: string };
+  let body: { sessionId?: string; mode?: 'plan' | 'build'; status?: string; approved?: boolean; currentFile?: string; planSummary?: string; diffSummary?: string; testResults?: string; action?: string };
   try {
     body = (await req.json()) as any;
   } catch {
@@ -111,11 +121,20 @@ async function handlePATCH(req: Request): Promise<Response> {
     return json({ ok: true, session });
   }
 
+  if (body.action === 'merge-branch') {
+    try {
+      const result = await edithCodeManager.mergeFeatureBranch(body.sessionId);
+      return json({ ok: true, ...result });
+    } catch (e) {
+      return json({ ok: false, code: 'error', message: errMsg(e) }, 500);
+    }
+  }
+
   return json({ ok: false, code: 'bad-request', message: 'No valid action specified.' }, 400);
 }
 
 async function handleDELETE(req: Request): Promise<Response> {
-  const denied = requireAuth(req);
+  const denied = await requireAuth(req);
   if (denied) return denied;
 
   let body: { sessionId?: string };

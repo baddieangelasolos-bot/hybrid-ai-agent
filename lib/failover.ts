@@ -3,8 +3,8 @@ import { createGroq } from '@ai-sdk/groq';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import type { LanguageModel } from 'ai';
 import { AGENTS, effectiveChain, type AgentId, type Effort } from './agents';
-import { catalogHas, kickCatalogRefresh } from './catalog';
-import { MODEL_BY_KEY, providerConfigured, type ModelDef } from './models';
+import { catalogHas, kickCatalogRefresh, type Catalog } from './catalog';
+import { MODEL_BY_KEY, providerConfigured, type ModelDef, type Provider, PROVIDER_PRIORITY, PROVIDER_LABEL, PROVIDER_ENV } from './models';
 import { redactSecrets } from './security';
 
 export type ErrorKind = 'quota' | 'auth' | 'model' | 'overloaded' | 'network' | 'timeout' | 'other';
@@ -179,6 +179,90 @@ export function cooldownRemaining(key: string): number {
 
 export function ledgerSnapshot(): LedgerEntry[] {
   return [...ledger.values()].map((e) => ({ ...e, until: e.until > Date.now() ? e.until : 0 }));
+}
+
+/* ---------------------------- provider health (unified) ---------------------------- */
+
+export interface ProviderHealth {
+  id: Provider;
+  label: string;
+  configured: boolean;
+  healthy: boolean;
+  reason: string;
+  freeModelCount: number;
+  nextFailover?: number;
+  rateLimitRemaining?: number;
+  rateLimitLimit?: number;
+}
+
+export function getProviderHealth(catalogs?: Map<Provider, Catalog>): ProviderHealth[] {
+  const health: ProviderHealth[] = [];
+  const now = Date.now();
+  
+  for (const provider of PROVIDER_PRIORITY) {
+    const configured = providerConfigured(provider);
+    const catalog = catalogs?.get(provider);
+    const catalogOk = catalog?.status === 'ok' && catalog?.ids?.size && catalog.ids.size > 0;
+    const freeModels = Object.values(MODEL_BY_KEY)
+      .filter((m) => m.provider === provider && (m.id.endsWith(':free') || m.id === 'kilo-auto/free' || m.id === 'openrouter/free'))
+      .filter((m) => catalogHas(provider, m.id)).length;
+    
+    // Find the next model that will come out of cooldown
+    let nextFailover: number | undefined;
+    let rateLimitRemaining: number | undefined;
+    let rateLimitLimit: number | undefined;
+    
+    for (const model of Object.values(MODEL_BY_KEY).filter((m) => m.provider === provider)) {
+      const remaining = cooldownRemaining(model.key);
+      if (remaining > 0 && (nextFailover === undefined || remaining < nextFailover)) {
+        nextFailover = remaining;
+      }
+      const entry = ledger.get(model.key);
+      if (entry?.rate) {
+        if (entry.rate.remReq !== undefined) {
+          rateLimitRemaining = entry.rate.remReq;
+          rateLimitLimit = entry.rate.limReq;
+        }
+      }
+    }
+    
+    let healthy = false;
+    let reason = '';
+    
+    if (!configured) {
+      reason = PROVIDER_ENV[provider] + ' not set';
+    } else if (!catalogOk) {
+      reason = catalog?.status === 'bad-key' ? 'API key rejected' : catalog?.status === 'error' ? 'Catalog unavailable' : 'No free models in catalog';
+    } else if (freeModels === 0) {
+      reason = 'No free models available';
+    } else {
+      // Check if any model is healthy (not in cooldown)
+      const hasHealthyModel = Object.values(MODEL_BY_KEY)
+        .filter((m) => m.provider === provider && catalogHas(provider, m.id))
+        .some((m) => cooldownRemaining(m.key) === 0);
+      
+      if (hasHealthyModel) {
+        healthy = true;
+        reason = 'Models available';
+      } else {
+        reason = 'All models in cooldown';
+      }
+    }
+    
+    health.push({
+      id: provider,
+      label: PROVIDER_LABEL[provider],
+      configured,
+      healthy,
+      reason,
+      freeModelCount: freeModels,
+      nextFailover,
+      rateLimitRemaining,
+      rateLimitLimit,
+    });
+  }
+  
+  return health;
 }
 
 /** Cooldowns the browser remembered from earlier visits: lets a cold serverless instance skip exhausted models. */

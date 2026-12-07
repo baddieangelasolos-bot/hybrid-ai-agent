@@ -2,27 +2,37 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [Kilo-cli-work]
   pull_request:
-
-permissions:
-  contents: read
+    branches: [Kilo-cli-work]
 
 jobs:
-  build:
+  typecheck-and-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - name: Install pnpm
-        run: npm install -g pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Type-check
-        run: pnpm exec tsc --noEmit
-      - name: Build
-        run: pnpm exec next build
-        env:
-          APP_PASSWORD: ci-only-dummy-password
+          node-version: '22'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck
+      - run: pnpm test
+
+  build:
+    runs-on: ubuntu-latest
+    needs: typecheck-and-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
