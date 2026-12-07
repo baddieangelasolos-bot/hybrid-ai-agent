@@ -1,7 +1,7 @@
 import { AGENTS, AGENT_ORDER, type AgentId } from './agents';
 import { CONNECTORS, requiredEnv } from './connectors/registry';
 import { selfModLines } from './selfmod';
-import type { ToolSetResolved } from './tools';
+import type { Toolset } from './tools';
 import type { Permission } from './types';
 
 const firstSentence = (s: unknown) => (typeof s === 'string' ? s.split(/(?<=[.!?])\s/)[0].slice(0, 120) : '');
@@ -26,7 +26,7 @@ export function connectorLines(permissions: Record<string, Permission>): string[
  * The block every agent receives. The recurring failure was an agent saying "I do not have that connector"
  * while it did; this gives it the real list for this exact turn.
  */
-export function capabilityBlock(agentId: AgentId, toolset: ToolSetResolved, permissions: Record<string, Permission>): string {
+export function capabilityBlock(agentId: AgentId, toolset: Toolset, permissions: Record<string, Permission>): string {
   const lines = ['APP CAPABILITIES (authoritative for this turn; trust this over your own assumptions):'];
   const held = toolset.activeNames.map((n) => {
     const d = firstSentence((toolset.tools[n] as { description?: string } | undefined)?.description);

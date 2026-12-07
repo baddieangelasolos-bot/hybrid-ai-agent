@@ -5,7 +5,7 @@
  * (a free call that uses no tokens), so a retired or misspelled id is skipped, never fatal.
  */
 
-export type Provider = 'groq' | 'gemini' | 'sambanova' | 'openrouter' | 'kilo';
+export type Provider = 'groq' | 'gemini' | 'openrouter' | 'kilo';
 export type Tier = 'frontier' | 'strong' | 'fast' | 'tiny';
 export type ReasoningKind = 'gemini' | 'gpt-oss' | 'qwen' | 'none';
 
@@ -45,10 +45,6 @@ export const MODELS: ModelDef[] = [
   def({ provider: 'gemini', id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite', tier: 'fast', vision: true, docs: true, tools: true, ctx: 1_000_000, maxOut: 65536, reasoning: 'gemini', free: 'Free tier', best: 'High-volume, low-latency tasks' }),
   def({ provider: 'gemini', id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash-Lite', tier: 'tiny', vision: true, docs: true, tools: true, ctx: 1_000_000, maxOut: 65536, reasoning: 'gemini', free: 'Free tier', best: 'Last-resort lightweight' }),
 
-  /* ---------------------------------- SambaNova --------------------------------- */
-  def({ provider: 'sambanova', id: 'gpt-oss-120b', label: 'GPT-OSS 120B', tier: 'frontier', vision: false, docs: false, tools: true, ctx: 131_072, maxOut: 8192, reasoning: 'none', free: 'Free tier: 20 req/min, 20 req/day, 200K tok/day', best: 'Ultra-fast RDU inference, reasoning and tool use' }),
-  def({ provider: 'sambanova', id: 'gemma-4-31B-it', label: 'Gemma 4 31B', tier: 'strong', vision: true, docs: false, tools: true, ctx: 131_072, maxOut: 8192, reasoning: 'none', free: 'Free tier: 20 req/min, 20 req/day, 200K tok/day', best: 'Fast vision, coding and multimodal reasoning' }),
-
   /* ------------------------------------ Groq ------------------------------------ */
   def({ provider: 'groq', id: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B', tier: 'frontier', vision: false, docs: false, tools: true, ctx: 131_072, maxOut: 2048, inTpm: 8000, reasoning: 'gpt-oss', free: '30 req/min, 1K req/day, 8K tokens/min', best: 'Lead orchestrator: fast reasoning and tool use' }),
   def({ provider: 'groq', id: 'qwen/qwen3.8-27b', label: 'Qwen 3.8 27B', tier: 'strong', vision: true, docs: false, tools: true, ctx: 131_072, maxOut: 2048, inTpm: 8000, reasoning: 'qwen', free: '30 req/min, 1K req/day, 8K tokens/min', best: 'Multilingual, vision, coding' }),
@@ -66,11 +62,6 @@ export const MODELS: ModelDef[] = [
 
   /* --------------------------------- OpenRouter --------------------------------- */
   def({ provider: 'openrouter', id: 'openai/gpt-oss-120b:free', label: 'OpenRouter free model', tier: 'strong', vision: false, docs: false, tools: true, ctx: 131_072, maxOut: 2048, reasoning: 'none', free: 'Free models, about 50 req/day', best: 'Fourth provider if Google, Groq and Kilo are out' }),
-  def({ provider: 'openrouter', id: 'mistralai/mistral-nemo:free', label: 'Mistral Nemo', tier: 'strong', vision: false, docs: false, tools: true, ctx: 128_000, maxOut: 4096, reasoning: 'none', free: 'Free tier via OpenRouter', best: 'Multilingual, coding, reasoning' }),
-  def({ provider: 'openrouter', id: 'deepseek-ai/deepseek-chat-v3-0324:free', label: 'DeepSeek Chat V3', tier: 'frontier', vision: false, docs: false, tools: true, ctx: 128_000, maxOut: 8192, reasoning: 'none', free: 'Free tier via OpenRouter', best: 'Strong coding and reasoning, Chinese/English' }),
-  def({ provider: 'openrouter', id: 'deepseek-ai/deepseek-r1:free', label: 'DeepSeek R1', tier: 'frontier', vision: false, docs: false, tools: true, ctx: 128_000, maxOut: 8192, reasoning: 'none', free: 'Free tier via OpenRouter', best: 'Advanced reasoning, math, step-by-step' }),
-  def({ provider: 'openrouter', id: 'nova-lite/nova-lite-v1:free', label: 'Supernova Lite', tier: 'fast', vision: false, docs: false, tools: true, ctx: 128_000, maxOut: 4096, reasoning: 'none', free: 'Free tier via OpenRouter', best: 'Fast general-purpose responses' }),
-  def({ provider: 'openrouter', id: 'experimental/x-experimental:free', label: 'Experimental Lab Model', tier: 'strong', vision: false, docs: false, tools: true, ctx: 128_000, maxOut: 4096, reasoning: 'none', free: 'Free tier via OpenRouter', best: 'Experimental capabilities and edge features' }),
 ];
 
 export const MODEL_BY_KEY: Record<string, ModelDef> = Object.fromEntries(MODELS.map((m) => [m.key, m]));
@@ -94,8 +85,8 @@ export const SPECIAL_MODELS: SpecialModel[] = [
   { id: 'canopylabs/orpheus-arabic-saudi', provider: 'groq', label: 'Orpheus Arabic', role: 'Text-to-speech (reserved)', note: 'Needs one-time terms acceptance in the Groq console' },
 ];
 
-export const PROVIDER_LABEL: Record<Provider, string> = { groq: 'Groq', gemini: 'Google AI Studio', sambanova: 'SambaNova', kilo: 'Kilo Gateway', openrouter: 'OpenRouter' };
-export const PROVIDER_ENV: Record<Provider, string> = { groq: 'GROQ_API_KEY', gemini: 'GEMINI_API_KEY', sambanova: 'SAMBANOVA_API_KEY', kilo: 'KILO_API_KEY', openrouter: 'OPENROUTER_API_KEY' };
+export const PROVIDER_LABEL: Record<Provider, string> = { groq: 'Groq', gemini: 'Google AI Studio', kilo: 'Kilo Gateway', openrouter: 'OpenRouter' };
+export const PROVIDER_ENV: Record<Provider, string> = { groq: 'GROQ_API_KEY', gemini: 'GEMINI_API_KEY', kilo: 'KILO_API_KEY', openrouter: 'OPENROUTER_API_KEY' };
 
 export function providerConfigured(p: Provider): boolean {
   return Boolean(process.env[PROVIDER_ENV[p]]?.trim());

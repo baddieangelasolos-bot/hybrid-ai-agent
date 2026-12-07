@@ -12,11 +12,8 @@ import StorageBanner from './StorageBanner';
 
 const PAGES: { href: string; label: string; hint: string; icon: IconName }[] = [
   { href: '/', label: 'Chat', hint: 'Talk to your agents', icon: 'chat' },
-  { href: '/taskbar', label: 'Taskbar', hint: 'Your background tasks', icon: 'activity' },
-  { href: '/coding-sessions', label: 'Coding Sessions', hint: 'Manage coding sessions', icon: 'code' },
   { href: '/history', label: 'History', hint: 'Saved chats and branches', icon: 'history' },
   { href: '/agents', label: 'Agents', hint: 'Models and fallback order', icon: 'bot' },
-  { href: '/whiteboard', label: 'Whiteboard', hint: 'Notes your agents can read and write', icon: 'edit' },
   { href: '/health', label: 'Health', hint: 'Which models are ready', icon: 'activity' },
   { href: '/settings', label: 'Settings', hint: 'Profile, memory, connectors', icon: 'gear' },
 ];
@@ -244,7 +241,7 @@ function NavDrawer({ onClose }: { onClose: () => void }) {
             <span className='grid h-10 w-10 flex-none place-items-center rounded-xl' style={{ background: 'var(--surface-2)' }}><Icon name='plug' size={19} /></span>
             <span className='text-[15px] font-medium'>Connectors</span>
           </button>
-          <p className='mt-3 text-center text-[11px] text-[color:var(--muted)]'>EDITH v18</p>
+          <p className='mt-3 text-center text-[11px] text-[color:var(--muted)]'>EDITH v17</p>
         </div>
       </nav>
     </div>,

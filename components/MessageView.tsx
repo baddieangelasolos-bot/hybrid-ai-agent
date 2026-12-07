@@ -11,7 +11,6 @@ import AgentTraceAccordion, { type ToolPartLike } from './AgentTraceAccordion';
 import { Icon, type IconName } from './Icons';
 import Markdown from './Markdown';
 import MultiFileWorkspace from './MultiFileWorkspace';
-import { CopyCard, TodoCard, type TodoItem } from './ToolCards';
 import { FlashcardDeck, QuizCard, type DeckData, type QuizData } from './StudyCards';
 
 interface Part extends Partial<ToolPartLike> {
@@ -29,7 +28,7 @@ interface Meta {
   model?: string;
 }
 
-const RICH = new Set(['tool-renderMultiFileWorkspace', 'tool-generateImage', 'tool-makeQuiz', 'tool-makeFlashcards', 'tool-saveMemoryFact', 'tool-todoWrite', 'tool-copyToClipboard']);
+const RICH = new Set(['tool-renderMultiFileWorkspace', 'tool-generateImage', 'tool-makeQuiz', 'tool-makeFlashcards', 'tool-saveMemoryFact']);
 
 function textOf(m: UIMessage): string {
   return (m.parts as unknown as Part[])
@@ -312,15 +311,12 @@ function MessageView({ message, isLast, busy }: { message: UIMessage; isLast: bo
   }
 
   /* -------------------------------- assistant -------------------------------- */
-  const customName = (meta as { agentName?: string }).agentName;
-  const agent = meta.agent && meta.agent in AGENTS ? AGENTS[meta.agent as AgentId] : meta.agent && String(meta.agent).startsWith('custom:') && customName ? { name: customName, hue: 'var(--accent)', icon: 'spark' as const } : null;
+  const agent = meta.agent && meta.agent in AGENTS ? AGENTS[meta.agent as AgentId] : null;
   const toolParts = parts.filter((p) => p.type.startsWith('tool-') && !RICH.has(p.type)) as unknown as ToolPartLike[];
   const pendingApprovals = toolParts.filter((p) => p.state === 'approval-requested' && p.approval);
   const traceParts = toolParts;
 
   const body: ReactNode[] = [];
-  // The plan is re-sent with fresh statuses on every update, so only the latest copy is drawn.
-  const lastTodo = parts.map((x) => x.type).lastIndexOf('tool-todoWrite');
   parts.forEach((p, i) => {
     if (p.type === 'text' && p.text) body.push(<Markdown key={i} text={p.text} />);
     else if (p.type === 'tool-renderMultiFileWorkspace' && p.state === 'output-available') {
@@ -329,8 +325,6 @@ function MessageView({ message, isLast, busy }: { message: UIMessage; isLast: bo
     } else if (p.type === 'tool-generateImage') body.push(<ImageResult key={i} part={p} />);
     else if (p.type === 'tool-makeQuiz' && p.state === 'output-available') body.push(<QuizCard key={i} quiz={p.output as QuizData} quizId={p.toolCallId} />);
     else if (p.type === 'tool-makeFlashcards' && p.state === 'output-available') body.push(<FlashcardDeck key={i} deck={p.output as DeckData} />);
-    else if (p.type === 'tool-todoWrite' && p.state === 'output-available' && i === lastTodo) body.push(<TodoCard key={i} items={(p.output as { items: TodoItem[] }).items} />);
-    else if (p.type === 'tool-copyToClipboard' && p.state === 'output-available') body.push(<CopyCard key={i} text={String((p.output as { text?: string }).text ?? '')} label={String((p.output as { label?: string }).label ?? 'Text to copy')} />);
   });
   const empty = body.length === 0 && traceParts.length === 0;
 

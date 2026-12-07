@@ -151,38 +151,6 @@ export function makeRepoTools(cfgOf: () => GhCfg) {
     },
   });
 
-  const gitCloneRepo = tool({
-    description: 'Simulates cloning a public or accessible repository by listing its file structure. Returns the file list and root info.',
-    inputSchema: z.object({
-      owner: z.string().describe('Repository owner (e.g. facebook)'),
-      repo: z.string().describe('Repository name (e.g. react)'),
-      branch: z.string().optional().describe('Branch name (defaults to default branch)'),
-    }),
-    execute: async ({ owner, repo: repoName, branch }) => {
-      try {
-        // owner and repo come from the model: only plain GitHub names are allowed, so they cannot change the request path.
-        if (!/^[A-Za-z0-9_.-]{1,100}$/.test(owner) || !/^[A-Za-z0-9_.-]{1,100}$/.test(repoName) || owner === '..' || repoName === '..') return { ok: false, error: 'owner and repo must be plain GitHub names like facebook and react.' };
-        const repoPath = `${owner}/${repoName}`;
-        const ref = branch || ((await gh(`/repos/${repoPath}`)) as any).default_branch;
-        const data = (await gh(`/repos/${repoPath}/git/trees/${encodeURIComponent(ref)}?recursive=1`)) as {
-          tree: { path: string; type: string }[];
-          truncated?: boolean;
-        };
-        const files = data.tree.filter((t) => t.type === 'blob').map((t) => t.path);
-        return {
-          ok: true,
-          repo: repoPath,
-          branch: ref,
-          count: files.length,
-          files: files.slice(0, 500),
-          truncated: files.length > 500 || data.truncated === true,
-        };
-      } catch (e) {
-        return { ok: false, error: redactSecrets(errMsg(e)) };
-      }
-    },
-  });
-
   let lastPushAt = 0;
   const PUSH_COOLDOWN_MS = 3 * 60 * 1000;
 
@@ -451,7 +419,6 @@ export function makeRepoTools(cfgOf: () => GhCfg) {
     listGitHubRepos,
     listRepoFiles,
     readRepoFile,
-    gitCloneRepo,
     pushToGitHubRepo,
     listGitHubBranches,
     createGitHubBranch,
@@ -473,7 +440,6 @@ export const getGitHubTeamMembers = generic.getGitHubTeamMembers;
 export const listGitHubRepos = generic.listGitHubRepos;
 export const listRepoFiles = generic.listRepoFiles;
 export const readRepoFile = generic.readRepoFile;
-export const gitCloneRepo = generic.gitCloneRepo;
 export const pushToGitHubRepo = generic.pushToGitHubRepo;
 export const listGitHubBranches = generic.listGitHubBranches;
 export const createGitHubBranch = generic.createGitHubBranch;

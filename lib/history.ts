@@ -19,16 +19,7 @@ export interface HistoryOptions {
 const OLD_TEXT_LIMIT = 6000;
 
 function partsOf(m: UIMessage): Part[] {
-  const parts = m.parts as unknown as Part[] | undefined;
-  if (parts && parts.length > 0) {
-    return parts.map((p, i) => ({ ...p, id: p.id ?? `${m.role}-${i}` } as unknown as Part));
-  }
-  // Fallback: messages with a simple `content` string (AI SDK v7 format)
-  const content = (m as { content?: unknown }).content;
-  if (typeof content === 'string' && content.length > 0) {
-    return [{ type: 'text', text: content, id: `${m.role}-0-content` }];
-  }
-  return [];
+  return m.parts as unknown as Part[];
 }
 
 function chars(m: UIMessage): number {

@@ -34,8 +34,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: 'Tools and automation',
     items: [
-      { href: '/settings/commands', label: 'Slash commands', hint: 'See, edit, add and delete the commands you type in a chat', icon: 'terminal' },
-      { href: '/settings/custom-agents', label: 'Your own agents', hint: 'Create agents with your instructions, models and tools', icon: 'bot' },
+      { href: '/settings/commands', label: 'Slash commands', hint: 'Commands you can type in a chat', icon: 'terminal' },
       { action: 'connectors', label: 'Connectors and API keys', hint: 'Gemini, Groq, image generators, GitHub, Vercel, Drive', icon: 'plug' },
       { href: '/settings/env', label: 'Environment variables', hint: 'See, add, change and delete the live Vercel variables', icon: 'key' },
       { href: '/settings/self-modifier', label: 'Self-Modifier connection', hint: 'Its own GitHub and Vercel tokens, pinned to this app', icon: 'shield' },

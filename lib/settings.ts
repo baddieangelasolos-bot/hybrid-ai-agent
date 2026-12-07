@@ -1,5 +1,4 @@
-import type { Effort } from './agents';
-import { defaultCommands, isBuiltinAgent, normalizeCommands, normalizeCustomAgents, type AgentKey, type CustomAgent, type SlashCommand } from './custom';
+import type { AgentId, Effort } from './agents';
 import type { Persona } from './types';
 
 export type ThemePref = 'system' | 'dark' | 'light';
@@ -10,7 +9,7 @@ export interface Settings {
   accent: AccentPref;
   fontScale: 'sm' | 'md' | 'lg';
   reduceMotion: boolean;
-  agent: AgentKey;
+  agent: AgentId;
   persona: Persona;
   memoryEnabled: boolean;
   incognitoDefault: boolean;
@@ -25,10 +24,6 @@ export interface Settings {
   chains: Record<string, string[]>;
   /** Saved thinking level per agent; empty = built-in default. */
   efforts: Record<string, Effort>;
-  /** Slash commands the user can see, edit, add and delete. */
-  commands: SlashCommand[];
-  /** Agents the user created (instructions + models + tools). */
-  customAgents: CustomAgent[];
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -49,25 +44,15 @@ export const DEFAULT_SETTINGS: Settings = {
   autoSpeak: false,
   chains: {},
   efforts: {},
-  commands: defaultCommands(),
-  customAgents: [],
 };
 
 export const SETTINGS_KEY = 'hya:settings';
 export const SETTINGS_STORE_KEY = 'prefs/settings';
 
-/** Cleans settings loaded from this device or Drive so a bad value can never break the app. */
-export function sanitizeSettings(s: Settings): Settings {
-  const customAgents = normalizeCustomAgents(s.customAgents);
-  const commands = normalizeCommands(s.commands);
-  const agent: AgentKey = isBuiltinAgent(s.agent) || customAgents.some((c) => c.id === s.agent) ? s.agent : 'auto';
-  return { ...s, commands, customAgents, agent };
-}
-
 export function loadSettingsLocal(): Settings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
-    return raw ? sanitizeSettings({ ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<Settings>) }) : DEFAULT_SETTINGS;
+    return raw ? { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<Settings>) } : DEFAULT_SETTINGS;
   } catch {
     return DEFAULT_SETTINGS;
   }

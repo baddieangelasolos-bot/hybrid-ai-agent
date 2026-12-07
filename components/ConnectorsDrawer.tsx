@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { strictest } from '@/lib/connectors/permissions';
-import { BuiltinToolPermissions, McpServers } from './ToolPermissions';
 import { CATEGORIES, CONNECTORS, requiredEnv, type Category, type ConnectorDef } from '@/lib/connectors/registry';
 import { apiRequest } from '@/lib/api';
 import { storage } from '@/lib/storage';
@@ -278,10 +277,6 @@ export default function ConnectorsDrawer({ open, onClose, permissions, onPermiss
       setModalError('Give the connector a name (letters or numbers).');
       return;
     }
-    if (id.startsWith('mcpsrv')) {
-      setModalError('Names starting with "mcpsrv" are reserved for MCP servers.');
-      return;
-    }
     if (customs.some((c) => c.id === id) || CONNECTORS.some((c) => c.id === id)) {
       setModalError('A connector with this name already exists.');
       return;
@@ -431,7 +426,6 @@ export default function ConnectorsDrawer({ open, onClose, permissions, onPermiss
                     </div>
                     <p className='mt-1 text-xs leading-relaxed text-[color:var(--muted)]'>{c.description}</p>
                     {c.tools.length > 0 && <p className='mt-1 text-[11px] text-[color:var(--muted)]'>Tools: {[...new Set(c.tools.map((t) => t.name))].join(', ')}</p>}
-                    {state === 'connected' && c.tools.length > 0 && <BuiltinToolPermissions connector={c} permissions={permissions} onChange={onPermissionsChange} />}
                   </div>
                 </div>
                 <div className='mt-3 flex flex-wrap items-center justify-end gap-2'>
@@ -477,8 +471,6 @@ export default function ConnectorsDrawer({ open, onClose, permissions, onPermiss
               </article>
             );
           })}
-
-          {category === 'All' && (query.trim() === '' || 'mcp servers model context protocol'.includes(query.trim().toLowerCase())) && <McpServers permissions={permissions} onChange={onPermissionsChange} redeploy={redeploy} />}
 
           {builtin.length === 0 && customList.length === 0 && <p className='py-8 text-center text-sm text-[color:var(--muted)]'>No connectors match your search.</p>}
 

@@ -4,16 +4,14 @@ import { Chat, useChat } from '@ai-sdk/react';
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithApprovalResponses, type UIMessage } from 'ai';
 import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { AGENTS, effectiveChain } from '@/lib/agents';
-import { isBuiltinAgent, type AgentKey } from '@/lib/custom';
+import { AGENTS, effectiveChain, type AgentId } from '@/lib/agents';
 import { apiRequest } from '@/lib/api';
-import { applyCommands, expandLastUserMessage, parseCommand, type ChatCommand } from '@/lib/commands';
+import { parseCommand, type ChatCommand } from '@/lib/commands';
 import { fileTextPart, isMarkerText, replyTextPart, type Attachment } from '@/lib/files';
 import { MODEL_BY_KEY } from '@/lib/models';
 import { addFact, deleteFact, factsForPrompt, loadFacts, updateFact } from '@/lib/memory';
-import { applyBoardOp, BOARD_MAX, type BoardOp } from '@/lib/board';
 import { DEFAULT_PROFILE, PROFILE_KEY, PROFILE_LOCAL_KEY, learnFromMessage, type UserProfile } from '@/lib/profile';
-import { DEFAULT_SETTINGS, SETTINGS_STORE_KEY, applyTheme, haptic, loadCooldowns, loadSettingsLocal, mergeServerLedger, sanitizeSettings, saveSettingsLocal, type Settings } from '@/lib/settings';
+import { DEFAULT_SETTINGS, SETTINGS_STORE_KEY, applyTheme, haptic, loadCooldowns, loadSettingsLocal, mergeServerLedger, saveSettingsLocal, type Settings } from '@/lib/settings';
 import { storage } from '@/lib/storage';
 import { THREAD_INDEX_KEY, compactForSave, listThreads, loadThread, newId, previewFrom, threadKey, titleFrom, type ThreadMeta } from '@/lib/threads';
 import type { MemoryFact, Permission } from '@/lib/types';
@@ -44,15 +42,8 @@ export interface AppCtx {
   profile: UserProfile;
   setProfile: (p: UserProfile) => void;
   resetProfile: () => void;
-  /** The shared whiteboard note. The setter also accepts a function so several updates in a row compose. */
-  whiteboard: string;
-  whiteboardUpdatedAt: number;
-  setWhiteboard: (v: string | ((cur: string) => string)) => void;
   logout: () => Promise<void>;
 }
-
-const BOARD_KEY = 'board/whiteboard';
-const BOARD_LOCAL_KEY = 'hya:whiteboard';
 
 const AppContext = createContext<AppCtx | null>(null);
 export function useApp(): AppCtx {
@@ -86,7 +77,7 @@ export interface ChatMeta {
   route: RouteInfo | null;
   threadId: string;
   incognito: boolean;
-  agent: AgentKey;
+  agent: AgentId;
   threads: ThreadMeta[];
   replyTo: ReplyTarget | null;
   interrupted: boolean;
@@ -97,7 +88,7 @@ export interface ChatMessagesCtx {
 }
 
 export interface ChatActions {
-  send: (text: string, attachments?: Attachment[], opts?: { agent?: AgentKey }) => Promise<void>;
+  send: (text: string, attachments?: Attachment[], opts?: { agent?: AgentId }) => Promise<void>;
   edit: (messageId: string, text: string) => Promise<void>;
   retry: (messageId?: string, another?: boolean) => void;
   branch: (messageId: string) => Promise<void>;
@@ -112,7 +103,7 @@ export interface ChatActions {
   pinThread: (id: string) => Promise<void>;
   deleteAllThreads: () => Promise<void>;
   exportAll: () => Promise<string>;
-  setAgent: (a: AgentKey) => void;
+  setAgent: (a: AgentId) => void;
   setReplyTo: (r: ReplyTarget | null) => void;
   resume: () => void;
   dismissInterrupt: () => void;
@@ -233,15 +224,15 @@ function ChatEngine({ children, facts, addMemory }: { children: ReactNode; facts
   const app = useApp();
   const router = useRouter();
   const { settings, profile } = app;
-  const [agent, setAgent] = useState<AgentKey>(settings.agent);
+  const [agent, setAgent] = useState<AgentId>(settings.agent);
   const [incognito, setIncognito] = useState(false);
   const [route, setRoute] = useState<RouteInfo | null>(null);
   const [threads, setThreads] = useState<ThreadMeta[]>([]);
   const [replyTo, setReplyTo] = useState<ReplyTarget | null>(null);
   const [interrupted, setInterrupted] = useState(false);
 
-  const ref = useRef({ settings, permissions: app.permissions, facts, agent, incognito, profile, replyTo, whiteboard: app.whiteboard, rotation: 0 });
-  ref.current = { ...ref.current, settings, permissions: app.permissions, facts, agent, incognito, profile, replyTo, whiteboard: app.whiteboard };
+  const ref = useRef({ settings, permissions: app.permissions, facts, agent, incognito, profile, replyTo, rotation: 0 });
+  ref.current = { ...ref.current, settings, permissions: app.permissions, facts, agent, incognito, profile, replyTo };
   const threadsRef = useRef<ThreadMeta[]>([]);
   threadsRef.current = threads;
   const branchOf = useRef<Record<string, string>>({});
@@ -253,27 +244,18 @@ function ChatEngine({ children, facts, addMemory }: { children: ReactNode; facts
         api: '/api/chat',
         prepareSendMessagesRequest: ({ messages, id, trigger, messageId }) => {
           const s = ref.current;
-          // Slash commands the user wrote are expanded here, for the request only; the chat keeps showing what was typed.
-          const exp = expandLastUserMessage(slimForSend(messages), s.settings.commands);
-          const customs = s.settings.customAgents;
-          const wanted: AgentKey = exp.agent && (exp.agent in AGENTS || customs.some((c) => c.id === exp.agent)) ? exp.agent : s.agent;
           const body = {
             id,
             trigger,
             messageId,
-            messages: exp.messages,
+            messages: slimForSend(messages),
             permissions: s.permissions,
             persona: s.settings.persona,
             memory: s.settings.memoryEnabled && !s.incognito ? factsForPrompt(s.facts, 10) : [],
             profile: s.settings.memoryEnabled && !s.incognito ? s.profile : undefined,
             chains: s.settings.chains,
             efforts: s.settings.efforts,
-            agent: wanted,
-            customAgent: customs.find((c) => c.id === wanted),
-            leadAgents: customs.filter((c) => c.leadMayUse).slice(0, 5).map((c) => ({ name: c.name, tagline: c.tagline })),
-            noSkills: true,
-            whiteboard: s.incognito ? '' : s.whiteboard.slice(0, BOARD_MAX),
-            tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            agent: s.agent,
             incognito: s.incognito,
             rotation: s.rotation,
             cooldowns: loadCooldowns(),
@@ -417,36 +399,6 @@ function ChatEngine({ children, facts, addMemory }: { children: ReactNode; facts
     }
   }, [messages, incognito, settings.memoryEnabled, addMemory, app]);
 
-  useEffect(() => {
-    if (incognito) return;
-    for (const m of messages) {
-      if (m.role !== 'assistant') continue;
-      for (const p of m.parts as unknown as PartLike[]) {
-        if (p.state !== 'output-available' || (p.type !== 'tool-whiteboardWrite' && p.type !== 'tool-notifyUser')) continue;
-        const id = String(p.toolCallId ?? '');
-        if (!id || handled.current.has(id)) continue;
-        const out = p.output as ({ ok?: boolean; message?: string } & Partial<BoardOp>) | undefined;
-        handled.current.add(id);
-        if (!out?.ok) continue;
-        if (p.type === 'tool-notifyUser') {
-          if (out.message) app.notify(out.message);
-          continue;
-        }
-        const op = (out.op === 'edit' ? { op: 'edit', find: String((out as { find?: string }).find ?? ''), replace: String((out as { replace?: string }).replace ?? '') } : { op: out.op === 'replace' ? 'replace' : 'append', text: String((out as { text?: string }).text ?? '') }) as BoardOp;
-        let problem = '';
-        app.setWhiteboard((cur) => {
-          const r = applyBoardOp(cur, op);
-          if (!r.ok) {
-            problem = r.error;
-            return cur;
-          }
-          return r.text;
-        });
-        app.notify(problem ? 'The agent could not update the whiteboard: ' + problem : 'The agent updated your whiteboard.');
-      }
-    }
-  }, [messages, incognito, app]);
-
   /* ---------- thread actions ---------- */
   const newChat = useCallback(
     (opts?: { incognito?: boolean }) => {
@@ -466,14 +418,12 @@ function ChatEngine({ children, facts, addMemory }: { children: ReactNode; facts
     async (id: string) => {
       chat.stop();
       const msgs = await loadThread(id);
-      // Tool results in a reopened chat already happened. Mark them handled so they are not applied again.
-      for (const m of msgs) for (const p of m.parts as unknown as PartLike[]) if (p.toolCallId) handled.current.add(String(p.toolCallId));
       setIncognito(false);
       setRoute(null);
       setReplyTo(null);
       setInterrupted(false);
       const meta = threadsRef.current.find((t) => t.id === id);
-      if (meta?.agent && (meta.agent in AGENTS || ref.current.settings.customAgents.some((c) => c.id === meta.agent))) setAgent(meta.agent as AgentKey);
+      if (meta?.agent && meta.agent in AGENTS) setAgent(meta.agent as AgentId);
       setChat(makeChat(id, msgs));
     },
     [chat, makeChat],
@@ -524,19 +474,16 @@ function ChatEngine({ children, facts, addMemory }: { children: ReactNode; facts
 
   /* ---------- sending ---------- */
   const send = useCallback(
-    async (rawText: string, attachments: Attachment[] = [], opts?: { agent?: AgentKey }) => {
-      const applied = applyCommands(rawText.trim(), ref.current.settings.commands);
-      const text = applied.builtin ? applied.text.trim() : rawText.trim();
-      // A secret must never reach an AI model, even when the user turned /env off or renamed it.
-      if (!applied.builtin && /^\/env\s+[A-Za-z_][A-Za-z0-9_]*\s*=/i.test(text)) return app.notify('The /env command is turned off or renamed in Settings > Slash commands, so this was NOT sent anywhere.');
-      const env = applied.builtin ? text.match(/^\/env\s+([A-Za-z_][A-Za-z0-9_]*)=([\s\S]+)$/) : null;
+    async (rawText: string, attachments: Attachment[] = [], opts?: { agent?: AgentId }) => {
+      const text = rawText.trim();
+      const env = text.match(/^\/env\s+([A-Za-z_][A-Za-z0-9_]*)=([\s\S]+)$/);
       if (env) return handleEnv(env[1].toUpperCase(), env[2].trim());
-      if (applied.builtin && text === '/memory') return app.notify(facts.length ? 'Memory: ' + facts.map((f) => f.fact).join(' | ') : 'Memory is empty.');
-      if (applied.builtin && text === '/clear') return newChat();
-      if (applied.builtin && text === '/incognito') return newChat({ incognito: true });
+      if (text === '/memory') return app.notify(facts.length ? 'Memory: ' + facts.map((f) => f.fact).join(' | ') : 'Memory is empty.');
+      if (text === '/clear') return newChat();
+      if (text === '/incognito') return newChat({ incognito: true });
       if (!text && attachments.length === 0) return;
-      if (attachments.length === 0 && applied.builtin) {
-        const cmd = parseCommand(text, isBuiltinAgent(ref.current.agent) ? ref.current.agent : 'auto');
+      if (attachments.length === 0) {
+        const cmd = parseCommand(text, ref.current.agent);
         if (cmd) return runCommand(cmd);
       }
 
@@ -748,9 +695,6 @@ export default function AppProviders({ children }: { children: ReactNode }) {
   const [facts, setFacts] = useState<MemoryFact[]>([]);
   const [profile, setProfileState] = useState<UserProfile>(DEFAULT_PROFILE);
   const profileTimer = useRef<number | undefined>(undefined);
-  const [board, setBoardState] = useState<{ text: string; updatedAt: number }>({ text: '', updatedAt: 0 });
-  const boardRef = useRef(board);
-  const boardTimer = useRef<number | undefined>(undefined);
   const [drawer, setDrawer] = useState<{ open: boolean; notice: { type: 'ok' | 'error'; text: string } | null }>({ open: false, notice: null });
   const syncTimer = useRef<number | undefined>(undefined);
 
@@ -763,17 +707,6 @@ export default function AppProviders({ children }: { children: ReactNode }) {
       if (raw) setProfileState({ ...DEFAULT_PROFILE, ...(JSON.parse(raw) as Partial<UserProfile>) });
     } catch {
       /* ignore broken saved profile */
-    }
-    try {
-      const raw = localStorage.getItem(BOARD_LOCAL_KEY);
-      if (raw) {
-        const b = JSON.parse(raw) as { text?: string; updatedAt?: number };
-        const next = { text: String(b.text ?? '').slice(0, BOARD_MAX), updatedAt: Number(b.updatedAt ?? 0) };
-        boardRef.current = next;
-        setBoardState(next);
-      }
-    } catch {
-      /* ignore a broken saved whiteboard */
     }
     void apiRequest<{ authed?: boolean }>('/api/auth').then((r) => setAuthed(Boolean(r.data?.authed)));
   }, []);
@@ -791,7 +724,7 @@ export default function AppProviders({ children }: { children: ReactNode }) {
     storage.startHealthMonitor();
     void storage.load<Settings>(SETTINGS_STORE_KEY).then((r) => {
       if (r.value && r.source === 'drive' && !localStorage.getItem('hya:settings')) {
-        const merged = sanitizeSettings({ ...DEFAULT_SETTINGS, ...r.value });
+        const merged = { ...DEFAULT_SETTINGS, ...r.value };
         setSettings(merged);
         saveSettingsLocal(merged);
         applyTheme(merged);
@@ -803,18 +736,6 @@ export default function AppProviders({ children }: { children: ReactNode }) {
         setProfileState(merged);
         try {
           localStorage.setItem(PROFILE_LOCAL_KEY, JSON.stringify(merged));
-        } catch {
-          /* ignore */
-        }
-      }
-    });
-    void storage.load<{ text: string; updatedAt: number }>(BOARD_KEY).then((r) => {
-      if (r.value && typeof r.value.text === 'string' && !localStorage.getItem(BOARD_LOCAL_KEY)) {
-        const next = { text: r.value.text.slice(0, BOARD_MAX), updatedAt: Number(r.value.updatedAt ?? 0) };
-        boardRef.current = next;
-        setBoardState(next);
-        try {
-          localStorage.setItem(BOARD_LOCAL_KEY, JSON.stringify(next));
         } catch {
           /* ignore */
         }
@@ -879,19 +800,6 @@ export default function AppProviders({ children }: { children: ReactNode }) {
     profileTimer.current = window.setTimeout(() => void storage.save(PROFILE_KEY, next), 1200);
   }, []);
   const resetProfile = useCallback(() => setProfile({ ...DEFAULT_PROFILE }), [setProfile]);
-  const setWhiteboard = useCallback((v: string | ((cur: string) => string)) => {
-    const text = (typeof v === 'function' ? v(boardRef.current.text) : v).slice(0, BOARD_MAX);
-    const next = { text, updatedAt: Date.now() };
-    boardRef.current = next;
-    setBoardState(next);
-    try {
-      localStorage.setItem(BOARD_LOCAL_KEY, JSON.stringify(next));
-    } catch {
-      /* ignore */
-    }
-    window.clearTimeout(boardTimer.current);
-    boardTimer.current = window.setTimeout(() => void storage.save(BOARD_KEY, next), 1200);
-  }, []);
   const addMemory = useCallback((f: { id?: string; fact: string; tag?: string; ts?: number }) => void addFact(f).then(setFacts), []);
   const logout = useCallback(async () => {
     await apiRequest('/api/auth', { method: 'DELETE' });
@@ -905,8 +813,8 @@ export default function AppProviders({ children }: { children: ReactNode }) {
   }, []);
 
   const app = useMemo<AppCtx>(
-    () => ({ settings, setSetting, resetSettings, notify, openConnectors, permissions, facts, removeFact, addFactManual, editFact, profile, setProfile, resetProfile, whiteboard: board.text, whiteboardUpdatedAt: board.updatedAt, setWhiteboard, logout }),
-    [settings, setSetting, resetSettings, notify, openConnectors, permissions, facts, removeFact, addFactManual, editFact, profile, setProfile, resetProfile, board, setWhiteboard, logout],
+    () => ({ settings, setSetting, resetSettings, notify, openConnectors, permissions, facts, removeFact, addFactManual, editFact, profile, setProfile, resetProfile, logout }),
+    [settings, setSetting, resetSettings, notify, openConnectors, permissions, facts, removeFact, addFactManual, editFact, profile, setProfile, resetProfile, logout],
   );
 
   if (authed === null) return <Splash />;

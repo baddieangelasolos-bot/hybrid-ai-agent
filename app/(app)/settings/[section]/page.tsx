@@ -6,9 +6,10 @@ import { useApp, useChatActions } from '@/components/AppProviders';
 import { Icon } from '@/components/Icons';
 import { Row, Section, Seg, SubPage, TextField, Toggle, FactRow } from '@/components/SettingsUI';
 import { StoragePill } from '@/components/StorageBanner';
-import { allAgentViews, resolveAgent, type AgentKey } from '@/lib/custom';
+import { AGENTS, AGENT_ORDER, type AgentId } from '@/lib/agents';
 import { PERSONAS } from '@/lib/personas';
 import { DEFAULT_PROFILE, type UserProfile } from '@/lib/profile';
+import { CLIENT_COMMANDS, SKILLS } from '@/lib/skills';
 import type { AccentPref, Settings, ThemePref } from '@/lib/settings';
 import type { Persona } from '@/lib/types';
 
@@ -60,9 +61,9 @@ function ChatSection() {
   return (
     <>
       <Section title='Agents and chat'>
-        <Row label='Default agent' hint={resolveAgent(s.agent, s.customAgents).tagline} stack>
-          <select className='field' value={s.agent} onChange={(e) => set('agent')(e.target.value as AgentKey)}>
-            {allAgentViews(s.customAgents).map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
+        <Row label='Default agent' hint={AGENTS[s.agent].tagline} stack>
+          <select className='field' value={s.agent} onChange={(e) => set('agent')(e.target.value as AgentId)}>
+            {AGENT_ORDER.map((id) => <option key={id} value={id}>{AGENTS[id].name}</option>)}
           </select>
         </Row>
         <Row label='Response style' hint={PERSONAS[s.persona].label} stack>
@@ -167,6 +168,31 @@ function MemorySection() {
   );
 }
 
+function CommandsSection() {
+
+  return (
+    <>
+      <Section title='Commands and help'>
+        <div className='p-3.5 text-[13px] leading-snug text-[color:var(--muted)]'>Type <code>/</code> in the message box to see every command. You can also just say it in plain words:</div>
+        <div className='flex flex-col gap-1.5 p-3.5 pt-0 text-sm'>
+          {['switch to the last chat', 'open chat about photosynthesis', 'make Gemini 4 Hydrogen the primary lead orchestrator', 'remember that I study HSC science'].map((x) => <div key={x} className='card-flat px-3 py-2'>&ldquo;{x}&rdquo;</div>)}
+        </div>
+        <div className='p-3.5'>
+          <div className='mb-2 text-[11px] font-medium uppercase tracking-wide text-[color:var(--muted)]'>Slash commands</div>
+          <div className='flex flex-col gap-2'>
+            {[...SKILLS.map((k) => ({ command: k.command, hint: k.hint })), ...CLIENT_COMMANDS].map((c) => (
+              <div key={c.command} className='flex items-baseline gap-3 text-sm'>
+                <code className='flex-none' style={{ color: 'var(--accent)' }}>{c.command}</code>
+                <span className='text-xs text-[color:var(--muted)]'>{c.hint}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </Section>
+    </>
+  );
+}
+
 function AppSection() {
   const { resetSettings, logout, notify } = useApp();
   const actions = useChatActions();
@@ -207,8 +233,8 @@ function AppSection() {
         <Row icon='phone' label='Install on your phone' hint={standalone ? 'Running as an installed app.' : installable ? 'Adds Hybrid AI to your home screen as a full-screen app.' : 'Chrome menu (three dots) > Add to Home screen / Install app. On iPhone: Share > Add to Home Screen.'}>
           {!standalone && installable && <button className='neon-btn rounded-xl px-4 py-2 text-sm' onClick={() => void install()}>Install</button>}
         </Row>
-        <Row icon='info' label='Version' hint='Hybrid AI Agent 18 · multi-agent, failover, PWA'>
-          <span className='chip'>v18</span>
+        <Row icon='info' label='Version' hint='Hybrid AI Agent 17 · multi-agent, failover, PWA'>
+          <span className='chip'>v17</span>
         </Row>
       </Section>
       <Section title='Your data'>
@@ -249,6 +275,7 @@ const SECTIONS: Record<string, { title: string; subtitle: string; Comp: () => Re
   voice: { title: 'Voice', subtitle: 'Voice typing and read aloud', Comp: VoiceSection },
   profile: { title: 'Your profile', subtitle: 'What every agent knows about you', Comp: ProfileSection },
   memory: { title: 'Privacy and memory', subtitle: 'Incognito, saved facts, storage', Comp: MemorySection },
+  commands: { title: 'Commands and help', subtitle: 'Slash commands you can type', Comp: CommandsSection },
   app: { title: 'App and data', subtitle: 'Install, export, reset, sign out', Comp: AppSection },
 };
 
