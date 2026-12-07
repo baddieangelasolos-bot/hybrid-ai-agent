@@ -6,7 +6,7 @@ Repo: `baddieangelasolos-bot/hybrid-ai-agent` (default branch `main`). Vercel pr
 ## Read order (stop as soon as you have enough)
 1. This file.
 2. `ARCHITECTURE.md` - what every file holds, how a chat request flows, and a "where to edit for X" table.
-3. `docs/TODO.md` - only when asked to continue or fix work. Do ONE item at a time.
+3. `TODO.md` (repo root) - only when asked to continue or fix work. Do ONE item at a time.
 4. Only the specific source files the "where to edit" table names for the task.
 (`skills/` is a library of agent skills copied from other projects. Never read it unless asked.)
 
@@ -24,13 +24,18 @@ Repo: `baddieangelasolos-bot/hybrid-ai-agent` (default branch `main`). Vercel pr
 - Deletions or very large batches: the Make bridge "Claude Control Bridge" (git trees API, one commit, supports deletes). Lessons: send stages of at most ~100 KB; the base tree is pinned by hash so a copy mistake fails with "422 Tree SHA does not exist" and changes nothing; copy part boundaries exactly; the last stage moves the branch ref.
 - Before ANY push: `git ls-remote origin main`. main moved under a long push once; a pinned parent protected it. Never force-push.
 
+## Pushing with a token (cheapest: costs no output tokens)
+- If the owner gives a GitHub token, keep it only in a private temp file (`umask 077`, outside the repo), never print or commit it, and push with `git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push origin <branch>`. The GitHub connector's own login is read-only (403 on writes). Tell the owner to revoke the token afterwards.
+- If you change `package.json` dependencies you MUST also run `npx pnpm@10 install --lockfile-only --ignore-scripts` and commit `pnpm-lock.yaml`; Vercel fails with ERR_PNPM_OUTDATED_LOCKFILE otherwise.
+- Local checks that mirror Vercel: `npx tsc --noEmit`, then `APP_PASSWORD=x npx next build`.
+
 ## Working rules
 - Work on a branch (fix/<topic> or restore/<topic>), open a PR, check the Vercel preview is READY, then merge. Production keeps serving the last green build when a build fails, but never rely on that.
-- One TODO item per commit; tick it in docs/TODO.md in the same commit.
+- One TODO item per commit; tick it in TODO.md in the same commit.
 - Do not edit the protected files listed in lib/security.ts (auth, security, settings, oauth, .github) without the owner's explicit yes.
 - Secrets never go to a model, the browser, a log, or this repo.
 - No tool may run arbitrary code or build shell commands from model input. lib/tools/code.ts and lib/tools/typescript.ts violate this and must stay disabled until fixed (see TODO).
 - The owner writes by voice and is not a programmer: explain in plain words, ask only decisions that are really theirs, one question at a time.
 
 ## End of every session (keeps the next chat cheap)
-- Update docs/TODO.md (status of each item) and the "Known state" section of ARCHITECTURE.md with a few lines. Do not paste logs.
+- Update TODO.md (status of each item) and the "Known state" section of ARCHITECTURE.md with a few lines. Do not paste logs.
