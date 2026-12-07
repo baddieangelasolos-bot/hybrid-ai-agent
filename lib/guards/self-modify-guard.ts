@@ -10,6 +10,34 @@ import { NextResponse } from "next/server";
  *   branch: EDITH-self-modifyer-agent
  */
 
+/** Files that the Self-Modifier is NEVER allowed to modify. */
+export const PROTECTED_PATHS = [
+  'lib/orchestrator.ts',
+  'lib/agents.ts',
+  'lib/tools/index.ts',
+  'app/api/chat/route.ts',
+  'lib/failover.ts',
+  'lib/security.ts',
+  'lib/auth.ts',
+  'lib/http.ts',
+  'app/api/auth/route.ts',
+  'app/api/settings/route.ts',
+  'next.config.ts',
+  '.gitignore',
+  'package.json',
+  'tsconfig.json',
+  'app/layout.tsx',
+  'app/page.tsx',
+  'app/globals.css',
+  'app/api/storage/route.ts',
+  'lib/storage.ts',
+  'lib/drive.ts',
+] as const;
+
+export function isProtectedPath(path: string): boolean {
+  return PROTECTED_PATHS.some((p) => path === p || path.startsWith(p.replace(/\.ts$/, '/') + '.'));
+}
+
 export function selfModifyGuard(req: Request): NextResponse | null {
   const auth = req.headers.get("authorization");
   const expected = process.env.SELF_MODIFIER_SECRET;
@@ -47,4 +75,11 @@ export function forbidDelete(action: string): { ok: boolean; reason?: string } {
 
 export function sanitizeSkillContent(content: string): string {
   return content.replace(/<script[\s\S]*?<\/script>/gi, '').trim();
+}
+
+export function validateSelfModifyPath(path: string): { ok: boolean; reason?: string } {
+  if (isProtectedPath(path)) {
+    return { ok: false, reason: `Path ${path} is protected and cannot be modified by the Self-Modifier` };
+  }
+  return { ok: true };
 }

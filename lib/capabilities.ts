@@ -26,7 +26,7 @@ export function connectorLines(permissions: Record<string, Permission>): string[
  * The block every agent receives. The recurring failure was an agent saying "I do not have that connector"
  * while it did; this gives it the real list for this exact turn.
  */
-export function capabilityBlock(agentId: AgentId, toolset: ToolSetResolved, permissions: Record<string, Permission>): string {
+export function capabilityBlock(agentId: AgentId, toolset: ToolSetResolved, permissions: Record<string, Permission>, extra: { name: string; tagline: string }[] = [], mcp: { id: string; tools: string[]; error?: string }[] = []): string {
   const lines = ['APP CAPABILITIES (authoritative for this turn; trust this over your own assumptions):'];
   const held = toolset.activeNames.map((n) => {
     const d = firstSentence((toolset.tools[n] as { description?: string } | undefined)?.description);
@@ -37,6 +37,12 @@ export function capabilityBlock(agentId: AgentId, toolset: ToolSetResolved, perm
   if (conns.length > 0) lines.push('Connectors:\n' + conns.map((c) => '- ' + c).join('\n'));
   if (agentId === 'auto') {
     lines.push('Specialists the app can hand work to:\n' + AGENT_ORDER.filter((id) => id !== 'auto').map((id) => '- ' + AGENTS[id].name + ': ' + AGENTS[id].tagline).join('\n'));
+  }
+  if (agentId === 'auto' && extra.length > 0) {
+    lines.push('Custom agents the user created (the user picks them in the agent picker; you cannot call them yourself):\n' + extra.map((e) => '- ' + e.name + (e.tagline ? ': ' + e.tagline : '')).join('\n'));
+  }
+  if (mcp.length > 0 && toolset.activeNames.some((n) => n.startsWith('mcp_'))) {
+    lines.push('MCP servers the user connected (their tools are named mcp_<server>__<tool>; each may ask the user to approve):\n' + mcp.map((m) => '- ' + m.id + ': ' + (m.error ? 'could not be reached (' + m.error.slice(0, 80) + ')' : m.tools.length > 0 ? m.tools.slice(0, 30).join(', ') + (m.tools.length > 30 ? ' and ' + (m.tools.length - 30) + ' more' : '') : 'no tools')).join('\n'));
   }
   lines.push(
     'Never say you lack a tool or connector that is listed above as available or CONNECTED. If a connector is listed as not connected, tell the user exactly which keys to add in Connectors. If you do not hold a needed tool yourself, name the specialist that does and say you are passing the task on; never ask the user to convince you or to reconfigure something that is already connected. Never claim a tool that is not listed.',

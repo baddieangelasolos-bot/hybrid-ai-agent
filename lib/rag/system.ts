@@ -5,6 +5,7 @@
  */
 
 import type { MemoryFact } from '../types';
+import { getStorageAdapter, type StorageAdapter } from '../storage-adapter';
 
 const STORAGE_KEY = 'rag/chunks';
 
@@ -24,15 +25,63 @@ interface RagStore {
 }
 
 /**
- * Simple in-memory RAG store with localStorage persistence.
+ * RAG store with persistent storage (Drive/KV/Filesystem).
  * In production this would use IndexedDB or a vector database.
  */
 export class RagSystem {
   private chunks: Map<string, RagChunk> = new Map();
   private embeddings: Map<string, number[]> = new Map();
+  private storagePromise: Promise<StorageAdapter>;
+  private initialized = false;
+
+  constructor() {
+    this.storagePromise = getStorageAdapter();
+  }
+
+  private async getStorage(): Promise<StorageAdapter> {
+    return this.storagePromise;
+  }
+
+  private async ensureInitialized(): Promise<void> {
+    if (this.initialized) return;
+    try {
+      const storage = await this.getStorage();
+      const data = await storage.load(STORAGE_KEY);
+      if (data) {
+        const parsed = JSON.parse(data as string);
+        if (parsed.chunks) {
+          for (const [id, chunk] of Object.entries(parsed.chunks)) {
+            this.chunks.set(id, chunk as RagChunk);
+          }
+        }
+        if (parsed.embeddings) {
+          for (const [id, embedding] of Object.entries(parsed.embeddings)) {
+            this.embeddings.set(id, embedding as number[]);
+          }
+        }
+      }
+    } catch {
+      // Ignore storage errors, start fresh
+    }
+    this.initialized = true;
+  }
+
+  private async persist(): Promise<void> {
+    try {
+      const storage = await this.getStorage();
+      const data = {
+        chunks: Object.fromEntries(this.chunks),
+        embeddings: Object.fromEntries(this.embeddings),
+      };
+      await storage.save(STORAGE_KEY, JSON.stringify(data));
+    } catch {
+      // Ignore persistence errors
+    }
+  }
 
   /** Add a chunk to the RAG store. */
-  addChunk(text: string, source: string, sourceId?: string, tags: string[] = [], embedding?: number[]): RagChunk {
+  async addChunk(text: string, source: string, sourceId?: string, tags: string[] = [], embedding?: number[]): Promise<RagChunk> {
+    await this.ensureInitialized();
     const chunk: RagChunk = {
       id: crypto.randomUUID(),
       text,
@@ -44,21 +93,26 @@ export class RagSystem {
     };
     this.chunks.set(chunk.id, chunk);
     if (embedding) this.embeddings.set(chunk.id, embedding);
+    await this.persist();
     return chunk;
   }
 
   /** Add multiple chunks at once. */
-  addChunks(chunks: { text: string; source: string; sourceId?: string; tags?: string[]; embedding?: number[] }[]): RagChunk[] {
-    return chunks.map((c) => this.addChunk(c.text, c.source, c.sourceId, c.tags ?? [], c.embedding));
+  async addChunks(chunks: { text: string; source: string; sourceId?: string; tags?: string[]; embedding?: number[] }[]): Promise<RagChunk[]> {
+    await this.ensureInitialized();
+    const promises = chunks.map((c) => this.addChunk(c.text, c.source, c.sourceId, c.tags ?? [], c.embedding));
+    return Promise.all(promises);
   }
 
   /** Get a chunk by ID. */
-  getChunk(id: string): RagChunk | undefined {
+  async getChunk(id: string): Promise<RagChunk | undefined> {
+    await this.ensureInitialized();
     return this.chunks.get(id);
   }
 
   /** List all chunks, optionally filtered by source or tags. */
-  listChunks(filter?: { source?: string; tag?: string }): RagChunk[] {
+  async listChunks(filter?: { source?: string; tag?: string }): Promise<RagChunk[]> {
+    await this.ensureInitialized();
     let result = [...this.chunks.values()];
     if (filter?.source) result = result.filter((c) => c.source === filter.source);
     if (filter?.tag) result = result.filter((c) => c.tags.includes(filter.tag!));
@@ -66,14 +120,17 @@ export class RagSystem {
   }
 
   /** Remove a chunk. */
-  removeChunk(id: string): boolean {
+  async removeChunk(id: string): Promise<boolean> {
+    await this.ensureInitialized();
     const removed = this.chunks.delete(id);
     this.embeddings.delete(id);
+    if (removed) await this.persist();
     return removed;
   }
 
   /** Remove all chunks from a source. */
-  removeSource(source: string): number {
+  async removeSource(source: string): Promise<number> {
+    await this.ensureInitialized();
     let count = 0;
     for (const [id, chunk] of this.chunks.entries()) {
       if (chunk.source === source) {
@@ -82,18 +139,22 @@ export class RagSystem {
         count++;
       }
     }
+    if (count > 0) await this.persist();
     return count;
   }
 
   /** Set embedding for a chunk (called after embedding generation). */
-  setEmbedding(chunkId: string, embedding: number[]): void {
+  async setEmbedding(chunkId: string, embedding: number[]): Promise<void> {
+    await this.ensureInitialized();
     this.embeddings.set(chunkId, embedding);
     const chunk = this.chunks.get(chunkId);
     if (chunk) chunk.embedding = embedding;
+    await this.persist();
   }
 
   /** Semantic search using cosine similarity. */
-  search(queryEmbedding: number[], limit: number = 5, minScore: number = 0.3): { chunk: RagChunk; score: number }[] {
+  async search(queryEmbedding: number[], limit: number = 5, minScore: number = 0.3): Promise<{ chunk: RagChunk; score: number }[]> {
+    await this.ensureInitialized();
     if (this.embeddings.size === 0) return [];
 
     const results: { chunk: RagChunk; score: number }[] = [];
@@ -112,7 +173,8 @@ export class RagSystem {
   }
 
   /** Keyword-based fallback search when no embeddings available. */
-  keywordSearch(query: string, limit: number = 5): RagChunk[] {
+  async keywordSearch(query: string, limit: number = 5): Promise<RagChunk[]> {
+    await this.ensureInitialized();
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
     const scored = [...this.chunks.values()].map((chunk) => {
       const text = chunk.text.toLowerCase();
@@ -127,7 +189,8 @@ export class RagSystem {
   }
 
   /** Get store statistics. */
-  getStats(): { totalChunks: number; totalEmbeddings: number; sources: string[] } {
+  async getStats(): Promise<{ totalChunks: number; totalEmbeddings: number; sources: string[] }> {
+    await this.ensureInitialized();
     const sources = new Set<string>();
     for (const chunk of this.chunks.values()) sources.add(chunk.source);
     return {
@@ -138,9 +201,11 @@ export class RagSystem {
   }
 
   /** Clear all chunks. */
-  clear(): void {
+  async clear(): Promise<void> {
+    await this.ensureInitialized();
     this.chunks.clear();
     this.embeddings.clear();
+    await this.persist();
   }
 }
 

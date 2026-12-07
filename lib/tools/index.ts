@@ -82,6 +82,10 @@ const TOOL_GROUP_MAP: Record<ToolGroup, () => ToolDef[]> = {
     toToolDef(multiSearch, 'read'),
     toToolDef(readPage, 'read'),
   ],
+  utility: () => [],
+  files: () => [],
+  board: () => [],
+  mcp: () => [],
 };
 
 interface BuildToolsOpts {
@@ -139,5 +143,5 @@ export function buildToolsFor(opts: BuildToolsOpts = {}): ToolDef[] {
 }
 
 export function listToolGroups(): ToolGroup[] {
-  return ['repo', 'selfrepo', 'web', 'browser', 'image', 'study', 'workspace', 'research'];
+  return ['repo', 'selfrepo', 'web', 'browser', 'image', 'study', 'workspace', 'research', 'utility', 'files', 'board', 'mcp'];
 }

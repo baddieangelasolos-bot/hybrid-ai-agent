@@ -57,14 +57,10 @@ export default function CodingSessionsPage() {
   const fetchSessions = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await fetch('/api/tasks?userId=me', { credentials: 'same-origin' });
+      const res = await fetch('/api/coding-sessions', { credentials: 'same-origin' });
       if (!res.ok) throw new Error('Failed to load sessions');
       const data = await res.json();
-      // Filter tasks that are coding sessions
-      const codingTasks = (data.tasks ?? []).filter(
-        (t: any) => t.type === 'coding' || t.title.includes('Session')
-      );
-      setSessions(codingTasks as CodingSession[]);
+      setSessions(data.sessions ?? data ?? []);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unknown error');

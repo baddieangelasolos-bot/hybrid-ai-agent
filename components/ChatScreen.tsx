@@ -9,6 +9,7 @@ import Composer from './Composer';
 import { Icon } from './Icons';
 import Logo from './Logo';
 import MessageView from './MessageView';
+import { isBuiltinAgent } from '@/lib/custom';
 
 const STARTERS: { agent: AgentId; prompt: string; title: string }[] = [
   { agent: 'auto', title: 'Explain simply', prompt: 'Explain how large language models work, in simple words.' },
@@ -76,10 +77,10 @@ export default function ChatScreen() {
 
   const last = messages[messages.length - 1];
   const waiting = busy && (!last || last.role === 'user' || last.parts.length === 0);
-  const a = AGENTS[agent];
+  const a = isBuiltinAgent(agent) ? AGENTS[agent] : { name: 'Custom', tagline: '' };
   const saved = threads.find((t) => t.id === threadId);
   const title = incognito ? 'Incognito chat' : saved?.title ?? (messages.length > 0 ? titleFrom(messages) : 'New chat');
-  const status2 = busy && route ? route.name + (route.reason ? ' · ' + route.reason : '') : agent === 'auto' ? 'Auto · Lead Orchestrator' : a.name;
+  const status2 = busy && route ? route.name + (route.reason ? ' · ' + route.reason : '') : isBuiltinAgent(agent) ? (agent === 'auto' ? 'Auto · Lead Orchestrator' : a.name) : 'Custom agent';
 
   return (
     <div className='flex h-full flex-col'>

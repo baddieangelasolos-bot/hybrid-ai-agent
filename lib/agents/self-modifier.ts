@@ -1,6 +1,6 @@
-import { ghConfig } from '../tools/github'
 import { validateSkillPath, forbidDelete, sanitizeSkillContent } from '../guards/self-modify-guard'
 import { invalidateSkillsCache } from '../skills/lazy'
+import { selfModGithubConfig } from '../selfmod'
 import { errMsg } from '../http'
 
 export interface InstallResult {
@@ -12,6 +12,7 @@ export interface InstallResult {
 /**
  * Compiles a skill from ingested repo data and writes it to the hybrid-ai-agent repo
  * via GitHub Contents API. Path-locked to skills/<slug>/SKILL.md, no delete, sanitized.
+ * Uses the Self-Modifier's own tokens and branch (SELFMOD_GITHUB_TOKEN, EDITH-self-modifyer-agent).
  */
 export async function installSkill(slug: string, content: string): Promise<InstallResult> {
   const path = `skills/${slug}/SKILL.md`;
@@ -26,7 +27,7 @@ export async function installSkill(slug: string, content: string): Promise<Insta
   const safeContent = sanitizeSkillContent(content);
 
   try {
-    const { token, repo, branch } = ghConfig();
+    const { token, repo, branch } = selfModGithubConfig();
     // 1. Get existing file SHA if it exists (for update)
     let sha: string | undefined;
     try {

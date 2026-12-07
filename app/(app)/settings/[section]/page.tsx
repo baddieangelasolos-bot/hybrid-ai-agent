@@ -13,6 +13,7 @@ import { DEFAULT_PROFILE, type UserProfile } from '@/lib/profile';
 import { CLIENT_COMMANDS, SKILLS } from '@/lib/skills';
 import type { AccentPref, Settings, ThemePref } from '@/lib/settings';
 import type { Persona } from '@/lib/types';
+import { isBuiltinAgent } from '@/lib/custom';
 
 const ACCENTS: { id: AccentPref; color: string }[] = [
   { id: 'indigo', color: '#5b7bff' },
@@ -62,8 +63,8 @@ function ChatSection() {
   return (
     <>
       <Section title='Agents and chat'>
-        <Row label='Default agent' hint={AGENTS[s.agent].tagline} stack>
-          <select className='field' value={s.agent} onChange={(e) => set('agent')(e.target.value as AgentId)}>
+        <Row label='Default agent' hint={isBuiltinAgent(s.agent) ? AGENTS[s.agent].tagline : 'Custom agent'} stack>
+          <select className='field' value={s.agent} onChange={(e) => set('agent')(e.target.value as any)}>
             {AGENT_ORDER.map((id) => <option key={id} value={id}>{AGENTS[id].name}</option>)}
           </select>
         </Row>

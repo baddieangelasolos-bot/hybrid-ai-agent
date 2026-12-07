@@ -12,7 +12,7 @@ import * as hookTools from './tools/webhook';
 import { SELF_MOD_TOOLS } from './tools/selfmod';
 import type { Permission, Persona } from './types';
 import { buildToolsFor } from './tools';
-import { getAgent, listAgents, canRouteTo, AgentId } from './agents';
+import { getAgent, listAgents, canRouteTo, AgentId, ToolGroup } from './agents';
 import { requireAuth } from './auth';
 
 interface OrchestratorOpts {
@@ -123,6 +123,18 @@ export interface PlanInput {
   incognito?: boolean;
   wantMemoryTool?: boolean;
   profile?: string;
+  /** Extra built-in tool groups for this request (for example 'files' when a zip is attached). Never repo or selfrepo. */
+  extraGroups?: ToolGroup[];
+  /** The user's whiteboard text and time zone, sent by the app. */
+  whiteboard?: string;
+  tz?: string;
+  /** The whole conversation, for the file tools. */
+  messages?: any[];
+  /** Tools from the user's MCP servers, found before planning (the network call is async). */
+  mcp?: any[];
+  mcpSummary?: any[];
+  /** Pre-sanitised user profile block (empty in incognito). */
+  profileSanitised?: string;
 }
 
 const SAFETY =

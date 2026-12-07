@@ -226,14 +226,16 @@ export async function restoreFromBackup(backup: BackupData, options: RestoreOpti
 /**
  * Export backup as downloadable JSON file
  */
-export function downloadBackup(backup: BackupData, filename?: string): void {
+export function downloadBackup(backup: BackupData, filename?: string): Response {
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename || `hybrid-ai-backup-${new Date().toISOString().slice(0, 10)}.json`;
-  a.click();
+  const response = new Response(blob, {
+    headers: {
+      'Content-Disposition': `attachment; filename="${filename || 'hybrid-ai-backup.json'}"`,
+    },
+  });
   URL.revokeObjectURL(url);
+  return response;
 }
 
 /**

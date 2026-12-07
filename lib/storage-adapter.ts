@@ -1,5 +1,6 @@
 import { type Settings } from './settings';
 import type { UserProfile } from './profile';
+import { runMigrations } from './migrations';
 
 /**
  * Storage Adapter Interface - Abstracts persistence for all app data.
@@ -393,24 +394,28 @@ export async function getStorageAdapter(keyPrefix: string = ''): Promise<Storage
   const driveAdapter = new DriveStorageAdapter(keyPrefix);
   if (await driveAdapter.isConfigured()) {
     console.log('[storage] Using Google Drive for persistence');
+    await runMigrations(driveAdapter);
     return driveAdapter;
   }
   
   const kvAdapter = new KvStorageAdapter(keyPrefix);
   if (await kvAdapter.isConfigured()) {
     console.log('[storage] Using Vercel KV for persistence');
+    await runMigrations(kvAdapter);
     return kvAdapter;
   }
   
   const idbAdapter = new IndexedDBStorageAdapter();
   if (await idbAdapter.isConfigured()) {
     console.log('[storage] Using IndexedDB for persistence');
+    await runMigrations(idbAdapter);
     return idbAdapter;
   }
   
   const fsAdapter = new FileSystemStorageAdapter();
   if (await fsAdapter.isConfigured()) {
     console.log('[storage] Using local filesystem for persistence');
+    await runMigrations(fsAdapter);
     return fsAdapter;
   }
   

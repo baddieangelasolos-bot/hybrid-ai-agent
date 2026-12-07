@@ -8,6 +8,7 @@ import { CLIENT_COMMANDS, SKILLS } from '@/lib/skills';
 import { useVoice } from '@/lib/voice';
 import { useApp, useChatActions, useChatMeta } from './AppProviders';
 import { Icon } from './Icons';
+import { isBuiltinAgent, type AgentKey } from '@/lib/custom';
 
 const PLACEHOLDER: Partial<Record<AgentId, string>> = {
   auto: 'Ask anything',
@@ -187,7 +188,7 @@ function Composer() {
   }
 
   const canSend = (input.trim().length > 0 || files.length > 0) && processing === 0;
-  const a = AGENTS[agent];
+  const a = isBuiltinAgent(agent) ? AGENTS[agent] : { name: 'Custom', hue: '#8a93a6', icon: 'spark' as any };
 
   return (
     <div className='px-3 pb-2 pt-1' style={{ paddingBottom: 'max(8px, env(safe-area-inset-bottom))' }}>
@@ -253,7 +254,7 @@ function Composer() {
                 void submit();
               }
             }}
-            placeholder={voice.listening ? 'Listening...' : (PLACEHOLDER[agent] ?? 'Ask anything')}
+            placeholder={voice.listening ? 'Listening...' : (isBuiltinAgent(agent) ? PLACEHOLDER[agent] : 'Ask anything') ?? 'Ask anything'}
             className='max-h-[168px] min-h-[40px] flex-1 resize-none bg-transparent px-2 py-2.5 text-[16px] leading-snug outline-none placeholder:text-[color:var(--muted)]'
             enterKeyHint={settings.sendOnEnter ? 'send' : 'enter'}
             aria-label='Message'

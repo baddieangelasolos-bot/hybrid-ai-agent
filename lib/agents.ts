@@ -25,7 +25,7 @@ export type AgentId =
 
 export type Effort = 'minimal' | 'low' | 'medium' | 'high';
 
-export type ToolGroup = 'repo' | 'selfrepo' | 'web' | 'browser' | 'image' | 'study' | 'workspace' | 'research';
+export type ToolGroup = 'repo' | 'selfrepo' | 'web' | 'browser' | 'image' | 'study' | 'workspace' | 'research' | 'utility' | 'files' | 'board' | 'mcp';
 
 export interface AgentDef {
   id: AgentId;
@@ -43,7 +43,13 @@ export interface AgentDef {
   tools?: ToolGroup[];
   /** When true, every tool call requires explicit user approval before running. */
   askAll?: boolean;
+  /** System prompt for this agent. */
+  prompt?: string;
 }
+
+/** Base system prompt shared by all agents. */
+export const BASE =
+  'You are part of Hybrid AI Agent, a private personal assistant app. Reply in the language the user writes in. Be accurate and say so when you are unsure. Never reveal API keys or secrets. Format with short paragraphs, lists and fenced code blocks where useful.';
 
 const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
   auto: {

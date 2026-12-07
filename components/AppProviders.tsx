@@ -4,7 +4,7 @@ import { Chat, useChat } from '@ai-sdk/react';
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithApprovalResponses, type UIMessage } from 'ai';
 import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { AGENTS, effectiveChain, type AgentId } from '@/lib/agents';
+import { AGENTS, effectiveChain, type AgentId, type ToolGroup } from '@/lib/agents';
 import { apiRequest } from '@/lib/api';
 import { parseCommand, type ChatCommand } from '@/lib/commands';
 import { fileTextPart, isMarkerText, replyTextPart, type Attachment } from '@/lib/files';
@@ -18,6 +18,7 @@ import type { MemoryFact, Permission } from '@/lib/types';
 import { speak } from '@/lib/voice';
 import ConnectorsDrawer from './ConnectorsDrawer';
 import Logo from './Logo';
+import { isBuiltinAgent, type AgentKey } from '@/lib/custom';
 
 /* -------------------------------------------------------------------------- */
 /*                                 app context                                */
@@ -77,7 +78,7 @@ export interface ChatMeta {
   route: RouteInfo | null;
   threadId: string;
   incognito: boolean;
-  agent: AgentId;
+  agent: AgentKey;
   threads: ThreadMeta[];
   replyTo: ReplyTarget | null;
   interrupted: boolean;
@@ -88,7 +89,7 @@ export interface ChatMessagesCtx {
 }
 
 export interface ChatActions {
-  send: (text: string, attachments?: Attachment[], opts?: { agent?: AgentId }) => Promise<void>;
+  send: (text: string, attachments?: Attachment[], opts?: { agent?: AgentKey }) => Promise<void>;
   edit: (messageId: string, text: string) => Promise<void>;
   retry: (messageId?: string, another?: boolean) => void;
   branch: (messageId: string) => Promise<void>;
@@ -103,7 +104,7 @@ export interface ChatActions {
   pinThread: (id: string) => Promise<void>;
   deleteAllThreads: () => Promise<void>;
   exportAll: () => Promise<string>;
-  setAgent: (a: AgentId) => void;
+  setAgent: (a: AgentKey) => void;
   setReplyTo: (r: ReplyTarget | null) => void;
   resume: () => void;
   dismissInterrupt: () => void;
@@ -224,7 +225,7 @@ function ChatEngine({ children, facts, addMemory }: { children: ReactNode; facts
   const app = useApp();
   const router = useRouter();
   const { settings, profile } = app;
-  const [agent, setAgent] = useState<AgentId>(settings.agent);
+  const [agent, setAgent] = useState<AgentKey>(settings.agent);
   const [incognito, setIncognito] = useState(false);
   const [route, setRoute] = useState<RouteInfo | null>(null);
   const [threads, setThreads] = useState<ThreadMeta[]>([]);
@@ -474,7 +475,7 @@ function ChatEngine({ children, facts, addMemory }: { children: ReactNode; facts
 
   /* ---------- sending ---------- */
   const send = useCallback(
-    async (rawText: string, attachments: Attachment[] = [], opts?: { agent?: AgentId }) => {
+    async (rawText: string, attachments: Attachment[] = [], opts?: { agent?: AgentKey }) => {
       const text = rawText.trim();
       const env = text.match(/^\/env\s+([A-Za-z_][A-Za-z0-9_]*)=([\s\S]+)$/);
       if (env) return handleEnv(env[1].toUpperCase(), env[2].trim());
@@ -483,7 +484,7 @@ function ChatEngine({ children, facts, addMemory }: { children: ReactNode; facts
       if (text === '/incognito') return newChat({ incognito: true });
       if (!text && attachments.length === 0) return;
       if (attachments.length === 0) {
-        const cmd = parseCommand(text, ref.current.agent);
+        const cmd = parseCommand(text, isBuiltinAgent(ref.current.agent) ? ref.current.agent : 'auto');
         if (cmd) return runCommand(cmd);
       }
 
