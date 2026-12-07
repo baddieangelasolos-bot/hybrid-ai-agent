@@ -19,7 +19,8 @@ function StateChip({ s }: { s: ModelStatus }) {
   );
 }
 
-const PROVIDERS: Provider[] = ['gemini', 'groq', 'kilo', 'openrouter'];
+const PROVIDERS: Provider[] = ['gemini', 'groq', 'mistral', 'sambanova', 'deepseek', 'kilo', 'openrouter', 'experimental'];
+const OPTIONAL = new Set<string>(['openrouter', 'kilo', 'mistral', 'sambanova', 'deepseek', 'experimental']);
 
 export default function HealthPage() {
   const { notify } = useApp();
@@ -91,10 +92,10 @@ export default function HealthPage() {
           <div className='card divide-y divide-[color:var(--line)]'>
             {data.providers.map((p) => (
               <div key={p.id} className='flex items-center gap-3 p-3.5'>
-                <span className='h-2.5 w-2.5 flex-none rounded-full' style={{ background: !p.configured ? (p.id === 'openrouter' || p.id === 'kilo' ? 'var(--muted)' : 'var(--bad)') : p.status === 'ok' ? 'var(--good)' : p.status === 'error' ? 'var(--warn)' : 'var(--bad)' }} />
+                <span className='h-2.5 w-2.5 flex-none rounded-full' style={{ background: !p.configured ? (OPTIONAL.has(p.id) ? 'var(--muted)' : 'var(--bad)') : p.status === 'ok' ? 'var(--good)' : p.status === 'error' ? 'var(--warn)' : 'var(--bad)' }} />
                 <div className='min-w-0 flex-1'>
                   <div className='text-[15px] font-medium'>{p.label}</div>
-                  <div className='truncate text-xs text-[color:var(--muted)]'>{!p.configured ? (p.id === 'openrouter' || p.id === 'kilo' ? 'Optional fallback provider. Not configured.' : p.env + ' is not set in Vercel.') : p.status === 'ok' ? p.count + ' models listed · key works' : p.detail}</div>
+                  <div className='truncate text-xs text-[color:var(--muted)]'>{!p.configured ? (OPTIONAL.has(p.id) ? 'Optional provider. ' + p.env + ' is not set.' : p.env + ' is not set in Vercel.') : p.status === 'ok' ? p.count + ' models listed · key works' : p.detail}</div>
                 </div>
                 {(!p.configured || p.status !== 'ok') && <span className='chip font-mono'>{p.env}</span>}
               </div>

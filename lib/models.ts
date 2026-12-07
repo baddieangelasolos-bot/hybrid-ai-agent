@@ -5,7 +5,7 @@
  * (a free call that uses no tokens), so a retired or misspelled id is skipped, never fatal.
  */
 
-export type Provider = 'groq' | 'gemini' | 'openrouter' | 'kilo';
+export type Provider = 'groq' | 'gemini' | 'openrouter' | 'kilo' | 'mistral' | 'deepseek' | 'sambanova' | 'experimental';
 export type Tier = 'frontier' | 'strong' | 'fast' | 'tiny';
 export type ReasoningKind = 'gemini' | 'gpt-oss' | 'qwen' | 'none';
 
@@ -62,6 +62,26 @@ export const MODELS: ModelDef[] = [
 
   /* --------------------------------- OpenRouter --------------------------------- */
   def({ provider: 'openrouter', id: 'openai/gpt-oss-120b:free', label: 'OpenRouter free model', tier: 'strong', vision: false, docs: false, tools: true, ctx: 131_072, maxOut: 2048, reasoning: 'none', free: 'Free models, about 50 req/day', best: 'Fourth provider if Google, Groq and Kilo are out' }),
+  /* ---- Mistral (free Experiment plan, per-model limits) ---- */
+  def({ provider: 'mistral', id: 'mistral-large-latest', label: 'Mistral Large', tier: 'frontier', vision: false, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Free Experiment plan (Mistral La Plateforme)', best: 'Strongest Mistral model' }),
+  def({ provider: 'mistral', id: 'mistral-medium-latest', label: 'Mistral Medium', tier: 'strong', vision: true, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Free Experiment plan (Mistral La Plateforme)', best: 'Balanced, understands images' }),
+  def({ provider: 'mistral', id: 'mistral-small-latest', label: 'Mistral Small', tier: 'fast', vision: true, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Free Experiment plan (Mistral La Plateforme)', best: 'Fast and cheap, understands images' }),
+  def({ provider: 'mistral', id: 'codestral-latest', label: 'Codestral', tier: 'strong', vision: false, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Free Experiment plan (Mistral La Plateforme)', best: 'Code specialist' }),
+  def({ provider: 'mistral', id: 'magistral-medium-latest', label: 'Magistral Medium', tier: 'frontier', vision: false, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Free Experiment plan (Mistral La Plateforme)', best: 'Step-by-step reasoning' }),
+  def({ provider: 'mistral', id: 'magistral-small-latest', label: 'Magistral Small', tier: 'strong', vision: false, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Free Experiment plan (Mistral La Plateforme)', best: 'Lighter reasoning' }),
+  def({ provider: 'mistral', id: 'open-mistral-nemo', label: 'Mistral Nemo', tier: 'fast', vision: false, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Free Experiment plan (Mistral La Plateforme)', best: 'Small and quick' }),
+  def({ provider: 'mistral', id: 'ministral-8b-latest', label: 'Ministral 8B', tier: 'fast', vision: false, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Free Experiment plan (Mistral La Plateforme)', best: 'Very fast' }),
+  def({ provider: 'mistral', id: 'ministral-3b-latest', label: 'Ministral 3B', tier: 'tiny', vision: false, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Free Experiment plan (Mistral La Plateforme)', best: 'Fastest, tiny' }),
+  /* ---- SambaNova (free tier) ---- */
+  def({ provider: 'sambanova', id: 'gpt-oss-120b', label: 'GPT-OSS 120B (SambaNova)', tier: 'frontier', vision: false, docs: false, tools: true, ctx: 131072, maxOut: 8192, reasoning: 'none', free: 'Free tier (SambaNova Cloud)', best: 'Very fast open model' }),
+  def({ provider: 'sambanova', id: 'MiniMax-M3.1-Flash', label: 'MiniMax M3.1 Flash', tier: 'strong', vision: true, docs: false, tools: true, ctx: 1000000, maxOut: 8192, reasoning: 'none', free: 'Free tier (SambaNova Cloud)', best: '1M context, understands images' }),
+  def({ provider: 'sambanova', id: 'gemma-4-31B-it', label: 'Gemma 4 31B (SambaNova)', tier: 'strong', vision: true, docs: false, tools: true, ctx: 131072, maxOut: 8192, reasoning: 'none', free: 'Free tier (SambaNova Cloud)', best: 'Understands images' }),
+  def({ provider: 'sambanova', id: 'GLM-5.3', label: 'GLM 5.3', tier: 'frontier', vision: false, docs: false, tools: true, ctx: 1000000, maxOut: 8192, reasoning: 'none', free: 'Free tier (SambaNova Cloud)', best: '1M context, strong reasoning' }),
+  /* ---- DeepSeek (pay-as-you-go, kept last so free models are tried first) ---- */
+  def({ provider: 'deepseek', id: 'deepseek-v4-flash', label: 'DeepSeek V4 Flash', tier: 'strong', vision: false, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Pay-as-you-go: uses your DeepSeek balance', best: 'Fast and capable' }),
+  def({ provider: 'deepseek', id: 'deepseek-v4-pro', label: 'DeepSeek V4 Pro', tier: 'frontier', vision: false, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Pay-as-you-go: uses your DeepSeek balance', best: 'Deep reasoning and code' }),
+  /* ---- Experimental Lab (set EXPERIMENTAL_LAB_BASE_URL and EXPERIMENTAL_LAB_MODEL to switch it on) ---- */
+  def({ provider: 'experimental', id: 'lab-model', label: 'Experimental Lab Model', tier: 'strong', vision: false, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Your Experimental Lab key', best: 'Custom OpenAI-compatible endpoint' }),
 ];
 
 export const MODEL_BY_KEY: Record<string, ModelDef> = Object.fromEntries(MODELS.map((m) => [m.key, m]));
@@ -85,8 +105,8 @@ export const SPECIAL_MODELS: SpecialModel[] = [
   { id: 'canopylabs/orpheus-arabic-saudi', provider: 'groq', label: 'Orpheus Arabic', role: 'Text-to-speech (reserved)', note: 'Needs one-time terms acceptance in the Groq console' },
 ];
 
-export const PROVIDER_LABEL: Record<Provider, string> = { groq: 'Groq', gemini: 'Google AI Studio', kilo: 'Kilo Gateway', openrouter: 'OpenRouter' };
-export const PROVIDER_ENV: Record<Provider, string> = { groq: 'GROQ_API_KEY', gemini: 'GEMINI_API_KEY', kilo: 'KILO_API_KEY', openrouter: 'OPENROUTER_API_KEY' };
+export const PROVIDER_LABEL: Record<Provider, string> = { groq: 'Groq', gemini: 'Google AI Studio', kilo: 'Kilo Gateway', openrouter: 'OpenRouter', mistral: 'Mistral', deepseek: 'DeepSeek', sambanova: 'SambaNova', experimental: 'Experimental Lab' };
+export const PROVIDER_ENV: Record<Provider, string> = { groq: 'GROQ_API_KEY', gemini: 'GEMINI_API_KEY', kilo: 'KILO_API_KEY', openrouter: 'OPENROUTER_API_KEY', mistral: 'MISTRAL_API_KEY', deepseek: 'DEEPSEEK_API_KEY', sambanova: 'SAMBANOVA_API_KEY', experimental: 'EXPERIMENTAL_LAB_API_KEY' };
 
 export function providerConfigured(p: Provider): boolean {
   return Boolean(process.env[PROVIDER_ENV[p]]?.trim());

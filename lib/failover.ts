@@ -4,7 +4,7 @@ import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import type { LanguageModel } from 'ai';
 import { AGENTS, effectiveChain, type AgentId, type Effort } from './agents';
 import { catalogHas, kickCatalogRefresh } from './catalog';
-import { MODEL_BY_KEY, providerConfigured, type ModelDef } from './models';
+import { MODEL_BY_KEY, providerConfigured, type ModelDef, PROVIDER_ENV } from './models';
 import { redactSecrets } from './security';
 
 export type ErrorKind = 'quota' | 'auth' | 'model' | 'overloaded' | 'network' | 'timeout' | 'other';
@@ -56,11 +56,16 @@ const kiloFetch: typeof fetch = async (input, init) => {
 function createNode(def: ModelDef): ModelNode | null {
   if (def.provider !== 'kilo' && !providerConfigured(def.provider)) return null;
   if ((def.provider === 'kilo' || def.provider === 'openrouter') && !isFreeModelId(def.id)) return null;
+  if (def.provider === 'experimental' && !process.env.EXPERIMENTAL_LAB_BASE_URL?.trim()) return null;
 
   const providerName =
     def.provider === 'gemini' ? 'Gemini' :
     def.provider === 'groq' ? 'Groq' :
-    def.provider === 'kilo' ? 'Kilo' : 'OpenRouter';
+    def.provider === 'kilo' ? 'Kilo' :
+    def.provider === 'mistral' ? 'Mistral' :
+    def.provider === 'deepseek' ? 'DeepSeek' :
+    def.provider === 'sambanova' ? 'SambaNova' :
+    def.provider === 'experimental' ? 'Lab' : 'OpenRouter';
   const label = providerName + ' / ' + def.label;
 
   let create: () => LanguageModel;
@@ -68,6 +73,15 @@ function createNode(def: ModelDef): ModelNode | null {
     create = () => createGroq({ apiKey: process.env.GROQ_API_KEY as string })(def.id);
   } else if (def.provider === 'gemini') {
     create = () => createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY as string })(def.id);
+  } else if (def.provider === 'mistral' || def.provider === 'deepseek' || def.provider === 'sambanova' || def.provider === 'experimental') {
+    const base =
+      def.provider === 'mistral' ? 'https://api.mistral.ai/v1' :
+      def.provider === 'deepseek' ? 'https://api.deepseek.com' :
+      def.provider === 'sambanova' ? 'https://api.sambanova.ai/v1' :
+      (process.env.EXPERIMENTAL_LAB_BASE_URL as string).trim().replace(/\/+$/, '');
+    // The Experimental Lab model name comes from the environment, so the real name can be set without a code change.
+    const modelId = def.provider === 'experimental' ? process.env.EXPERIMENTAL_LAB_MODEL?.trim() || def.id : def.id;
+    create = () => createOpenAICompatible({ name: def.provider, apiKey: process.env[PROVIDER_ENV[def.provider]] as string, baseURL: base }).chatModel(modelId);
   } else if (def.provider === 'kilo') {
     create = () =>
       createOpenAICompatible({

@@ -49,6 +49,22 @@ const K = {
 };
 const OR = 'openrouter:openai/gpt-oss-120b:free';
 
+// Free-tier providers the owner added keys for. Models without a key (or no longer listed) are skipped automatically.
+const M = {
+  LARGE: 'mistral:mistral-large-latest', MEDIUM: 'mistral:mistral-medium-latest', SMALL: 'mistral:mistral-small-latest', CODE: 'mistral:codestral-latest',
+  MAG: 'mistral:magistral-medium-latest', MAGS: 'mistral:magistral-small-latest', NEMO: 'mistral:open-mistral-nemo', MIN8: 'mistral:ministral-8b-latest', MIN3: 'mistral:ministral-3b-latest',
+};
+const S = { OSS: 'sambanova:gpt-oss-120b', MM: 'sambanova:MiniMax-M3.1-Flash', GEM: 'sambanova:gemma-4-31B-it', GLM: 'sambanova:GLM-5.3' };
+const D = { FLASH: 'deepseek:deepseek-v4-flash', PRO: 'deepseek:deepseek-v4-pro' };
+const X = 'experimental:lab-model';
+
+/** Inserts the extra models just before the community gateways (Kilo, OpenRouter), keeping the original order of the rest. */
+function place(base: string[], extra: string[]): string[] {
+  const i = base.findIndex((k) => k.startsWith('kilo:') || k.startsWith('openrouter:'));
+  const at = i < 0 ? base.length : i;
+  return [...base.slice(0, at), ...extra.filter((k) => !base.includes(k)), ...base.slice(at)];
+}
+
 export const BASE =
   'You are part of Hybrid AI Agent, a private personal assistant app. Reply in the language the user writes in. Be accurate and say so when you are unsure. Never reveal API keys or secrets. Format with short paragraphs, lists and fenced code blocks where useful.';
 
@@ -59,7 +75,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     tagline: 'Answers directly. Hands real work to the right specialist.',
     hue: '#7c8cff',
     icon: 'spark',
-    chain: [Q.OSS120, Q.QWEN, Q.OSS20, G.L35, G.GM26, G.F38, G.F36, G.H, K.NV_LIGHT, K.ERNIE, K.AUTO, K.OR_POOL, K.NV_ULTRA, OR],
+    chain: place([Q.OSS120, Q.QWEN, Q.OSS20, G.L35, G.GM26, G.F38, G.F36, G.H, K.NV_LIGHT, K.ERNIE, K.AUTO, K.OR_POOL, K.NV_ULTRA, OR], [M.SMALL, S.OSS, M.MIN8, M.NEMO, X, D.FLASH]),
     effort: 'low',
     ttftMs: 12000,
     maxSteps: 1,
@@ -72,7 +88,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     tagline: 'Writes and fixes code, reads your repo, pushes with your approval.',
     hue: '#34d3a0',
     icon: 'code',
-    chain: [G.H, G.F38, G.GM31, Q.OSS120, G.F36, Q.QWEN, G.F3P, G.GM26, Q.OSS20, K.NV_ULTRA, K.NV_VL, K.NV_LIGHT, K.AUTO, K.OR_POOL, OR],
+    chain: place([G.H, G.F38, G.GM31, Q.OSS120, G.F36, Q.QWEN, G.F3P, G.GM26, Q.OSS20, K.NV_ULTRA, K.NV_VL, K.NV_LIGHT, K.AUTO, K.OR_POOL, OR], [M.CODE, M.LARGE, S.GLM, S.OSS, M.MEDIUM, X, D.PRO, D.FLASH]),
     effort: 'medium',
     ttftMs: 45000,
     maxSteps: 8,
@@ -87,7 +103,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     tagline: 'Proposes changes to this app\'s own code. Nothing is pushed without your Approve.',
     hue: '#fb7185',
     icon: 'shield',
-    chain: [G.H, G.F38, G.GM31, Q.OSS120, G.F36, Q.QWEN, G.F3P, G.GM26, Q.OSS20, K.NV_ULTRA, K.NV_VL, K.NV_LIGHT, K.AUTO, K.OR_POOL, OR],
+    chain: place([G.H, G.F38, G.GM31, Q.OSS120, G.F36, Q.QWEN, G.F3P, G.GM26, Q.OSS20, K.NV_ULTRA, K.NV_VL, K.NV_LIGHT, K.AUTO, K.OR_POOL, OR], [M.CODE, M.LARGE, S.GLM, S.OSS, M.MEDIUM, X, D.PRO, D.FLASH]),
     effort: 'medium',
     ttftMs: 45000,
     maxSteps: 8,
@@ -102,7 +118,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     tagline: 'Searches the web, reads pages, answers with sources.',
     hue: '#38bdf8',
     icon: 'search',
-    chain: [G.H, G.F38, Q.OSS120, G.GM31, G.F36, Q.QWEN, G.L35, Q.OSS20, K.NV_ULTRA, K.NV_LIGHT, K.ERNIE, K.AUTO, K.OR_POOL, OR],
+    chain: place([G.H, G.F38, Q.OSS120, G.GM31, G.F36, Q.QWEN, G.L35, Q.OSS20, K.NV_ULTRA, K.NV_LIGHT, K.ERNIE, K.AUTO, K.OR_POOL, OR], [M.MEDIUM, S.OSS, S.MM, M.LARGE, X, D.FLASH, D.PRO]),
     effort: 'low',
     ttftMs: 30000,
     maxSteps: 6,
@@ -117,7 +133,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     tagline: 'Math, logic, planning and step-by-step problem solving.',
     hue: '#f59e0b',
     icon: 'brain',
-    chain: [G.H, G.GM31, Q.OSS120, G.F38, Q.QWEN, G.F36, G.GM26, Q.OSS20, K.NV_ULTRA, K.NV_NANO, K.NV_LIGHT, K.AUTO, K.OR_POOL, OR],
+    chain: place([G.H, G.GM31, Q.OSS120, G.F38, Q.QWEN, G.F36, G.GM26, Q.OSS20, K.NV_ULTRA, K.NV_NANO, K.NV_LIGHT, K.AUTO, K.OR_POOL, OR], [M.MAG, S.GLM, S.OSS, M.LARGE, M.MAGS, X, D.PRO, D.FLASH]),
     effort: 'high',
     ttftMs: 60000,
     maxSteps: 3,
@@ -130,7 +146,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     tagline: 'Essays, emails, stories, rewrites and translations.',
     hue: '#f472b6',
     icon: 'pen',
-    chain: [G.F38, G.H, G.GM31, Q.OSS120, G.F36, Q.QWEN, G.F3P, G.L35, K.NV_ULTRA, K.NV_LIGHT, K.ERNIE, K.AUTO, K.OR_POOL, OR],
+    chain: place([G.F38, G.H, G.GM31, Q.OSS120, G.F36, Q.QWEN, G.F3P, G.L35, K.NV_ULTRA, K.NV_LIGHT, K.ERNIE, K.AUTO, K.OR_POOL, OR], [M.LARGE, M.MEDIUM, S.MM, S.GLM, X, D.FLASH]),
     effort: 'low',
     ttftMs: 30000,
     maxSteps: 1,
@@ -143,7 +159,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     tagline: 'Reads images, screenshots, PDFs and long documents.',
     hue: '#a78bfa',
     icon: 'eye',
-    chain: [G.H, G.F38, G.F36, G.GM31, G.F3P, Q.QWEN, G.L35, G.GM26, K.NV_VL, K.NV_NANO],
+    chain: place([G.H, G.F38, G.F36, G.GM31, G.F3P, Q.QWEN, G.L35, G.GM26, K.NV_VL, K.NV_NANO], [M.MEDIUM, S.GEM, S.MM, M.SMALL]),
     effort: 'low',
     ttftMs: 45000,
     maxSteps: 1,
@@ -156,7 +172,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     tagline: 'Explains, quizzes and builds flashcards. Teaches, not just answers.',
     hue: '#fb923c',
     icon: 'book',
-    chain: [G.H, G.F38, G.GM31, Q.OSS120, G.F36, Q.QWEN, G.L35, K.NV_ULTRA, K.NV_LIGHT, K.ERNIE, K.AUTO, K.OR_POOL, OR],
+    chain: place([G.H, G.F38, G.GM31, Q.OSS120, G.F36, Q.QWEN, G.L35, K.NV_ULTRA, K.NV_LIGHT, K.ERNIE, K.AUTO, K.OR_POOL, OR], [M.MEDIUM, S.OSS, M.LARGE, S.GLM, X, D.FLASH]),
     effort: 'low',
     ttftMs: 30000,
     maxSteps: 3,
@@ -171,7 +187,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     tagline: 'Turns ideas into images with several free generators as fallbacks.',
     hue: '#e879f9',
     icon: 'image',
-    chain: [Q.OSS120, G.L35, G.F38, Q.QWEN, Q.OSS20, G.GM26, K.NV_LIGHT, K.AUTO, K.OR_POOL],
+    chain: place([Q.OSS120, G.L35, G.F38, Q.QWEN, Q.OSS20, G.GM26, K.NV_LIGHT, K.AUTO, K.OR_POOL], [M.SMALL, S.OSS, M.MIN8, X]),
     effort: 'minimal',
     ttftMs: 15000,
     maxSteps: 2,
@@ -186,7 +202,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     tagline: 'Instant short answers on the fastest models.',
     hue: '#facc15',
     icon: 'bolt',
-    chain: [Q.OSS20, G.L35, G.GM26, Q.OSS120, G.L31, K.LFM, K.ERNIE, K.NV_LIGHT, K.AUTO, K.OR_POOL],
+    chain: place([Q.OSS20, G.L35, G.GM26, Q.OSS120, G.L31, K.LFM, K.ERNIE, K.NV_LIGHT, K.AUTO, K.OR_POOL], [M.MIN8, M.SMALL, S.OSS, M.MIN3, M.NEMO, X, D.FLASH]),
     effort: 'minimal',
     ttftMs: 8000,
     maxSteps: 1,

@@ -40,6 +40,20 @@ async function fetchCatalog(provider: Provider): Promise<Catalog> {
     } else if (provider === 'gemini') {
       url = 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000';
       headers['x-goog-api-key'] = key as string;
+    } else if (provider === 'mistral') {
+      url = 'https://api.mistral.ai/v1/models';
+      headers.Authorization = 'Bearer ' + key;
+    } else if (provider === 'deepseek') {
+      url = 'https://api.deepseek.com/models';
+      headers.Authorization = 'Bearer ' + key;
+    } else if (provider === 'sambanova') {
+      url = 'https://api.sambanova.ai/v1/models';
+      headers.Authorization = 'Bearer ' + key;
+    } else if (provider === 'experimental') {
+      const base = process.env.EXPERIMENTAL_LAB_BASE_URL?.trim().replace(/\/+$/, '');
+      if (!base) return { provider, status: 'no-key', ids: null, detail: 'EXPERIMENTAL_LAB_BASE_URL is not set.', at };
+      url = base + '/models';
+      headers.Authorization = 'Bearer ' + key;
     } else if (provider === 'kilo') {
       url = 'https://ai-gateway.kilo.ai/api/v1/models';
       if (key) headers.Authorization = 'Bearer ' + key;
@@ -56,7 +70,7 @@ async function fetchCatalog(provider: Provider): Promise<Catalog> {
     }
     if (!res.ok) return { provider, status: 'error', ids: null, detail: 'Catalog request answered HTTP ' + res.status + '.', at };
     const data = (await res.json()) as {
-      data?: { id: string; pricing?: { prompt?: string | number; completion?: string | number } }[];
+      data?: { id: string; aliases?: string[]; pricing?: { prompt?: string | number; completion?: string | number } }[];
       models?: { name: string; supportedGenerationMethods?: string[] }[];
     };
     const ids = new Set<string>();
@@ -70,7 +84,11 @@ async function fetchCatalog(provider: Provider): Promise<Catalog> {
         if (isFreeGatewayModel(m.id, m.pricing)) ids.add(m.id);
       }
     } else {
-      for (const m of data.data ?? []) ids.add(m.id);
+      // Mistral lists dated ids plus aliases such as mistral-large-latest.
+      for (const m of data.data ?? []) {
+        ids.add(m.id);
+        for (const a of m.aliases ?? []) ids.add(a);
+      }
     }
     return { provider, status: 'ok', ids, detail: ids.size + (provider === 'kilo' ? ' free models listed.' : ' models listed.'), at };
   } catch (e) {
@@ -106,7 +124,7 @@ export function cachedCatalog(provider: Provider): Catalog | undefined {
 
 /** Fire-and-forget refresh for chat requests: never delays an answer. */
 export function kickCatalogRefresh(): void {
-  for (const p of ['groq', 'gemini', 'kilo'] as Provider[]) {
+  for (const p of ['groq', 'gemini', 'kilo', 'mistral', 'deepseek', 'sambanova', 'experimental'] as Provider[]) {
     const c = cache.get(p);
     if (!c || Date.now() - c.at > TTL_MS) void loadCatalog(p).catch(() => undefined);
   }
