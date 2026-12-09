@@ -3,8 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "description": "Self-evolving hybrid multi-agent AI system on Vercel (free-tier stack)",
+  "bin": {
+    "edith": "./bin/edith",
+    "edith-code": "./bin/edith-code"
+  },
   "scripts": {
-    "dev": "next dev",
+    "dev": "tsx server.ts",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
@@ -23,12 +27,21 @@
     "@mozilla/readability": "^0.5.0",
     "@vercel/kv": "^3.0.0",
     "ai": "7.1.0",
+    "boxen": "7.1.1",
+    "chalk": "5.3.0",
     "cheerio": "1.0.0",
     "fflate": "^0.8.2",
+    "ink": "4.4.1",
+    "ink-big-text": "2.0.0",
+    "ink-select-input": "5.0.0",
+    "ink-text-input": "5.0.1",
+    "mammoth": "^1.8.0",
     "next": "16.5.0",
+    "pdf-parse": "^1.1.1",
     "playwright": "1.47.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "ws": "^8.18.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -37,12 +50,15 @@
     "@testing-library/jest-dom": "^6.4.0",
     "@testing-library/react": "^16.0.0",
     "@types/node": "22.20.7",
+    "@types/pdf-parse": "^1.1.4",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "@types/ws": "^8.5.12",
     "@vitejs/plugin-react": "^4.3.0",
     "jsdom": "^25.0.0",
     "msw": "^2.0.0",
     "tailwindcss": "4.3.5",
+    "tsx": "^4.23.15",
     "typescript": "5.9.3",
     "vitest": "^2.0.0"
   }

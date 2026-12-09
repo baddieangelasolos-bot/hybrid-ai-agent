@@ -1,0 +1,7 @@
+#!/usr/bin/env node
+import { runTui } from '../lib/edith-code/tui.js';
+
+runTui().catch((error) => {
+  console.error('Error:', error.message);
+  process.exit(1);
+});

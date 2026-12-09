@@ -16,6 +16,7 @@ import { MODEL_BY_KEY } from '@/lib/models';
 import { ingestRepo } from '@/lib/agents/git-ingest';
 import { installSkill } from '@/lib/agents/self-modifier';
 import { loadSkill } from '@/lib/skills/lazy';
+import { searchNative, initializeNativeRag, isRAGEnabled } from '@/lib/rag/index';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;

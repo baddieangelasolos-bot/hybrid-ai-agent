@@ -5,6 +5,10 @@ export function json(data: unknown, status = 200, headers: Record<string, string
   });
 }
 
+export function sse(data: unknown): string {
+  return `data: ${JSON.stringify(data)}\n\n`;
+}
+
 export function errMsg(e: unknown): string {
   if (e instanceof Error) return e.message;
   if (typeof e === 'string') return e;
