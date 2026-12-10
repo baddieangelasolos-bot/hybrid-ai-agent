@@ -275,12 +275,12 @@ export function PageScroll({ title, subtitle, actions, children }: { title: stri
   return (
     <div className='scroll-thin h-full overflow-y-auto overscroll-contain'>
       <div className='mx-auto w-full max-w-3xl px-4 pb-10'>
-        <header className='safe-top sticky top-0 z-10 -mx-4 mb-2 px-4 pb-3 pt-3' style={{ background: 'linear-gradient(var(--bg) 70%, transparent)' }}>
+        <header className='page-head safe-top sticky top-0 z-10 -mx-4 mb-3 px-4 pb-2.5 pt-2.5'>
           <div className='flex items-center gap-2'>
             <NavButton />
             <div className='min-w-0 flex-1'>
-              <h1 className='truncate text-[21px] font-semibold leading-tight tracking-tight'>{title}</h1>
-              {subtitle && <p className='truncate text-[13px] text-[color:var(--muted)]'>{subtitle}</p>}
+              <h1 className='truncate text-[19px] font-semibold leading-tight'>{title}</h1>
+              {subtitle && <p className='truncate text-[12.5px] text-[color:var(--muted)]'>{subtitle}</p>}
             </div>
             {actions && <div className='flex flex-none items-center gap-1'>{actions}</div>}
           </div>

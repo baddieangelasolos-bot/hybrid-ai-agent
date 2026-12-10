@@ -75,15 +75,15 @@ export default function HealthPage() {
         <div className='flex flex-col gap-3'>{[0, 1, 2].map((i) => <div key={i} className='skeleton h-24' />)}</div>
       ) : (
         <>
-          <div className='mb-5 grid grid-cols-3 gap-2.5'>
+          <div className='card mb-5 grid grid-cols-3 divide-x divide-[color:var(--line)]'>
             {[
               { n: ready, label: 'Ready', c: 'var(--good)' },
               { n: out, label: 'Out of quota', c: 'var(--bad)' },
               { n: attention, label: 'Need attention', c: 'var(--warn)' },
             ].map((t) => (
-              <div key={t.label} className='card p-3.5'>
-                <div className='text-3xl font-semibold tabular-nums' style={{ color: t.c }}>{t.n}</div>
-                <div className='mt-0.5 text-xs text-[color:var(--muted)]'>{t.label}</div>
+              <div key={t.label} className='px-3 py-2.5'>
+                <div className='text-[22px] font-semibold leading-none tabular-nums' style={{ color: t.c }}>{t.n}</div>
+                <div className='mt-1 text-[11.5px] text-[color:var(--muted)]'>{t.label}</div>
               </div>
             ))}
           </div>
@@ -138,49 +138,71 @@ export default function HealthPage() {
             })}
           </div>
 
-          {PROVIDERS.map((p) => (
-            <section key={p}>
-              <h2 className='mb-2 mt-6 px-1 text-xs font-medium uppercase tracking-wide text-[color:var(--muted)]'>{PROVIDER_LABEL[p]} models</h2>
-              <div className='card divide-y divide-[color:var(--line)]'>
-                {MODELS.filter((m) => m.provider === p).map((m) => {
-                  const s = data.models[m.key];
-                  if (!s) return null;
-                  return (
-                    <div key={m.key} className='p-3.5'>
-                      <div className='flex items-start justify-between gap-3'>
-                        <div className='min-w-0'>
-                          <div className='text-[15px] font-medium'>{m.label}</div>
-                          <div className='truncate font-mono text-[11px] text-[color:var(--muted)]'>{m.id}</div>
+          {PROVIDERS.map((p) => {
+            const prov = data.providers.find((x) => x.id === p);
+            const list = MODELS.filter((m) => m.provider === p && data.models[m.key]);
+            if (list.length === 0) return null;
+            const off = prov ? !prov.configured : false;
+            return (
+              <section key={p} className='mt-6'>
+                <div className='mb-2 flex items-baseline justify-between px-1'>
+                  <h2 className='text-[13px] font-semibold'>{PROVIDER_LABEL[p]}</h2>
+                  <span className='text-xs text-[color:var(--muted)]'>{off ? 'not switched on' : list.length + ' models'}</span>
+                </div>
+                {off ? (
+                  <details className='card text-sm'>
+                    <summary className='cursor-pointer select-none p-3 text-[13px] leading-snug text-[color:var(--muted)]'>Add <code>{prov?.env}</code> in Vercel to use these {list.length} models. Tap to see them.</summary>
+                    <ul className='divide-y divide-[color:var(--line)] border-t border-[color:var(--line)]'>
+                      {list.map((m) => (
+                        <li key={m.key} className='flex items-center justify-between gap-3 px-3 py-2'>
+                          <span className='truncate text-sm'>{m.label}</span>
+                          <span className='flex-none text-[11px] text-[color:var(--muted)]'>{m.tier}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : (
+                  <div className='card divide-y divide-[color:var(--line)]'>
+                    {list.map((m) => {
+                      const s = data.models[m.key];
+                      return (
+                        <div key={m.key} className='px-3 py-2.5'>
+                          <div className='flex items-center justify-between gap-3'>
+                            <div className='min-w-0'>
+                              <div className='truncate text-[14.5px] font-medium'>{m.label}</div>
+                              <div className='truncate font-mono text-[11px] text-[color:var(--muted)]'>{m.id}</div>
+                            </div>
+                            <StateChip s={s} />
+                          </div>
+                          <div className='mt-1.5 flex flex-wrap items-center gap-1'>
+                            <span className='chip'>{m.tier}</span>
+                            {m.vision && <span className='chip'>images</span>}
+                            {m.docs && <span className='chip'>PDF / audio</span>}
+                            {m.tools && <span className='chip'>tools</span>}
+                            <span className='chip'>{m.ctx >= 1_000_000 ? '1M' : Math.round(m.ctx / 1000) + 'K'} context</span>
+                          </div>
+                          {s.detail && s.state !== 'ready' && <p className='mt-1.5 text-xs text-[color:var(--muted)]'>{s.detail}</p>}
+                          {s.rate?.remReq !== undefined && (
+                            <p className='mt-1 text-xs' style={{ color: 'var(--good)' }}>
+                              {s.rate.remReq.toLocaleString()}{s.rate.limReq ? ' / ' + s.rate.limReq.toLocaleString() : ''} requests left today, seen {ago(s.rate.at)}
+                            </p>
+                          )}
+                          <div className='mt-1.5 flex items-center justify-between gap-2'>
+                            <span className='min-w-0 truncate text-[11px] text-[color:var(--muted)]'>{m.free}</span>
+                            {(s.state === 'ready' || s.state === 'unknown' || s.state === 'busy') && (
+                              <button className='ghost-btn flex-none rounded-lg px-2.5 py-1 text-xs' disabled={testing !== null} onClick={() => void test(m.key)}>
+                                {testing === m.key ? 'Testing...' : 'Test (1 request)'}
+                              </button>
+                            )}
+                          </div>
                         </div>
-                        <StateChip s={s} />
-                      </div>
-                      <div className='mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-[color:var(--muted)]'>
-                        <span className='chip'>{m.tier}</span>
-                        {m.vision && <span className='chip'>images</span>}
-                        {m.docs && <span className='chip'>PDF / audio</span>}
-                        {m.tools && <span className='chip'>tools</span>}
-                        <span className='chip'>{m.ctx >= 1_000_000 ? '1M' : Math.round(m.ctx / 1000) + 'K'} context</span>
-                      </div>
-                      <p className='mt-2 text-xs text-[color:var(--muted)]'>{s.detail}</p>
-                      {s.rate?.remReq !== undefined && (
-                        <p className='mt-1 text-xs' style={{ color: 'var(--good)' }}>
-                          {s.rate.remReq.toLocaleString()}{s.rate.limReq ? ' / ' + s.rate.limReq.toLocaleString() : ''} requests left today · seen {ago(s.rate.at)}
-                        </p>
-                      )}
-                      <div className='mt-2 flex items-center justify-between'>
-                        <span className='text-[11px] text-[color:var(--muted)]'>{m.free}</span>
-                        {(s.state === 'ready' || s.state === 'unknown' || s.state === 'busy') && (
-                          <button className='ghost-btn rounded-lg px-2.5 py-1 text-xs' disabled={testing !== null} onClick={() => void test(m.key)}>
-                            {testing === m.key ? 'Testing...' : 'Test (1 request)'}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            );
+          })}
 
           <h2 className='mb-2 mt-6 px-1 text-xs font-medium uppercase tracking-wide text-[color:var(--muted)]'>Helper models (speech, safety)</h2>
           <div className='card divide-y divide-[color:var(--line)]'>

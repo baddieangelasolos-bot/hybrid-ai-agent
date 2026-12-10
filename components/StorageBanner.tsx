@@ -33,7 +33,7 @@ export default function StorageBanner({ onOpenConnectors }: { onOpenConnectors: 
   if (s.mode === 'local' && s.checking && s.reason === null) return null;
   const needsConnect = s.reason === 'not-configured' || s.reason === 'auth';
   return (
-    <div className='safe-top flex items-center gap-2 px-3 py-1.5 text-xs' style={{ background: 'color-mix(in srgb, var(--warn) 12%, var(--bg))', borderBottom: '1px solid color-mix(in srgb, var(--warn) 30%, transparent)', color: 'var(--ink)' }}>
+    <div className='safe-top flex items-center gap-2 px-3 py-1 text-xs' style={{ background: 'var(--surface)', borderBottom: '1px solid var(--line)', color: 'var(--muted)' }}>
       <span style={{ color: 'var(--warn)' }}><Icon name={s.mode === 'drive' ? 'cloud' : 'cloud-off'} size={14} /></span>
       <span className='min-w-0 flex-1 truncate' title={s.message}>
         {s.mode === 'drive' ? 'Syncing ' + s.pending + ' item' + (s.pending === 1 ? '' : 's') + ' to Drive...' : 'Local backup mode' + (s.pending > 0 ? ' · ' + s.pending + ' waiting' : '') + ' · chats stay on this device'}

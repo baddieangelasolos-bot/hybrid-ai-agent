@@ -85,7 +85,7 @@ export default function ChatScreen() {
 
   return (
     <div className='flex h-full flex-col'>
-      <header className='safe-top flex-none px-3 pb-2 pt-3' style={{ background: 'linear-gradient(var(--bg) 60%, transparent)' }}>
+      <header className='page-head safe-top flex-none px-3 pb-2 pt-2.5'>
         <div className='mx-auto flex w-full max-w-3xl items-center gap-1.5'>
           <NavButton />
           <div className='min-w-0 flex-1 px-1'>
@@ -112,31 +112,39 @@ export default function ChatScreen() {
       <div ref={scRef} onScroll={onScroll} className='scroll-thin relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3'>
         <div className='msg-list mx-auto flex w-full max-w-3xl flex-col gap-5 pb-4 pt-2'>
           {messages.length === 0 && (
-            <div className='fade-up flex flex-col items-center pt-8 text-center'>
-              {incognito ? (
-                <div className='grid h-16 w-16 place-items-center rounded-3xl text-white' style={{ background: 'linear-gradient(135deg,#475569,#1e293b)' }}>
-                  <Icon name='ghost' size={30} />
+            <div className='fade-up pt-5'>
+              <div className='flex items-center gap-3'>
+                {incognito ? (
+                  <div className='grid h-11 w-11 flex-none place-items-center rounded-xl text-white' style={{ background: 'linear-gradient(135deg,#475569,#1e293b)' }}>
+                    <Icon name='ghost' size={22} />
+                  </div>
+                ) : (
+                  <Logo size={44} />
+                )}
+                <div className='min-w-0'>
+                  <h2 className='text-[22px] font-semibold leading-tight'>{incognito ? 'Private chat' : 'What are we working on?'}</h2>
+                  <p className='text-[13px] leading-snug text-[color:var(--muted)]'>Auto sends each message to the right specialist.</p>
                 </div>
-              ) : (
-                <Logo size={72} />
-              )}
-              <h2 className='mt-5 text-2xl font-semibold tracking-tight'>{incognito ? 'Private chat' : 'How can I help?'}</h2>
-              <p className='mt-1 max-w-sm text-sm text-[color:var(--muted)]'>Ask anything. Simple questions get an instant answer; bigger jobs go to the right specialist.</p>
-              <div className='mt-7 grid w-full grid-cols-2 gap-2.5'>
+              </div>
+              <div className='card mt-5 divide-y divide-[color:var(--line)] overflow-hidden'>
                 {STARTERS.map((s) => {
                   const ag = AGENTS[s.agent];
                   return (
                     <button
                       key={s.title}
-                      className='card flex flex-col items-start gap-2 p-3.5 text-left transition hover:border-[color:var(--line-strong)] active:scale-[0.98]'
+                      className='flex w-full items-center gap-3 px-3.5 py-3 text-left transition active:bg-[color:var(--hover)]'
                       onClick={() => {
                         actions.setAgent(s.agent);
                         void actions.send(s.prompt);
                       }}
                     >
-                      <span className='grid h-8 w-8 place-items-center rounded-xl text-white' style={{ background: ag.hue }}><Icon name={ag.icon} size={16} /></span>
-                      <span className='text-sm font-medium'>{s.title}</span>
-                      <span className='line-clamp-2 text-xs text-[color:var(--muted)]'>{s.prompt}</span>
+                      <span className='grid h-8 w-8 flex-none place-items-center rounded-lg text-white' style={{ background: ag.hue }}>
+                        <Icon name={ag.icon} size={16} />
+                      </span>
+                      <span className='min-w-0 flex-1'>
+                        <span className='block text-[14.5px] font-medium'>{s.title}</span>
+                        <span className='block truncate text-[12.5px] text-[color:var(--muted)]'>{s.prompt}</span>
+                      </span>
                     </button>
                   );
                 })}

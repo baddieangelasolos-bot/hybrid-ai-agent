@@ -198,32 +198,25 @@ export default function EnvPage() {
           <Section title={vars.length + ' variable' + (vars.length === 1 ? '' : 's')}>
             {vars.length === 0 && <div className='p-4 text-sm text-[color:var(--muted)]'>{query ? 'No variable matches your search.' : 'No variables yet. Tap Add.'}</div>}
             {vars.map((v) => (
-              <div key={v.key} className='p-3.5' data-var={v.key}>
-                <div className='flex items-start justify-between gap-2'>
-                  <div className='min-w-0'>
-                    <code className='break-all text-[14px] font-medium'>{v.key}</code>
-                    <div className='mt-1.5 flex flex-wrap items-center gap-1.5'>
-                      <span className={chip} style={{ background: 'var(--surface-2)' }}>{typeLabel(v.type)}</span>
-                      {v.targets.map((t) => (
-                        <span key={t} className={chip} style={{ background: 'var(--surface-2)', color: 'var(--muted)' }}>{TARGET_LABEL[t] ?? t}</span>
-                      ))}
-                      <span className={chip} style={v.live ? { background: 'rgba(52,211,153,0.14)', color: '#6ee7b7' } : { background: 'rgba(251,191,36,0.14)', color: '#fcd34d' }}>
-                        {v.live ? 'live' : 'needs redeploy'}
-                      </span>
-                    </div>
+              <div key={v.key} className='flex items-center gap-2 px-3.5 py-2.5' data-var={v.key}>
+                <div className='min-w-0 flex-1'>
+                  <div className='flex items-center gap-2'>
+                    <code className='truncate text-[13.5px] font-medium'>{v.key}</code>
+                    <span className={chip} style={v.live ? { background: 'color-mix(in srgb, var(--good) 16%, transparent)', color: 'var(--good)' } : { background: 'color-mix(in srgb, var(--warn) 16%, transparent)', color: 'var(--warn)' }}>
+                      {v.live ? 'live' : 'needs redeploy'}
+                    </span>
                   </div>
-                  <span className='flex flex-none'>
-                    <button className='icon-btn !h-8 !w-8' aria-label={'Edit ' + v.key} onClick={() => setEdit({ v, value: v.value ?? '', type: v.type === 'plain' ? 'plain' : 'sensitive', redeploy: false })}>
-                      <Icon name='pen' size={15} />
-                    </button>
-                    <button className='icon-btn !h-8 !w-8' aria-label={'Delete ' + v.key} onClick={() => setDel({ v, redeploy: false })}>
-                      <Icon name='trash' size={15} />
-                    </button>
-                  </span>
+                  <div className='truncate text-[11.5px] text-[color:var(--muted)]'>{typeLabel(v.type)}: {v.targets.map((t) => TARGET_LABEL[t] ?? t).join(', ')}</div>
+                  <div className='truncate font-mono text-xs' style={{ color: v.value === null ? 'var(--muted)' : 'var(--ink)' }}>{v.value === null ? '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022 hidden, edit to replace' : v.value}</div>
                 </div>
-                <div className='mt-2 break-all rounded-lg px-2.5 py-1.5 font-mono text-xs' style={{ background: 'var(--surface-2)', color: v.value === null ? 'var(--muted)' : 'var(--ink)' }}>
-                  {v.value === null ? 'Hidden (write-only). Edit to replace it.' : v.value}
-                </div>
+                <span className='flex flex-none'>
+                  <button className='icon-btn !h-8 !w-8' aria-label={'Edit ' + v.key} onClick={() => setEdit({ v, value: v.value ?? '', type: v.type === 'plain' ? 'plain' : 'sensitive', redeploy: false })}>
+                    <Icon name='pen' size={15} />
+                  </button>
+                  <button className='icon-btn !h-8 !w-8' aria-label={'Delete ' + v.key} onClick={() => setDel({ v, redeploy: false })}>
+                    <Icon name='trash' size={15} />
+                  </button>
+                </span>
               </div>
             ))}
           </Section>

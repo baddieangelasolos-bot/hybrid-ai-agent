@@ -49,7 +49,7 @@ export default function AgentsPage() {
 
   return (
     <PageScroll title='Agents' subtitle='Each agent has its own model fallback chain'>
-      <p className='mb-4 px-1 text-[13px] leading-snug text-[color:var(--muted)]'>
+      <p className='mb-4 px-1 text-[12.5px] leading-snug text-[color:var(--muted)]'>
         Specialists try <b className='text-[color:var(--ink)]'>Google Gemini 4 Hydrogen</b> first, then the next best model, down the list. The Lead Orchestrator runs on <b className='text-[color:var(--ink)]'>Groq</b> for instant replies. If a model is out of quota, too slow, or retired, the next one answers automatically.
       </p>
       <Link href='/settings/custom-agents' className='card mb-3 flex items-center gap-3 p-3.5 transition active:bg-[color:var(--hover)]'>
