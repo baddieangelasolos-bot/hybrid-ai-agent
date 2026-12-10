@@ -16,6 +16,7 @@ import {
   SynthesisResult,
   Citation,
 } from '@/lib/rag';
+import { getVectorStoreRecords, getVectorStoreSources } from '@/lib/rag/vector-store';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -183,6 +184,46 @@ export async function POST(req: Request): Promise<Response> {
       case 'stats': {
         const stats = await getCollectionStats();
         return json({ ok: true, stats });
+      }
+
+      case 'documents': {
+        const url = new URL(req.url);
+        const limit = parseInt(url.searchParams.get('limit') || '100');
+        const offset = parseInt(url.searchParams.get('offset') || '0');
+        
+        const rag = await initializeNativeRag(config);
+        const records = await getVectorStoreRecords(rag.vectorStore, limit, offset);
+        
+        // Group by source
+        const docMap = new Map<string, {
+          id: string;
+          name: string;
+          type: string;
+          size: number;
+          status: 'indexed';
+          chunks: number;
+          uploadedAt: number;
+        }>();
+        
+        for (const record of records) {
+          const source = record.metadata.source as string || 'unknown';
+          if (!docMap.has(source)) {
+            docMap.set(source, {
+              id: source,
+              name: source,
+              type: record.metadata.type as string || 'unknown',
+              size: record.metadata.size as number || 0,
+              status: 'indexed',
+              chunks: 0,
+              uploadedAt: record.metadata.uploadedAt as number || Date.now(),
+            });
+          }
+          const doc = docMap.get(source)!;
+          doc.chunks++;
+        }
+        
+        const documents = Array.from(docMap.values()).sort((a, b) => b.uploadedAt - a.uploadedAt);
+        return json({ ok: true, documents });
       }
 
       case 'configure': {

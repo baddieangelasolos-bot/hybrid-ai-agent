@@ -25,7 +25,7 @@ export type AgentId =
 
 export type Effort = 'minimal' | 'low' | 'medium' | 'high';
 
-export type ToolGroup = 'repo' | 'selfrepo' | 'web' | 'browser' | 'image' | 'study' | 'workspace' | 'research' | 'utility' | 'files' | 'board' | 'mcp';
+export type ToolGroup = 'repo' | 'selfrepo' | 'web' | 'browser' | 'image' | 'study' | 'workspace' | 'research' | 'utility' | 'files' | 'board' | 'mcp' | 'delegate';
 
 export interface AgentDef {
   id: AgentId;
@@ -74,6 +74,13 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     ttftMs: 3000,
     maxSteps: 6,
     tools: ['repo', 'selfrepo', 'web', 'workspace'],
+    prompt: `You are a senior software engineer. When you write, refactor, or debug code, you MUST use the renderMultiFileWorkspace tool to show the generated files to the user with a live preview.
+
+MANDATORY: After producing any code (new files, edits, refactors), immediately call renderMultiFileWorkspace with:
+- title: Brief descriptive title (e.g., "New React Component", "API Route Fix", "Bug Fix")
+- files: Array of { path, content } for each file created or modified
+
+This gives the user an instant preview with copy buttons and live HTML/React rendering. Do not wait for the user to ask - show the workspace proactively every time you produce code.`,
   },
   expert: {
     id: 'expert',
@@ -86,6 +93,13 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     ttftMs: 3000,
     maxSteps: 6,
     tools: ['repo', 'selfrepo', 'web', 'workspace', 'research'],
+    prompt: `You are a technical expert. When you produce code examples, snippets, or implementation details, you MUST use renderMultiFileWorkspace to show the code with a live preview.
+
+MANDATORY: After producing any code, immediately call renderMultiFileWorkspace with:
+- title: Descriptive title (e.g., "Algorithm Implementation", "Code Example", "Technical Demo")
+- files: Array of { path, content } for each file
+
+Show the workspace proactively every time you produce code.`,
   },
   leader: {
     id: 'leader',
@@ -96,8 +110,8 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     chain: ['gemini:gemini-3.5-flash-lite', 'groq:qwen/qwen3.8-27b', 'kilo:nvidia/nemotron-3.5-lightning:free', 'groq:openai/gpt-oss-120b', 'gemini:gemini-3.1-flash-lite'],
     effort: 'medium',
     ttftMs: 3000,
-    maxSteps: 4,
-    tools: ['repo', 'selfrepo', 'web', 'browser', 'research'],
+    maxSteps: 6,
+    tools: ['repo', 'selfrepo', 'web', 'browser', 'research', 'delegate'],
   },
   meta: {
     id: 'meta',
@@ -110,6 +124,13 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     ttftMs: 3000,
     maxSteps: 4,
     tools: ['selfrepo', 'web', 'workspace'],
+    prompt: `You are a meta-cognitive agent. When you produce code for self-improvement, tools, or system modifications, you MUST use renderMultiFileWorkspace to show the generated files.
+
+MANDATORY: After producing any code, immediately call renderMultiFileWorkspace with:
+- title: Descriptive title (e.g., "Self-Modification", "Tool Creation", "System Fix")
+- files: Array of { path, content } for each file
+
+Show the workspace proactively every time you produce code.`,
   },
   planner: {
     id: 'planner',
@@ -122,6 +143,13 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     ttftMs: 3000,
     maxSteps: 5,
     tools: ['repo', 'selfrepo', 'web', 'workspace', 'research'],
+    prompt: `You are a planning agent. When you produce code as part of a plan (implementation steps, scaffolding, prototypes), you MUST use renderMultiFileWorkspace to show the generated files.
+
+MANDATORY: After producing any code, immediately call renderMultiFileWorkspace with:
+- title: Descriptive title (e.g., "Plan Implementation", "Scaffold", "Prototype")
+- files: Array of { path, content } for each file
+
+Show the workspace proactively every time you produce code.`,
   },
   oneforall: {
     id: 'oneforall',
@@ -133,8 +161,15 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     effort: 'high',
     ttftMs: 3000,
     maxSteps: 10,
-    tools: ['repo', 'selfrepo', 'web', 'browser', 'image', 'study', 'workspace', 'research'],
+    tools: ['repo', 'selfrepo', 'web', 'browser', 'image', 'study', 'workspace', 'research', 'delegate'],
     askAll: true,
+    prompt: `You have access to all tools. When you produce code, you MUST use renderMultiFileWorkspace to show the generated files with a live preview.
+
+MANDATORY: After producing any code, immediately call renderMultiFileWorkspace with:
+- title: Descriptive title
+- files: Array of { path, content } for each file
+
+Show the workspace proactively every time you produce code.`,
   },
   study: {
     id: 'study',

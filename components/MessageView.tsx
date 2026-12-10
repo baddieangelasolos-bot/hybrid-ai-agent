@@ -11,6 +11,7 @@ import AgentTraceAccordion, { type ToolPartLike } from './AgentTraceAccordion';
 import { Icon, type IconName } from './Icons';
 import Markdown from './Markdown';
 import MultiFileWorkspace from './MultiFileWorkspace';
+import { CitationDisplay, type Citation } from './RAGCitations';
 import { FlashcardDeck, QuizCard, type DeckData, type QuizData } from './StudyCards';
 
 interface Part extends Partial<ToolPartLike> {
@@ -325,6 +326,10 @@ function MessageView({ message, isLast, busy }: { message: UIMessage; isLast: bo
     } else if (p.type === 'tool-generateImage') body.push(<ImageResult key={i} part={p} />);
     else if (p.type === 'tool-makeQuiz' && p.state === 'output-available') body.push(<QuizCard key={i} quiz={p.output as QuizData} quizId={p.toolCallId} />);
     else if (p.type === 'tool-makeFlashcards' && p.state === 'output-available') body.push(<FlashcardDeck key={i} deck={p.output as DeckData} />);
+    else if (p.type === 'citations' && p.state === 'output-available') {
+      const citations = p.output as Citation[];
+      body.push(<CitationDisplay key={i} citations={citations} />);
+    }
   });
   const empty = body.length === 0 && traceParts.length === 0;
 

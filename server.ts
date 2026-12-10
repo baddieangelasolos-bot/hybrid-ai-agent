@@ -5,7 +5,7 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { isAuthed, verifyPassword, sessionToken, parseCookies } from './lib/auth';
 import { Orchestrator } from './lib/orchestrator';
 import { createAgentUIStreamResponse, type UIMessage } from 'ai';
-import { getChain, createFailoverModel } from './lib/failover';
+import { getChain, createFailoverModel } from './lib/failover/index';
 import { effectiveEffort, type Effort, AGENTS, normalizeAgent, type AgentId } from './lib/agents';
 import { planAgent, instantiateAgent } from './lib/orchestrator';
 import { resolvePermissions } from './lib/connectors/permissions';

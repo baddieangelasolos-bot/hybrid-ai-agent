@@ -3,6 +3,7 @@
  * Combines all RAG components and integrates with existing RagSystem.
  */
 
+// Native RAG (new)
 export * from './embeddings';
 export * from './ingestion';
 export * from './vector-store';
@@ -10,9 +11,12 @@ export * from './retrieval';
 export * from './reranking';
 export * from './agentic';
 
-import { RagSystem, ragSystem as existingRagSystem, type RagChunk, type RagSearchResult, type RagGenerateOptions, type RagGenerateResult, type StreamingCallbacks } from './system';
+// Legacy RAG (deprecated - for backward compatibility)
+export * from './legacy';
+
+import { RagSystem, ragSystem as existingRagSystem, type RagChunk, type RagSearchResult, type RagGenerateOptions, type RagGenerateResult, type StreamingCallbacks } from './legacy/rag-system';
 import { ingestDocument, ingestDocuments, type IngestionOptions, type IngestionResult, type DocumentChunk, type DocumentMetadata } from './ingestion';
-import { createVectorStore, VectorStore, type VectorStoreConfig, type VectorRecord, type SearchOptions, type SearchResult, chunksToVectorRecords } from './vector-store';
+import { createVectorStore, VectorStore, type VectorStoreConfig, type VectorRecord, type SearchOptions, type SearchResult, chunksToVectorRecords, getVectorStoreRecords, getVectorStoreSources } from './vector-store';
 import { HybridRetriever, RetrievalResult, RetrievalContext, RetrievalConfig, BM25Index, getDefaultRetriever, createRetriever } from './retrieval';
 import { RerankerManager, RerankResult, RerankerConfig, HeuristicWeights, getDefaultReranker, createReranker } from './reranking';
 import { AgenticRAG, AgenticConfig, QueryPlan, SynthesisResult, Citation, VerificationResult, getDefaultAgenticRAG, createAgenticRAG } from './agentic';
@@ -391,6 +395,8 @@ export type { IngestionOptions, IngestionResult, DocumentChunk, DocumentMetadata
 export {
   createVectorStore,
   chunksToVectorRecords,
+  getVectorStoreRecords,
+  getVectorStoreSources,
 };
 export type { VectorStore, VectorStoreConfig, VectorRecord, SearchOptions, SearchResult };
 

@@ -67,3 +67,19 @@ export function learnFromMessage(text: string, p: UserProfile): { profile: UserP
   next.updatedAt = Date.now();
   return { profile: next, note };
 }
+
+/** Extract userId from request - from auth header, body, or cookie. */
+export function getUserIdFromRequest(req: Request): string {
+  // Check Authorization header (Bearer token)
+  const authHeader = req.headers.get('authorization');
+  if (authHeader?.startsWith('Bearer ')) {
+    return authHeader.slice(7);
+  }
+  // Check x-app-password header
+  const appPassword = req.headers.get('x-app-password');
+  if (appPassword) {
+    return 'password-user';
+  }
+  // Fallback to anonymous
+  return 'anonymous';
+}

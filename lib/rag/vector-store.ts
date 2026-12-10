@@ -647,3 +647,31 @@ export function chunksToVectorRecords(
       },
     }));
 }
+
+/**
+ * Get vector store records with pagination
+ */
+export async function getVectorStoreRecords(
+  store: VectorStore,
+  limit: number = 100,
+  offset: number = 0
+): Promise<VectorRecord[]> {
+  return store.list({ limit, offset });
+}
+
+/**
+ * Get unique sources from vector store
+ */
+export async function getVectorStoreSources(
+  store: VectorStore,
+  limit: number = 10000
+): Promise<string[]> {
+  const records = await store.list({ limit });
+  const sources = new Set<string>();
+  for (const record of records) {
+    if (record.metadata.source) {
+      sources.add(record.metadata.source as string);
+    }
+  }
+  return [...sources];
+}

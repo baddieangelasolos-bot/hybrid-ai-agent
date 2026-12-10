@@ -2,7 +2,7 @@ import { createAgentUIStreamResponse, type UIMessage } from 'ai';
 import { AGENTS, effectiveEffort, normalizeAgent, type AgentId, type Effort } from '@/lib/agents';
 import { requireAuth } from '@/lib/auth';
 import { resolvePermissions } from '@/lib/connectors/permissions';
-import { FailoverError, absorbClientCooldowns, classifyModelError, createFailoverModel, describeShort, getChain, type ModelNode } from '@/lib/failover';
+import { FailoverError, absorbClientCooldowns, classifyModelError, createFailoverModel, describeShort, getChain, type ModelNode } from '@/lib/failover/index';
 import { estimateTokens, historyChars, prepareHistory } from '@/lib/history';
 import { errMsg, json } from '@/lib/http';
 import { instantiateAgent, planAgent } from '@/lib/orchestrator';
@@ -11,7 +11,7 @@ import { routeIntent, wantsMemoryTool } from '@/lib/router';
 import { redactSecrets } from '@/lib/security';
 import { detectSkill } from '@/lib/skills';
 import { REPLY_MARK, replyForModel } from '@/lib/markers';
-import { profileBlock } from '@/lib/profile';
+import { profileBlock, getUserIdFromRequest } from '@/lib/profile';
 import { MODEL_BY_KEY } from '@/lib/models';
 import { ingestRepo } from '@/lib/agents/git-ingest';
 import { installSkill } from '@/lib/agents/self-modifier';
@@ -71,6 +71,10 @@ export async function POST(req: Request): Promise<Response> {
   if (!Array.isArray(body.messages) || body.messages.length === 0) {
     return json({ ok: false, code: 'bad-request', message: 'messages must be a non-empty array.' }, 400);
   }
+
+  // Get userId from request
+  const userId = getUserIdFromRequest(req);
+  
   const rawMessages = body.messages as UIMessage[];
   const messages = rawMessages.map((m, i) => ({ ...(m as any), id: (m as any).id ?? `msg-${i}` })).map(withReadableReplies);
   absorbClientCooldowns(body.cooldowns);
@@ -140,6 +144,7 @@ export async function POST(req: Request): Promise<Response> {
     incognito,
     wantMemoryTool: agentId === 'auto' && wantsMemoryTool(userText),
     profile: incognito ? '' : profileBlock(body.profile),
+    userId,
   });
 
   const savedChain = body.chains && typeof body.chains === 'object' ? (body.chains as Record<string, unknown>)[agentId] : undefined;

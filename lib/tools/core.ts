@@ -1,9 +1,10 @@
-import { tool } from 'ai';
+import { tool, isStepCount } from 'ai';
 import { z } from 'zod';
 import { redactSecrets } from '../security';
 import { drivePut, driveGet, driveConfigured } from '../drive';
 import { errMsg } from '../http';
 import type { MemoryFact, MemoryCategory } from '../types';
+import { AGENTS, type AgentId } from '../agents';
 import { loadCategories, getCategories, getCategory, createCategory, updateCategory, deleteCategory } from '../memory';
 
 const MEMORY_KEY = 'memory/facts';
@@ -202,13 +203,92 @@ export const mergeSimilarFacts = tool({
 });
 
 export const renderMultiFileWorkspace = tool({
-  description: 'Show generated files to the user in the multi-file workspace with copy buttons and a live preview for HTML/React. Use after producing code.',
+  description: 'Show generated files to the user in the multi-file workspace with copy buttons and a live preview for HTML/React. Use after producing code. Optionally connects to a coding session for tracking.',
   inputSchema: z.object({
     title: z.string().min(1).max(80),
     files: z.array(z.object({ path: z.string().min(1).max(200), content: z.string().max(100000) })).min(1).max(20),
+    sessionId: z.string().optional().describe('Optional coding session ID to track these files in'),
+    userId: z.string().optional().describe('User ID for creating new session if sessionId not provided'),
+    goal: z.string().optional().describe('Goal description for new session creation'),
+    repository: z.string().optional().describe('Repository for new session (owner/repo)'),
   }),
-  execute: async ({ title, files }) => ({ title, files }),
+  execute: async ({ title, files, sessionId, userId, goal, repository }) => {
+    const { edithCodeManager } = await import('../edith-code/manager');
+    const { defaultTaskQueue } = await import('../tasks/queue');
+
+    // Track which session we're using
+    let activeSessionId = sessionId;
+    let isNewSession = false;
+
+    // Create new session if needed
+    if (!activeSessionId && userId) {
+      const session = edithCodeManager.createSession({
+        userId,
+        title: title || 'Code Session',
+        goal: goal || 'Generated code from agent',
+        repository,
+        mode: 'build',
+      });
+      activeSessionId = session.id;
+      isNewSession = true;
+
+      // Also create a task for tracking
+      defaultTaskQueue.enqueue({
+        userId,
+        title: `Code Session: ${title}`,
+        type: 'coding',
+        description: goal || 'Generated code from agent',
+        requiresApproval: true,
+        metadata: { source: 'workspace', sessionId: session.id },
+      });
+    }
+
+    // Record file changes in the session
+    if (activeSessionId) {
+      for (const file of files) {
+        // Try to get existing content to generate a proper diff
+        const existingChanges = edithCodeManager.getFileChanges(activeSessionId);
+        const existing = existingChanges.find(c => c.path === file.path);
+        
+        edithCodeManager.addFileChange(activeSessionId, {
+          path: file.path,
+          status: existing ? 'modified' : 'added',
+          oldContent: existing?.newContent,
+          newContent: file.content,
+          diff: existing ? generateDiff(existing.newContent, file.content) : undefined,
+          requiresApproval: true,
+        });
+      }
+    }
+
+    return { title, files, sessionId: activeSessionId, isNewSession };
+  },
 });
+
+function generateDiff(oldContent: string | undefined, newContent: string): string {
+  if (!oldContent) return `+ ${newContent.split('\n').join('\n+ ')}`;
+  
+  const oldLines = oldContent.split('\n');
+  const newLines = newContent.split('\n');
+  const maxLen = Math.max(oldLines.length, newLines.length);
+  
+  let diff = '';
+  for (let i = 0; i < maxLen; i++) {
+    const oldLine = oldLines[i];
+    const newLine = newLines[i];
+    
+    if (oldLine === newLine) {
+      diff += `  ${newLine}\n`;
+    } else if (oldLine === undefined) {
+      diff += `+ ${newLine}\n`;
+    } else if (newLine === undefined) {
+      diff += `- ${oldLine}\n`;
+    } else {
+      diff += `- ${oldLine}\n+ ${newLine}\n`;
+    }
+  }
+  return diff;
+}
 
 export const searchMemoryByCategory = tool({
   description: 'Search memory facts by query within a specific category.',
@@ -276,5 +356,181 @@ export const getCategoryInsights = tool({
     } catch (e) {
       return { categoryId, facts: [], count: 0, totalFacts: 0, error: 'Failed to load insights: ' + redactSecrets(errMsg(e)) };
     }
+  },
+});
+
+/** Result of a delegated task. */
+interface DelegateResult {
+  agentId: string;
+  task: string;
+  result: string;
+  success: boolean;
+  reasoning?: string;
+}
+
+/**
+ * Delegate tool - allows the lead agent to spawn specialist sub-agents for specific tasks.
+ * Results are aggregated and returned to the lead agent for synthesis.
+ */
+export const delegateTask = tool({
+  description: 'Delegate a specific task to a specialist agent. Use for complex multi-step work that benefits from focused expertise. Returns the specialist agent\'s full response including reasoning.',
+  inputSchema: z.object({
+    agentId: z.enum(['coder', 'expert', 'planner', 'researcher', 'writer', 'reasoner', 'retriever', 'crawl', 'study', 'translator', 'image-gen', 'vercel']),
+    task: z.string().min(10).max(2000).describe('Clear, specific task description for the specialist agent'),
+    context: z.string().max(3000).optional().describe('Optional context from the current conversation to help the specialist'),
+    expectedOutput: z.string().max(500).optional().describe('What the result should look like (e.g., "code file", "research summary", "plan")'),
+  }),
+  execute: async ({ agentId, task, context, expectedOutput }) => {
+    const { planAgent, instantiateAgent } = await import('../orchestrator');
+    const { getChain, createFailoverModel } = await import('../failover');
+    const { streamText } = await import('ai');
+
+    // Build the specialist agent plan
+    const plan = planAgent({
+      agent: agentId as AgentId,
+      persona: 'default',
+      skill: null,
+      permissions: {},
+      memory: [],
+      incognito: true,
+      wantMemoryTool: false,
+      extraGroups: [],
+    });
+
+    // Get model chain for the specialist agent
+    const chain = getChain({ agent: agentId as AgentId, tools: true });
+    if (chain.nodes.length === 0) {
+      return { agentId, task, result: '', success: false, error: 'No available model for this agent' } as DelegateResult;
+    }
+
+    const def = AGENTS[agentId as AgentId];
+    const model = createFailoverModel(chain.nodes, { effort: def.effort, ttftMs: def.ttftMs });
+
+    // Build specialist instructions with chain-of-thought
+    const specialistInstructions = `${plan.instructions}
+
+SPECIALIST MODE: You are a delegated specialist agent. Focus entirely on the assigned task.
+TASK: ${task}
+${context ? `CONTEXT FROM LEAD AGENT:\n${context}` : ''}
+${expectedOutput ? `EXPECTED OUTPUT: ${expectedOutput}` : ''}
+
+Think step by step. Use structured reasoning blocks:
+<analysis>Break down the task and identify key requirements</analysis>
+<plan>Outline your approach and steps</plan>
+<execution>Execute the plan, using tools as needed</execution>
+<reflection>Verify results and note any issues</reflection>
+
+Provide your final answer after the reasoning blocks.`;
+
+    const agent = instantiateAgent({ ...plan, instructions: specialistInstructions }, model);
+
+    // Run the specialist agent
+    const result = await streamText({
+      model,
+      system: specialistInstructions,
+      messages: [{ role: 'user', content: task }],
+      tools: plan.toolset.tools,
+      toolChoice: 'auto',
+      stopWhen: isStepCount(8),
+    });
+
+    // Collect the full response
+    let fullText = '';
+    let reasoning = '';
+    for await (const chunk of result.textStream) {
+      fullText += chunk;
+    }
+
+    // Extract reasoning blocks if present
+    const reasoningMatch = fullText.match(/<analysis>([\s\S]*?)<\/analysis>/) ||
+                          fullText.match(/<plan>([\s\S]*?)<\/plan>/) ||
+                          fullText.match(/<execution>([\s\S]*?)<\/execution>/) ||
+                          fullText.match(/<reflection>([\s\S]*?)<\/reflection>/);
+    if (reasoningMatch) {
+      reasoning = reasoningMatch[1].trim();
+    }
+
+    return {
+      agentId,
+      task,
+      result: fullText,
+      success: true,
+      reasoning,
+    } as DelegateResult;
+  },
+});
+
+/**
+ * Delegate multiple tasks in parallel to different specialists.
+ * Use when you need multiple perspectives or parallel workstreams.
+ */
+export const delegateParallel = tool({
+  description: 'Delegate multiple tasks to different specialist agents in parallel. Returns aggregated results from all specialists.',
+  inputSchema: z.object({
+    tasks: z.array(z.object({
+      agentId: z.enum(['coder', 'expert', 'planner', 'researcher', 'writer', 'reasoner', 'retriever', 'crawl', 'study', 'translator', 'image-gen', 'vercel']),
+      task: z.string().min(10).max(2000),
+      context: z.string().max(3000).optional(),
+      expectedOutput: z.string().max(500).optional(),
+    })).min(2).max(5),
+  }),
+  execute: async ({ tasks }) => {
+    const { planAgent, instantiateAgent } = await import('../orchestrator');
+    const { getChain, createFailoverModel } = await import('../failover');
+    const { streamText } = await import('ai');
+
+    const results = await Promise.all(tasks.map(async (t) => {
+      const plan = planAgent({
+        agent: t.agentId as AgentId,
+        persona: 'default',
+        skill: null,
+        permissions: {},
+        memory: [],
+        incognito: true,
+        wantMemoryTool: false,
+        extraGroups: [],
+      });
+
+      // Get model chain for the specialist agent
+      const chain = getChain({ agent: t.agentId as AgentId, tools: true });
+      if (chain.nodes.length === 0) {
+        return { agentId: t.agentId, task: t.task, result: '', success: false, error: 'No available model' } as DelegateResult;
+      }
+
+      const def = AGENTS[t.agentId as AgentId];
+      const model = createFailoverModel(chain.nodes, { effort: def.effort, ttftMs: def.ttftMs });
+
+      const specialistInstructions = `${plan.instructions}
+
+SPECIALIST MODE: You are a delegated specialist agent running in parallel.
+TASK: ${t.task}
+${t.context ? `CONTEXT:\n${t.context}` : ''}
+${t.expectedOutput ? `EXPECTED OUTPUT: ${t.expectedOutput}` : ''}
+
+Think step by step using structured reasoning blocks.`;
+
+      const result = await streamText({
+        model,
+        system: specialistInstructions,
+        messages: [{ role: 'user', content: t.task }],
+        tools: plan.toolset.tools,
+        toolChoice: 'auto',
+        stopWhen: isStepCount(6),
+      });
+
+      let fullText = '';
+      for await (const chunk of result.textStream) {
+        fullText += chunk;
+      }
+
+      return {
+        agentId: t.agentId,
+        task: t.task,
+        result: fullText,
+        success: true,
+      } as DelegateResult;
+    }));
+
+    return { results, count: results.length };
   },
 });

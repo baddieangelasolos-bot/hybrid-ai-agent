@@ -6,7 +6,7 @@ import {
   cooldownRemaining,
   getChain,
   createFailoverModel,
-} from './failover';
+} from './failover/index';
 import { MODEL_BY_KEY } from './models';
 
 // Type for getProviderHealth return (not implemented yet)

@@ -1,7 +1,7 @@
 import { generateText } from 'ai';
 import { requireAuth } from '@/lib/auth';
 import { loadCatalog, type Catalog } from '@/lib/catalog';
-import { classifyModelError, cooldownRemaining, getChain, ledgerSnapshot, markFailure, markSuccess, getProviderHealth, type LedgerEntry } from '@/lib/failover';
+import { classifyModelError, cooldownRemaining, getChain, ledgerSnapshot, markFailure, markSuccess, getProviderHealth, type LedgerEntry } from '@/lib/failover/index';
 import { errMsg, json } from '@/lib/http';
 import { imageProviders } from '@/lib/image';
 import { MODELS, MODEL_BY_KEY, PROVIDER_ENV, PROVIDER_LABEL, SPECIAL_MODELS, providerConfigured, type Provider } from '@/lib/models';

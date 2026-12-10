@@ -1,7 +1,7 @@
 import { generateText } from 'ai';
 import { requireAuth } from '@/lib/auth';
 import { catalogHas, loadCatalog } from '@/lib/catalog';
-import { classifyModelError, createFailoverModel, describeShort, getChain, markFailure, markSuccess } from '@/lib/failover';
+import { classifyModelError, createFailoverModel, describeShort, getChain, markFailure, markSuccess } from '@/lib/failover/index';
 import { errMsg, json } from '@/lib/http';
 import { redactSecrets } from '@/lib/security';
 

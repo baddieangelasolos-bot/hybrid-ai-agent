@@ -1,8 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import type { WorkspaceFile } from '@/lib/types';
 import { Icon } from './Icons';
+import { PreviewPanel } from './PreviewPanel';
+import { detectProjectType, type PreviewFile } from '@/lib/preview/engine';
 
 const REACT_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js';
 const REACT_DOM_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js';
@@ -64,8 +66,11 @@ export function buildPreviewDoc(files: WorkspaceFile[]): string | null {
 export default function MultiFileWorkspace({ title, files, note }: { title: string; files: WorkspaceFile[]; note?: string }) {
   const [active, setActive] = useState(0);
   const [preview, setPreview] = useState(false);
+  const [useEnhancedPreview, setUseEnhancedPreview] = useState(false);
   const [copied, setCopied] = useState('');
+  
   const previewDoc = useMemo(() => buildPreviewDoc(files), [files]);
+  const projectType = useMemo(() => detectProjectType(files as PreviewFile[]), [files]);
   const file = files[Math.min(active, files.length - 1)];
   if (!file) return null;
 
@@ -79,6 +84,11 @@ export default function MultiFileWorkspace({ title, files, note }: { title: stri
     }
   }
 
+  // Determine if we should use enhanced preview
+  const canEnhance = useMemo(() => {
+    return projectType !== 'unknown' || files.some(f => /\.(html?|tsx|jsx|js|ts|css)$/i.test(f.path));
+  }, [projectType, files]);
+
   return (
     <section className='glass overflow-hidden rounded-2xl' aria-label={'Workspace: ' + title}>
       <header className='flex flex-wrap items-center justify-between gap-2 px-3 py-2' style={{ borderBottom: '1px solid var(--line)' }}>
@@ -86,15 +96,39 @@ export default function MultiFileWorkspace({ title, files, note }: { title: stri
           <Icon name='code' size={14} />
           {title}
           <span className='text-xs font-normal text-[color:var(--muted)]'>{files.length} file{files.length === 1 ? '' : 's'}</span>
+          {canEnhance && (
+            <span className='text-xs px-2 py-0.5 rounded bg-[color:var(--accent)]/20 text-[color:var(--accent)]'>
+              {projectType !== 'unknown' ? projectType : 'preview'}
+            </span>
+          )}
         </div>
         <div className='flex items-center gap-2'>
-          {previewDoc && (
-            <button type='button' className={(preview ? 'neon-btn' : 'ghost-btn') + ' inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs'} onClick={() => setPreview(!preview)}>
+          {canEnhance && (
+            <button 
+              type='button' 
+              className={(useEnhancedPreview ? 'neon-btn' : 'ghost-btn') + ' inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs'} 
+              onClick={() => setUseEnhancedPreview(!useEnhancedPreview)}
+              title={useEnhancedPreview ? 'Switch to code view' : 'Open enhanced preview'}
+            >
+              <Icon name={useEnhancedPreview ? 'code' : 'activity'} size={11} />
+              {useEnhancedPreview ? 'Code' : 'Live Preview'}
+            </button>
+          )}
+          {previewDoc && !useEnhancedPreview && (
+            <button 
+              type='button' 
+              className={(preview ? 'neon-btn' : 'ghost-btn') + ' inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs'} 
+              onClick={() => setPreview(!preview)}
+            >
               <Icon name='play' size={11} />
               {preview ? 'Code' : 'Preview'}
             </button>
           )}
-          <button type='button' className='ghost-btn inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs' onClick={() => void copy(files.map((f) => '// ' + f.path + '\n' + f.content).join('\n\n'), 'All copied')}>
+          <button 
+            type='button' 
+            className='ghost-btn inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs' 
+            onClick={() => void copy(files.map((f) => '// ' + f.path + '\n' + f.content).join('\n\n'), 'All copied')}
+          >
             <Icon name='copy' size={11} />
             {copied || 'Copy all'}
           </button>
@@ -102,12 +136,23 @@ export default function MultiFileWorkspace({ title, files, note }: { title: stri
       </header>
       <div className='scroll-thin flex gap-1 overflow-x-auto px-2 pt-2'>
         {files.map((f, i) => (
-          <button key={f.path + i} type='button' onClick={() => { setActive(i); setPreview(false); }} className={(i === active ? 'neon-btn' : 'ghost-btn') + ' shrink-0 rounded-lg px-2.5 py-1 text-xs'}>
+          <button 
+            key={f.path + i} 
+            type='button' 
+            onClick={() => { setActive(i); setPreview(false); setUseEnhancedPreview(false); }} 
+            className={(i === active ? 'neon-btn' : 'ghost-btn') + ' shrink-0 rounded-lg px-2.5 py-1 text-xs'}
+          >
             {f.path}
           </button>
         ))}
       </div>
-      {preview && previewDoc ? (
+      {useEnhancedPreview ? (
+        <PreviewPanel
+          files={files as PreviewFile[]}
+          title={title}
+          onClose={() => setUseEnhancedPreview(false)}
+        />
+      ) : (preview && previewDoc ? (
         <iframe title='Live preview' sandbox='allow-scripts' srcDoc={previewDoc} className='mt-2 h-80 w-full bg-white' />
       ) : (
         <div className='relative m-2 rounded-xl bg-black/40'>
@@ -116,7 +161,7 @@ export default function MultiFileWorkspace({ title, files, note }: { title: stri
           </button>
           <pre className='code scroll-thin max-h-96 p-3 pr-10'>{file.content}</pre>
         </div>
-      )}
+      ))}
       {note && <p className='px-3 pb-3 text-xs text-[color:var(--muted)]'>{note}</p>}
     </section>
   );

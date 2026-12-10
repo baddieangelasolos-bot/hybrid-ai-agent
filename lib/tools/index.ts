@@ -11,8 +11,10 @@ import {
 import { webSearch, readWebPage } from './web';
 import { generateImageTool } from './image';
 import { makeQuiz, makeFlashcards } from './study';
-import { saveMemoryFact, renderMultiFileWorkspace, findSimilarFacts, mergeSimilarFacts, manageMemoryCategory, searchMemoryByCategory, getMemoryCategories, getCategoryInsights } from './core';
+import { saveMemoryFact, findSimilarFacts, mergeSimilarFacts, manageMemoryCategory, searchMemoryByCategory, getMemoryCategories, getCategoryInsights } from './core/memory';
+import { renderMultiFileWorkspace } from './core/workspace';
 import { deepResearch, quickResearch, verifyClaims, multiSearch, readPage } from './research';
+import { delegateTask, delegateParallel } from './core/delegate';
 import {
   browserNavigate,
   browserClick,
@@ -82,6 +84,10 @@ const TOOL_GROUP_MAP: Record<ToolGroup, () => ToolDef[]> = {
     toToolDef(multiSearch, 'read'),
     toToolDef(readPage, 'read'),
   ],
+  delegate: () => [
+    toToolDef(delegateTask, 'read'),
+    toToolDef(delegateParallel, 'read'),
+  ],
   utility: () => [],
   files: () => [],
   board: () => [],
@@ -143,5 +149,5 @@ export function buildToolsFor(opts: BuildToolsOpts = {}): ToolDef[] {
 }
 
 export function listToolGroups(): ToolGroup[] {
-  return ['repo', 'selfrepo', 'web', 'browser', 'image', 'study', 'workspace', 'research', 'utility', 'files', 'board', 'mcp'];
+  return ['repo', 'selfrepo', 'web', 'browser', 'image', 'study', 'workspace', 'research', 'delegate', 'utility', 'files', 'board', 'mcp'];
 }
