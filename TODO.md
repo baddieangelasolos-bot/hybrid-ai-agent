@@ -14,8 +14,8 @@ Status: [ ] open, [~] in progress, [x] done.
 - [ ] Decide which v3 features to bring back from `archive/main-before-restore` (task engine and taskbar, coding sessions, CLI bridge, research, RAG, notifications). One at a time, each on its own branch.
 
 ## Open
-- [ ] "Local backup mode" banner: Drive refresh token exists in Vercel but the app reports Drive as not connected. Investigate `lib/storage.ts` / `lib/drive.ts` and `/api/storage`.
-- [ ] Pin dependency versions (several are `latest`) and keep `pnpm-lock.yaml` in step.
+- [ ] "Local backup mode" banner (owner action, probable cause): Google expires OAuth refresh tokens after 7 days while the OAuth app is in "Testing" mode. Fix: Google Cloud > Google Auth Platform > Audience > Publish app, then Settings > Connectors > Google Drive > Authorize again. The waiting chats then sync by themselves. (Not verified against Google: `lib/drive.ts` reports `invalid_grant` as an auth problem.)
+- [x] Dependencies that were `latest` are pinned (`@ai-sdk/*`); keep `pnpm-lock.yaml` in step.
 - [ ] Split files over 15 KB into focused modules, one per PR, behaviour unchanged (`components/AppProviders.tsx`, `components/ConnectorsDrawer.tsx`, `lib/failover.ts`, `lib/tools/github.ts`, `components/MessageView.tsx`, settings `env` and `[section]` pages, `lib/storage.ts`).
 - [ ] Add a CI step `npx tsc --noEmit` for pull requests (`.github` is protected: needs the owner's yes).
 - [ ] Self-Modifier: `SELFMOD_GITHUB_BRANCH` is already `EDITH-self-modifyer-agent` in Vercel, so it does not push to main. Keep it that way.
