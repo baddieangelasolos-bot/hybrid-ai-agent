@@ -5,7 +5,8 @@
   "description": "Self-evolving hybrid multi-agent AI system on Vercel (free-tier stack)",
   "bin": {
     "edith": "./bin/edith",
-    "edith-code": "./bin/edith-code"
+    "edith-code": "./bin/edith-code",
+    "edith-terminal": "./bin/edith-terminal"
   },
   "scripts": {
     "dev": "tsx server/index.ts",
@@ -14,7 +15,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "edith:terminal": "tsx edith-terminal.ts"
   },
   "engines": {
     "node": ">=22"
@@ -37,6 +39,7 @@
     "ink-text-input": "5.0.1",
     "mammoth": "^1.8.0",
     "next": "16.5.0",
+    "ollama": "^0.5.0",
     "pdf-parse": "^1.1.1",
     "playwright": "1.47.0",
     "react": "19.3.1",
