@@ -23,7 +23,7 @@ export function getProviderHealth(): ProviderHealth[] {
     const healthy = configured && freeModels.length > 0;
     health[p] = {
       id: p,
-      label: { groq: 'Groq', gemini: 'Google AI Studio', kilo: 'Kilo Gateway', sambanova: 'SambaNova', openrouter: 'OpenRouter' }[p],
+      label: { groq: 'Groq', gemini: 'Google AI Studio', kilo: 'Kilo Gateway', sambanova: 'SambaNova', openrouter: 'OpenRouter', local: 'Local (Ollama)' }[p],
       configured,
       healthy,
       reason: configured ? (freeModels.length > 0 ? 'All systems go' : 'No free models available') : 'API key not configured',

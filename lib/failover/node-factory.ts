@@ -5,6 +5,8 @@ import type { LanguageModel } from 'ai';
 import { providerConfigured, type ModelDef, type Provider, PROVIDER_LABEL } from '../models';
 import { redactSecrets } from '../security';
 import type { ModelNode } from './types';
+import { createOllamaLanguageModel } from '../local-brain/adapter';
+import { getLocalBrainManager } from '../local-brain/manager';
 
 function isFreeModelId(id: string): boolean {
   return id.endsWith(':free') || id === 'kilo-auto/free' || id === 'openrouter/free';
@@ -30,13 +32,14 @@ const kiloFetch: typeof fetch = async (input, init) => {
 };
 
 function createNode(def: ModelDef): ModelNode | null {
-  if (def.provider !== 'kilo' && !providerConfigured(def.provider)) return null;
+  if (def.provider !== 'kilo' && def.provider !== 'local' && !providerConfigured(def.provider)) return null;
   if ((def.provider === 'kilo' || def.provider === 'openrouter') && !isFreeModelId(def.id)) return null;
 
   const providerName =
     def.provider === 'gemini' ? 'Gemini' :
     def.provider === 'groq' ? 'Groq' :
-    def.provider === 'kilo' ? 'Kilo' : 'OpenRouter';
+    def.provider === 'kilo' ? 'Kilo' :
+    def.provider === 'local' ? 'Local' : 'OpenRouter';
   const label = providerName + ' / ' + def.label;
 
   let create: () => LanguageModel;
@@ -52,6 +55,12 @@ function createNode(def: ModelDef): ModelNode | null {
         baseURL: 'https://ai-gateway.kilo.ai/api/v1',
         fetch: kiloFetch,
       }).chatModel(def.id);
+  } else if (def.provider === 'local') {
+    const manager = getLocalBrainManager();
+    create = () => createOllamaLanguageModel({
+      model: def.id,
+      baseUrl: manager.getBaseUrl(),
+    });
   } else {
     const id = process.env.OPENROUTER_MODEL?.trim() || def.id;
     if (!isFreeModelId(id)) return null;

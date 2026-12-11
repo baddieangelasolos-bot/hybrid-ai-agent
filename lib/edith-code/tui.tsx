@@ -533,6 +533,8 @@ export const App = () => {
       socket.on('open', () => {
         setWsConnected(true);
         addLog('WebSocket connected');
+        // Authenticate with the server
+        socket.send(JSON.stringify({ type: 'init', password }));
         if (currentSession) {
           socket.send(JSON.stringify({ type: 'join', sessionId: currentSession.id }));
         }

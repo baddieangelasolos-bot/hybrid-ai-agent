@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 export type IconName =
   | 'search' | 'x' | 'check' | 'plus' | 'send' | 'trash' | 'copy' | 'down' | 'right' | 'cloud' | 'cloud-off'
   | 'refresh' | 'plug' | 'key' | 'external' | 'clip' | 'spark' | 'terminal' | 'lock' | 'menu' | 'play' | 'code' | 'alert'
-  | 'brain' | 'pen' | 'eye' | 'book' | 'image' | 'bolt' | 'ghost' | 'mic' | 'mic-off' | 'more' | 'edit' | 'branch' | 'speaker' | 'sun' | 'moon' | 'settings' | 'gear' | 'activity' | 'history' | 'chat' | 'user' | 'download' | 'file' | 'stop' | 'shield' | 'info' | 'pin' | 'globe' | 'phone' | 'bot' | 'upload' | 'arrow-up' | 'left' | 'reply' | 'up' | 'bell';
+  | 'brain' | 'pen' | 'eye' | 'book' | 'image' | 'bolt' | 'ghost' | 'mic' | 'mic-off' | 'more' | 'edit' | 'branch' | 'speaker' | 'sun' | 'moon' | 'settings' | 'gear' | 'activity' | 'history' | 'chat' | 'user' | 'download' | 'file' | 'stop' | 'shield' | 'info' | 'pin' | 'globe' | 'phone' | 'bot' | 'upload' | 'arrow-up' | 'left' | 'reply' | 'up' | 'bell' | 'cpu';
 
 const PATHS: Record<IconName, ReactNode> = {
   search: (<><circle cx='11' cy='11' r='7' /><path d='M21 21l-4.3-4.3' /></>),
@@ -65,6 +65,7 @@ const PATHS: Record<IconName, ReactNode> = {
   'arrow-up': <path d='M12 19V5M5 12l7-7 7 7' />,
   left: <path d='M15 18l-6-6 6-6' />,
   bell: (<g><path d='M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9' /><path d='M13.73 21a2 2 0 0 1-3.46 0' /></g>),
+  cpu: (<><rect x='4' y='4' width='16' height='16' rx='2' /><path d='M4 8h16M4 12h16M4 16h16' /><path d='M8 4v2M16 4v2M8 18v2M16 18v2' /></>),
 };
 
 export function Icon({ name, size = 16, className }: { name: IconName; size?: number; className?: string }) {

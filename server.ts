@@ -20,7 +20,9 @@ import { redactSecrets } from './lib/security';
 import { REPLY_MARK, replyForModel } from './lib/markers';
 import { searchNative, initializeNativeRag } from '@/lib/rag/index';
 import { edithCodeManager } from '@/lib/edith-code/manager';
-import { browserManager } from '@/lib/browser/manager';
+import { browserManager } from '@/lib/browser/manager/manager';
+import { syncIn, syncOut } from '@/lib/edith-code/sync';
+import { handleNotificationWebSocketConnection } from '@/lib/notifications/push';
 
 const dev = process.env.NODE_ENV !== 'production';
 const hostname = 'localhost';
@@ -623,6 +625,207 @@ async function handleWebSocketConnection(ws: WebSocket, req: any, cookies: strin
   });
 }
 
+interface CodeClient {
+  ws: WebSocket;
+  sessionId?: string;
+  authenticated: boolean;
+  userId: string;
+}
+
+const codeClients = new Map<string, CodeClient>();
+
+function generateCodeClientId(): string {
+  return `code-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+const sendCode = (ws: WebSocket, message: object) => {
+  if (ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify(message));
+  }
+};
+
+async function handleCodeWebSocketConnection(ws: WebSocket, req: any, cookies: string, passwordHeader: string) {
+  const clientId = generateCodeClientId();
+  const client: CodeClient = {
+    ws,
+    authenticated: false,
+    userId: 'local',
+  };
+
+  codeClients.set(clientId, client);
+
+  ws.on('message', async (data) => {
+    try {
+      const message = JSON.parse(data.toString());
+
+      switch (message.type) {
+        case 'init': {
+          const providedPassword = message.password || passwordHeader;
+          const { verifyPassword } = await import('@/lib/auth');
+          const isValid = providedPassword && verifyPassword(providedPassword);
+          
+          if (isValid) {
+            client.authenticated = true;
+            await syncIn();
+            const sessions = edithCodeManager.listSessions('local');
+            sendCode(ws, {
+              type: 'session_list',
+              sessions,
+            });
+          } else {
+            sendCode(ws, {
+              type: 'error',
+              error: 'Invalid password',
+            });
+            ws.close();
+          }
+          break;
+        }
+
+        case 'join': {
+          if (!client.authenticated) {
+            sendCode(ws, { type: 'error', error: 'Not authenticated' });
+            break;
+          }
+          const session = edithCodeManager.getSession(message.sessionId);
+          if (session) {
+            sendCode(ws, {
+              type: 'session_updated',
+              session,
+            });
+          }
+          break;
+        }
+
+        case 'create_session': {
+          if (!client.authenticated) {
+            sendCode(ws, { type: 'error', error: 'Not authenticated' });
+            break;
+          }
+          const session = edithCodeManager.createSession({
+            userId: 'local',
+            title: message.session.title,
+            goal: message.session.goal,
+            repository: message.session.repository,
+            branch: message.session.branch,
+            workspacePath: message.session.workspacePath,
+            mode: message.session.mode,
+          });
+          await syncOut();
+          sendCode(ws, {
+            type: 'session_created',
+            session,
+          });
+          break;
+        }
+
+        case 'chat': {
+          if (!client.authenticated) {
+            sendCode(ws, { type: 'error', error: 'Not authenticated' });
+            break;
+          }
+          const sessionId = message.sessionId;
+          const session = edithCodeManager.getSession(sessionId);
+          if (!session) {
+            sendCode(ws, { type: 'error', error: 'Session not found' });
+            break;
+          }
+          
+          // Echo user message
+          const userMsg = {
+            id: crypto.randomUUID(),
+            role: 'user' as const,
+            content: message.message,
+            timestamp: Date.now(),
+          };
+          sendCode(ws, {
+            type: 'chat_message',
+            message: userMsg,
+          });
+          
+          // For now, just echo back - in a real implementation this would call the AI
+          const assistantMsg = {
+            id: crypto.randomUUID(),
+            role: 'assistant' as const,
+            content: `Received: ${message.message}`,
+            timestamp: Date.now(),
+          };
+          sendCode(ws, {
+            type: 'chat_message',
+            message: assistantMsg,
+          });
+          break;
+        }
+
+        case 'get_file_tree': {
+          if (!client.authenticated) {
+            sendCode(ws, { type: 'error', error: 'Not authenticated' });
+            break;
+          }
+          // Placeholder - in a real implementation this would read the workspace
+          sendCode(ws, {
+            type: 'file_tree',
+            tree: [],
+          });
+          break;
+        }
+
+        case 'get_diff': {
+          if (!client.authenticated) {
+            sendCode(ws, { type: 'error', error: 'Not authenticated' });
+            break;
+          }
+          const changes = edithCodeManager.getFileChanges(message.sessionId);
+          const fileChange = changes.find(c => c.path === message.filePath);
+          sendCode(ws, {
+            type: 'file_diff',
+            diff: fileChange?.diff || '',
+          });
+          break;
+        }
+
+        case 'approval_response': {
+          if (!client.authenticated) {
+            sendCode(ws, { type: 'error', error: 'Not authenticated' });
+            break;
+          }
+          const session = edithCodeManager.getSession(message.sessionId);
+          if (session) {
+            edithCodeManager.setApproval(message.sessionId, message.approved);
+            await syncOut();
+            sendCode(ws, {
+              type: 'approval_response',
+              id: message.id,
+              approved: message.approved,
+            });
+          }
+          break;
+        }
+
+        default:
+          sendCode(ws, {
+            type: 'error',
+            error: `Unknown message type: ${message.type}`,
+          });
+      }
+    } catch (error) {
+      sendCode(ws, {
+        type: 'error',
+        error: error instanceof Error ? error.message : 'Failed to process message',
+      });
+    }
+  });
+
+  ws.on('close', () => {
+    codeClients.delete(clientId);
+  });
+
+  ws.on('error', (error) => {
+    console.error('Code WebSocket error:', error);
+    codeClients.delete(clientId);
+  });
+}
+
 app.prepare().then(() => {
   const server = createServer(async (req, res) => {
     const parsedUrl = parse(req.url!, true);
@@ -639,6 +842,40 @@ app.prepare().then(() => {
       
       wss.on('connection', (ws, req) => {
         handleWebSocketConnection(ws, req, cookies, password);
+      });
+      
+      return;
+    }
+    
+    if (parsedUrl.pathname === '/api/edith-code/ws') {
+      const cookies = req.headers.cookie || '';
+      const password = req.headers['x-app-password'] as string || '';
+      
+      const wss = new WebSocketServer({ noServer: true });
+      
+      wss.handleUpgrade(req, req.socket, Buffer.alloc(0), (ws) => {
+        wss.emit('connection', ws, req);
+      });
+      
+      wss.on('connection', (ws, req) => {
+        handleCodeWebSocketConnection(ws, req, cookies, password);
+      });
+      
+      return;
+    }
+    
+    if (parsedUrl.pathname === '/api/notifications/ws') {
+      const cookies = req.headers.cookie || '';
+      const password = req.headers['x-app-password'] as string || '';
+      
+      const wss = new WebSocketServer({ noServer: true });
+      
+      wss.handleUpgrade(req, req.socket, Buffer.alloc(0), (ws) => {
+        wss.emit('connection', ws, req);
+      });
+      
+      wss.on('connection', (ws, req) => {
+        handleNotificationWebSocketConnection(ws, req, cookies, password);
       });
       
       return;

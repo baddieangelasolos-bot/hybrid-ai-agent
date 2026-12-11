@@ -1,5 +1,5 @@
 import { TaskRecord, TaskQueueOptions, DEFAULT_QUEUE_OPTIONS, TaskStatus, DeadLetterEntry } from './types';
-import { TaskStore, defaultTaskStore } from './store';
+import { TaskStore, defaultTaskStore } from './store/task-store';
 
 interface QueueStats {
   total: number;

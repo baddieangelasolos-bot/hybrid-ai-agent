@@ -7,55 +7,13 @@
  * marked "dirty", and replayed automatically once Drive is healthy again.
  */
 
+import type { StorageMode, FailureReason, StorageStatus, SaveResult, LoadResult, StorageListItem, StorageEntry, LocalBackend } from './storage/types';
+
 export const MEMORY_CATEGORIES_KEY = 'memory/categories';
 
-export type StorageMode = 'drive' | 'local';
-export type FailureReason = 'not-configured' | 'auth' | 'quota' | 'offline' | 'timeout' | 'app-auth' | 'error';
+export type { StorageMode, FailureReason, StorageStatus, SaveResult, LoadResult, StorageListItem };
 
-export interface StorageStatus {
-  mode: StorageMode;
-  reason: FailureReason | null;
-  message: string;
-  pending: number;
-  lastSyncAt: number | null;
-  checking: boolean;
-}
-
-export interface SaveResult {
-  ok: boolean;
-  mode: StorageMode;
-  queued: boolean;
-  key: string;
-}
-
-export interface LoadResult<T> {
-  value: T | null;
-  source: 'drive' | 'local' | 'none';
-}
-
-export interface StorageListItem {
-  key: string;
-  updatedAt: number;
-}
-
-interface StoredDoc {
-  key: string;
-  value: string;
-  updatedAt: number;
-  dirty: boolean;
-  deleted: boolean;
-}
-
-interface LocalBackend {
-  get(key: string): Promise<StoredDoc | undefined>;
-  put(doc: StoredDoc): Promise<void>;
-  remove(key: string): Promise<void>;
-  all(): Promise<StoredDoc[]>;
-}
-
-type RemoteResult =
-  | { ok: true; status: number; data: Record<string, unknown> }
-  | { ok: false; status: number; reason: FailureReason; message: string };
+interface StoredDoc extends StorageEntry {}
 
 const KEY_RE = /^[A-Za-z0-9._/-]{1,120}$/;
 const REQUEST_TIMEOUT_MS = 9000;
@@ -81,6 +39,10 @@ const SKIP_MS: Record<FailureReason, number> = {
   'app-auth': 30 * 1000,
   error: 30 * 1000,
 };
+
+type RemoteResult =
+  | { ok: true; status: number; data: Record<string, unknown> }
+  | { ok: false; status: number; reason: FailureReason; message: string };
 
 /* ------------------------------ local backends ------------------------------ */
 

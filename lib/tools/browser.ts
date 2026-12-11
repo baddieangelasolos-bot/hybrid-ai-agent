@@ -1,6 +1,6 @@
 import { tool } from 'ai';
 import { z } from 'zod';
-import { browserManager, BrowserSession } from '../browser/manager';
+import { browserManager, BrowserSession } from '../browser/manager/manager';
 import { errMsg } from '../http';
 import { redactSecrets } from '../security';
 

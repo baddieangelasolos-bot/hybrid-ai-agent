@@ -10,7 +10,7 @@ import { AGENTS, AGENT_ORDER, effectiveChain, type AgentId, type ToolGroup, type
 import { MODEL_BY_KEY, PROVIDER_LABEL, SPECIAL_MODELS } from '@/lib/models';
 import { STATE_COLOR, STATE_LABEL, useModelHealth } from '@/lib/useHealth';
 
-const TOOL_LABEL: Record<ToolGroup, string> = { repo: 'GitHub + Vercel', selfrepo: 'Self-Modifier connection (own repo + Vercel project)', web: 'Web search', browser: 'Browser automation', image: 'Image generation', study: 'Quizzes + flashcards', workspace: 'File workspace', research: 'Deep research + citations', utility: 'Calculator, clock, to-do, clipboard, notices', files: 'Files in attached zips', board: 'Whiteboard', mcp: 'Your MCP servers', delegate: 'Agent delegation' };
+const TOOL_LABEL: Record<ToolGroup, string> = { repo: 'GitHub + Vercel', selfrepo: 'Self-Modifier connection (own repo + Vercel project)', web: 'Web search', browser: 'Browser automation', image: 'Image generation', study: 'Quizzes + flashcards', workspace: 'File workspace', research: 'Deep research + citations', utility: 'Calculator, clock, to-do, clipboard, notices', files: 'Files in attached zips', board: 'Whiteboard', mcp: 'Your MCP servers', delegate: 'Agent delegation', coding: 'Coding sessions' };
 const EFFORTS: Effort[] = ['minimal', 'low', 'medium', 'high'];
 
 export default function AgentsPage() {

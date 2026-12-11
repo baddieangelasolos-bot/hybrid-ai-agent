@@ -15,6 +15,7 @@ import { saveMemoryFact, findSimilarFacts, mergeSimilarFacts, manageMemoryCatego
 import { renderMultiFileWorkspace } from './core/workspace';
 import { deepResearch, quickResearch, verifyClaims, multiSearch, readPage } from './research';
 import { delegateTask, delegateParallel } from './core/delegate';
+import { createCodingSession, listCodingSessions, getCodingSession, setCodingSessionMode, approveCodingSession } from './coding';
 import {
   browserNavigate,
   browserClick,
@@ -76,6 +77,13 @@ const TOOL_GROUP_MAP: Record<ToolGroup, () => ToolDef[]> = {
     toToolDef(searchMemoryByCategory, 'read'),
     toToolDef(getMemoryCategories, 'read'),
     toToolDef(getCategoryInsights, 'read'),
+  ],
+  coding: () => [
+    toToolDef(createCodingSession, 'write'),
+    toToolDef(listCodingSessions, 'read'),
+    toToolDef(getCodingSession, 'read'),
+    toToolDef(setCodingSessionMode, 'write'),
+    toToolDef(approveCodingSession, 'write'),
   ],
   research: () => [
     toToolDef(deepResearch, 'read'),
@@ -149,5 +157,5 @@ export function buildToolsFor(opts: BuildToolsOpts = {}): ToolDef[] {
 }
 
 export function listToolGroups(): ToolGroup[] {
-  return ['repo', 'selfrepo', 'web', 'browser', 'image', 'study', 'workspace', 'research', 'delegate', 'utility', 'files', 'board', 'mcp'];
+  return ['repo', 'selfrepo', 'web', 'browser', 'image', 'study', 'workspace', 'research', 'delegate', 'utility', 'files', 'board', 'mcp', 'coding'];
 }

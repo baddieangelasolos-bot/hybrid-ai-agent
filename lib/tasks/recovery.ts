@@ -1,5 +1,5 @@
 import type { TaskRecord, TaskStatus } from './types';
-import { TaskStore } from './store';
+import { TaskStore } from './store/task-store';
 
 export interface RecoveryResult {
   recovered: number;

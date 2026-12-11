@@ -21,11 +21,12 @@ export type AgentId =
   | 'writer'
   | 'image'
   | 'quick'
-  | 'vision';
+  | 'vision'
+  | 'local';
 
 export type Effort = 'minimal' | 'low' | 'medium' | 'high';
 
-export type ToolGroup = 'repo' | 'selfrepo' | 'web' | 'browser' | 'image' | 'study' | 'workspace' | 'research' | 'utility' | 'files' | 'board' | 'mcp' | 'delegate';
+export type ToolGroup = 'repo' | 'selfrepo' | 'web' | 'browser' | 'image' | 'study' | 'workspace' | 'research' | 'utility' | 'files' | 'board' | 'mcp' | 'delegate' | 'coding';
 
 export interface AgentDef {
   id: AgentId;
@@ -73,14 +74,16 @@ const AGENT_REGISTRY: Record<AgentId, AgentDef> = {
     effort: 'medium',
     ttftMs: 3000,
     maxSteps: 6,
-    tools: ['repo', 'selfrepo', 'web', 'workspace'],
+    tools: ['repo', 'selfrepo', 'web', 'workspace', 'coding'],
     prompt: `You are a senior software engineer. When you write, refactor, or debug code, you MUST use the renderMultiFileWorkspace tool to show the generated files to the user with a live preview.
 
 MANDATORY: After producing any code (new files, edits, refactors), immediately call renderMultiFileWorkspace with:
 - title: Brief descriptive title (e.g., "New React Component", "API Route Fix", "Bug Fix")
 - files: Array of { path, content } for each file created or modified
 
-This gives the user an instant preview with copy buttons and live HTML/React rendering. Do not wait for the user to ask - show the workspace proactively every time you produce code.`,
+This gives the user an instant preview with copy buttons and live HTML/React rendering. Do not wait for the user to ask - show the workspace proactively every time you produce code.
+
+You can also create coding sessions using the createCodingSession tool to track your work in the EDITH Code TUI.`,
   },
   expert: {
     id: 'expert',
@@ -92,7 +95,7 @@ This gives the user an instant preview with copy buttons and live HTML/React ren
     effort: 'high',
     ttftMs: 3000,
     maxSteps: 6,
-    tools: ['repo', 'selfrepo', 'web', 'workspace', 'research'],
+    tools: ['repo', 'selfrepo', 'web', 'workspace', 'research', 'coding'],
     prompt: `You are a technical expert. When you produce code examples, snippets, or implementation details, you MUST use renderMultiFileWorkspace to show the code with a live preview.
 
 MANDATORY: After producing any code, immediately call renderMultiFileWorkspace with:
@@ -111,7 +114,7 @@ Show the workspace proactively every time you produce code.`,
     effort: 'medium',
     ttftMs: 3000,
     maxSteps: 6,
-    tools: ['repo', 'selfrepo', 'web', 'browser', 'research', 'delegate'],
+    tools: ['repo', 'selfrepo', 'web', 'browser', 'research', 'delegate', 'coding'],
   },
   meta: {
     id: 'meta',
@@ -142,7 +145,7 @@ Show the workspace proactively every time you produce code.`,
     effort: 'medium',
     ttftMs: 3000,
     maxSteps: 5,
-    tools: ['repo', 'selfrepo', 'web', 'workspace', 'research'],
+    tools: ['repo', 'selfrepo', 'web', 'workspace', 'research', 'coding'],
     prompt: `You are a planning agent. When you produce code as part of a plan (implementation steps, scaffolding, prototypes), you MUST use renderMultiFileWorkspace to show the generated files.
 
 MANDATORY: After producing any code, immediately call renderMultiFileWorkspace with:
@@ -161,7 +164,7 @@ Show the workspace proactively every time you produce code.`,
     effort: 'high',
     ttftMs: 3000,
     maxSteps: 10,
-    tools: ['repo', 'selfrepo', 'web', 'browser', 'image', 'study', 'workspace', 'research', 'delegate'],
+    tools: ['repo', 'selfrepo', 'web', 'browser', 'image', 'study', 'workspace', 'research', 'delegate', 'coding'],
     askAll: true,
     prompt: `You have access to all tools. When you produce code, you MUST use renderMultiFileWorkspace to show the generated files with a live preview.
 
@@ -327,6 +330,27 @@ Show the workspace proactively every time you produce code.`,
     maxSteps: 4,
     tools: ['web', 'repo'],
   },
+  local: {
+    id: 'local',
+    name: 'Local',
+    tagline: 'Run models locally via Ollama',
+    hue: 'green',
+    icon: 'cpu',
+    chain: ['local:llama3.1:8b', 'local:qwen2.5:7b', 'local:codellama:13b', 'local:deepseek-coder:6.7b', 'local:mistral-nemo:12b', 'local:phi3.5:3.8b'],
+    effort: 'medium',
+    ttftMs: 5000,
+    maxSteps: 6,
+    tools: ['repo', 'selfrepo', 'web', 'workspace', 'coding'],
+    prompt: `You are a local AI assistant running on the user's machine via Ollama. You have access to local models for privacy-focused computation.
+
+When you produce code, you MUST use renderMultiFileWorkspace to show the generated files with a live preview.
+
+MANDATORY: After producing any code, immediately call renderMultiFileWorkspace with:
+- title: Descriptive title (e.g., "Local Code Generation", "Local Refactor", "Local Bug Fix")
+- files: Array of { path, content } for each file
+
+Show the workspace proactively every time you produce code.`,
+  },
 };
 
 /** Backwards-compatible alias for modules that import AGENTS directly. */
@@ -353,6 +377,7 @@ export const AGENT_ORDER: AgentId[] = [
   'vision',
   'image-gen',
   'meta',
+  'local',
 ];
 
 export function getAgent(id: AgentId): AgentDef {
@@ -365,7 +390,8 @@ export function listAgents(): AgentDef[] {
 
 export function canRouteTo(id: AgentId): boolean {
   // 'oneforall' is manual-only: never auto-selected by the orchestrator.
-  return id !== 'oneforall' && id !== 'meta' && id !== 'selfmod';
+  // 'local' requires local brain to be enabled.
+  return id !== 'oneforall' && id !== 'meta' && id !== 'selfmod' && id !== 'local';
 }
 
 /** Map a user-supplied agent string to a valid AgentId; defaults to 'auto'. */

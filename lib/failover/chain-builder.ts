@@ -1,10 +1,11 @@
 import { AGENTS, effectiveChain, type AgentId } from '../agents';
 import { catalogHas, kickCatalogRefresh, type Catalog } from '../catalog';
-import { MODEL_BY_KEY, providerConfigured, type ModelDef } from '../models';
+import { MODEL_BY_KEY, providerConfigured, type ModelDef, type Provider } from '../models';
 import { cooldownRemaining } from './cooldown';
 import type { ModelNode } from './types';
 import { createNode } from './node-factory';
 import type { Chain, ChainRequest } from './types';
+import { getLocalBrainManager } from '../local-brain/manager';
 
 export function getChain(req: ChainRequest): Chain {
   kickCatalogRefresh();
@@ -16,11 +17,27 @@ export function getChain(req: ChainRequest): Chain {
   const override = req.agent === 'auto' ? primaryGroq && 'groq:' + primaryGroq : primaryGemini && 'gemini:' + primaryGemini;
   if (override && MODEL_BY_KEY[override]) keys.unshift(override);
 
+  const localManager = getLocalBrainManager();
+  const localEnabled = localManager.isEnabled();
+  const localAvailable = localEnabled && localManager.shouldUseLocal();
+
+  if (localAvailable) {
+    const localModels = localManager.getAllModels();
+    for (const model of localModels) {
+      if (model.status === 'available') {
+        const key = `local:${model.id}`;
+        if (!keys.includes(key)) {
+          keys.push(key);
+        }
+      }
+    }
+  }
+
   const nodes: ModelNode[] = [];
   for (const key of [...new Set(keys)]) {
     const def = MODEL_BY_KEY[key];
     if (!def) continue;
-    if (def.provider !== 'kilo' && !providerConfigured(def.provider)) {
+    if (def.provider !== 'kilo' && def.provider !== 'local' && !providerConfigured(def.provider)) {
       skipped.push({ key, why: 'no API key' });
       continue;
     }
@@ -36,7 +53,7 @@ export function getChain(req: ChainRequest): Chain {
       skipped.push({ key, why: 'no tool calling' });
       continue;
     }
-    if (!catalogHas(def.provider, def.id)) {
+    if (def.provider !== 'local' && !catalogHas(def.provider, def.id)) {
       skipped.push({ key, why: 'not in provider catalog' });
       continue;
     }

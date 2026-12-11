@@ -1,27 +1,10 @@
-import { synced } from '@/lib/tasks/sync';
 import { requireAuth } from '@/lib/auth';
-import { errMsg, json } from '@/lib/http';
-import { defaultTaskQueue } from '@/lib/tasks/queue';
+import { json, errMsg } from '@/lib/http';
+import { notificationStore } from '@/lib/notifications/store';
+import { NotificationQuery, CreateNotificationInput } from '@/lib/notifications/types';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
-
-export interface Notification {
-  id: string;
-  userId: string;
-  taskId?: string;
-  type: 'task-completed' | 'task-failed' | 'task-needs-approval' | 'task-paused-quota' | 'checkpoint-ready' | 'deployment-completed';
-  title: string;
-  message: string;
-  read: boolean;
-  createdAt: number;
-  linkTo?: string;
-}
-
-const NOTIFICATIONS_PREFIX = 'notifications/';
-
-// In-memory notification store for dedup
-const notificationsStore = new Map<string, Notification>();
 
 async function handleGET(req: Request): Promise<Response> {
   const denied = await requireAuth(req);
@@ -30,100 +13,90 @@ async function handleGET(req: Request): Promise<Response> {
   const { searchParams } = new URL(req.url);
   const userId = searchParams.get('userId') ?? 'default';
   const unreadOnly = searchParams.get('unread') === 'true';
+  const type = searchParams.get('type') as NotificationQuery['type'] | undefined;
+  const level = searchParams.get('level') as NotificationQuery['level'] | undefined;
+  const limit = parseInt(searchParams.get('limit') || '50', 10);
+  const offset = parseInt(searchParams.get('offset') || '0', 10);
+  const since = searchParams.get('since') ? parseInt(searchParams.get('since')!, 10) : undefined;
+  const until = searchParams.get('until') ? parseInt(searchParams.get('until')!, 10) : undefined;
 
-  // Load notifications from storage (simplified - using task events as notification source)
-  const tasks = defaultTaskQueue.getStore().listByUser(userId);
-  const notifications: Notification[] = [];
+  const query: NotificationQuery = {
+    userId,
+    unreadOnly,
+    type,
+    level,
+    limit,
+    offset,
+    since,
+    until,
+  };
 
-  for (const task of tasks) {
-    const events = defaultTaskQueue.getStore().getEvents(task.id);
-    for (const event of events) {
-      if (event.type === 'status_change') {
-        notifications.push({
-          id: `${task.id}-${event.timestamp}`,
-          userId,
-          taskId: task.id,
-          type: mapStatusToNotificationType(task.status),
-          title: task.title,
-          message: event.message,
-          read: false,
-          createdAt: event.timestamp,
-          linkTo: `/taskbar`,
-        });
-      }
-    }
+  try {
+    const notifications = await notificationStore.list(query);
+    return json({ ok: true, notifications });
+  } catch (error) {
+    return json({ ok: false, code: 'internal-error', message: errMsg(error) }, 500);
   }
-
-  const filtered = unreadOnly ? notifications.filter((n) => !n.read) : notifications;
-  filtered.sort((a, b) => b.createdAt - a.createdAt);
-
-  return json({ ok: true, notifications: filtered });
 }
 
 async function handlePOST(req: Request): Promise<Response> {
   const denied = await requireAuth(req);
   if (denied) return denied;
 
-  let body: { taskId?: string; type?: string; title?: string; message?: string; linkTo?: string };
+  let body: CreateNotificationInput;
   try {
-    body = (await req.json()) as any;
+    body = (await req.json()) as CreateNotificationInput;
   } catch {
     return json({ ok: false, code: 'bad-request', message: 'Invalid JSON body.' }, 400);
   }
 
-  if (!body.message) {
-    return json({ ok: false, code: 'bad-request', message: 'message is required.' }, 400);
+  if (!body.message || !body.title) {
+    return json({ ok: false, code: 'bad-request', message: 'title and message are required.' }, 400);
   }
 
-  // Deduplication: check for existing notification with same message and taskId
-  const dedupKey = `${body.taskId || 'none'}:${body.message}`;
-  const existing = notificationsStore.get(dedupKey);
-  if (existing) {
-    return json({ ok: true, notification: existing, duplicate: true });
+  if (!body.userId) {
+    body.userId = 'default';
   }
 
-  const notification: Notification = {
-    id: crypto.randomUUID(),
-    userId: 'default',
-    taskId: body.taskId,
-    type: (body.type as any) ?? 'task-completed',
-    title: body.title ?? 'Notification',
-    message: body.message,
-    read: false,
-    createdAt: Date.now(),
-    linkTo: body.linkTo,
-  };
-
-  notificationsStore.set(dedupKey, notification);
-  return json({ ok: true, notification, duplicate: false });
+  try {
+    const notification = await notificationStore.create(body);
+    return json({ ok: true, notification, duplicate: false });
+  } catch (error) {
+    return json({ ok: false, code: 'internal-error', message: errMsg(error) }, 500);
+  }
 }
 
 async function handlePATCH(req: Request): Promise<Response> {
   const denied = await requireAuth(req);
   if (denied) return denied;
 
-  let body: { notificationId?: string; read?: boolean };
+  let body: { notificationId?: string; read?: boolean; markAllAsRead?: boolean; userId?: string };
   try {
     body = (await req.json()) as any;
   } catch {
     return json({ ok: false, code: 'bad-request', message: 'Invalid JSON body.' }, 400);
   }
 
-  if (!body.notificationId) {
-    return json({ ok: false, code: 'bad-request', message: 'notificationId is required.' }, 400);
-  }
+  const userId = body.userId ?? 'default';
 
-  // Mark notification as read (simplified - just acknowledge)
-  return json({ ok: true, notificationId: body.notificationId, read: body.read ?? true });
-}
+  try {
+    if (body.markAllAsRead) {
+      const count = await notificationStore.markAllAsRead(userId);
+      return json({ ok: true, markedCount: count });
+    }
 
-function mapStatusToNotificationType(status: string): Notification['type'] {
-  switch (status) {
-    case 'completed': return 'task-completed';
-    case 'failed': return 'task-failed';
-    case 'waiting_approval': return 'task-needs-approval';
-    case 'paused': return 'task-paused-quota';
-    default: return 'task-completed';
+    if (!body.notificationId) {
+      return json({ ok: false, code: 'bad-request', message: 'notificationId is required.' }, 400);
+    }
+
+    const notification = await notificationStore.markAsRead(body.notificationId);
+    if (!notification) {
+      return json({ ok: false, code: 'not-found', message: 'Notification not found.' }, 404);
+    }
+
+    return json({ ok: true, notification });
+  } catch (error) {
+    return json({ ok: false, code: 'internal-error', message: errMsg(error) }, 500);
   }
 }
 
@@ -131,17 +104,37 @@ async function handleDELETE(req: Request): Promise<Response> {
   const denied = await requireAuth(req);
   if (denied) return denied;
 
-  let body: { notificationId?: string };
+  let body: { notificationId?: string; deleteAll?: boolean; userId?: string };
   try {
     body = (await req.json()) as any;
   } catch {
     return json({ ok: false, code: 'bad-request', message: 'Invalid JSON body.' }, 400);
   }
 
-  return json({ ok: true, notificationId: body.notificationId, deleted: true });
+  const userId = body.userId ?? 'default';
+
+  try {
+    if (body.deleteAll) {
+      const count = await notificationStore.deleteAll(userId);
+      return json({ ok: true, deletedCount: count });
+    }
+
+    if (!body.notificationId) {
+      return json({ ok: false, code: 'bad-request', message: 'notificationId is required.' }, 400);
+    }
+
+    const deleted = await notificationStore.delete(body.notificationId);
+    if (!deleted) {
+      return json({ ok: false, code: 'not-found', message: 'Notification not found.' }, 404);
+    }
+
+    return json({ ok: true, notificationId: body.notificationId, deleted: true });
+  } catch (error) {
+    return json({ ok: false, code: 'internal-error', message: errMsg(error) }, 500);
+  }
 }
 
-export const GET = synced(handleGET);
-export const POST = synced(handlePOST);
-export const PATCH = synced(handlePATCH);
-export const DELETE = synced(handleDELETE);
+export const GET = handleGET;
+export const POST = handlePOST;
+export const PATCH = handlePATCH;
+export const DELETE = handleDELETE;

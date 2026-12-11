@@ -5,7 +5,7 @@
  * (a free call that uses no tokens), so a retired or misspelled id is skipped, never fatal.
  */
 
-export type Provider = 'groq' | 'gemini' | 'sambanova' | 'openrouter' | 'kilo';
+export type Provider = 'groq' | 'gemini' | 'sambanova' | 'openrouter' | 'kilo' | 'local';
 export type Tier = 'frontier' | 'strong' | 'fast' | 'tiny';
 export type ReasoningKind = 'gemini' | 'gpt-oss' | 'qwen' | 'none';
 
@@ -71,6 +71,18 @@ export const MODELS: ModelDef[] = [
   def({ provider: 'openrouter', id: 'deepseek-ai/deepseek-r1:free', label: 'DeepSeek R1', tier: 'frontier', vision: false, docs: false, tools: true, ctx: 128_000, maxOut: 8192, reasoning: 'none', free: 'Free tier via OpenRouter', best: 'Advanced reasoning, math, step-by-step' }),
   def({ provider: 'openrouter', id: 'nova-lite/nova-lite-v1:free', label: 'Supernova Lite', tier: 'fast', vision: false, docs: false, tools: true, ctx: 128_000, maxOut: 4096, reasoning: 'none', free: 'Free tier via OpenRouter', best: 'Fast general-purpose responses' }),
   def({ provider: 'openrouter', id: 'experimental/x-experimental:free', label: 'Experimental Lab Model', tier: 'strong', vision: false, docs: false, tools: true, ctx: 128_000, maxOut: 4096, reasoning: 'none', free: 'Free tier via OpenRouter', best: 'Experimental capabilities and edge features' }),
+
+  /* ----------------------------------- Local ------------------------------------ */
+  def({ provider: 'local', id: 'llama3.1:8b', label: 'Llama 3.1 8B', tier: 'strong', vision: false, docs: false, tools: true, ctx: 131_072, maxOut: 8192, reasoning: 'none', free: 'Local (Ollama)', best: 'Strong general-purpose local model' }),
+  def({ provider: 'local', id: 'llama3.1:70b', label: 'Llama 3.1 70B', tier: 'frontier', vision: false, docs: false, tools: true, ctx: 131_072, maxOut: 8192, reasoning: 'none', free: 'Local (Ollama)', best: 'Frontier local model for complex tasks' }),
+  def({ provider: 'local', id: 'qwen2.5:7b', label: 'Qwen 2.5 7B', tier: 'strong', vision: false, docs: false, tools: true, ctx: 131_072, maxOut: 8192, reasoning: 'qwen', free: 'Local (Ollama)', best: 'Strong coding and multilingual local model' }),
+  def({ provider: 'local', id: 'qwen2.5:32b', label: 'Qwen 2.5 32B', tier: 'frontier', vision: false, docs: false, tools: true, ctx: 131_072, maxOut: 8192, reasoning: 'qwen', free: 'Local (Ollama)', best: 'Frontier coding and reasoning local model' }),
+  def({ provider: 'local', id: 'codellama:13b', label: 'CodeLlama 13B', tier: 'strong', vision: false, docs: false, tools: true, ctx: 131_072, maxOut: 8192, reasoning: 'none', free: 'Local (Ollama)', best: 'Specialized code generation local model' }),
+  def({ provider: 'local', id: 'deepseek-coder:6.7b', label: 'DeepSeek Coder 6.7B', tier: 'strong', vision: false, docs: false, tools: true, ctx: 131_072, maxOut: 8192, reasoning: 'none', free: 'Local (Ollama)', best: 'Specialized code generation local model' }),
+  def({ provider: 'local', id: 'mistral-nemo:12b', label: 'Mistral Nemo 12B', tier: 'strong', vision: false, docs: false, tools: true, ctx: 131_072, maxOut: 8192, reasoning: 'none', free: 'Local (Ollama)', best: 'Multilingual reasoning local model' }),
+  def({ provider: 'local', id: 'phi3.5:3.8b', label: 'Phi 3.5 Mini', tier: 'fast', vision: false, docs: false, tools: true, ctx: 131_072, maxOut: 8192, reasoning: 'none', free: 'Local (Ollama)', best: 'Fast lightweight local model' }),
+  def({ provider: 'local', id: 'llava:7b', label: 'LLaVA 7B', tier: 'strong', vision: true, docs: false, tools: true, ctx: 131_072, maxOut: 8192, reasoning: 'none', free: 'Local (Ollama)', best: 'Vision-capable local model' }),
+  def({ provider: 'local', id: 'nomic-embed-text:latest', label: 'Nomic Embed Text', tier: 'tiny', vision: false, docs: false, tools: false, ctx: 8192, maxOut: 512, reasoning: 'none', free: 'Local (Ollama)', best: 'Local embedding model' }),
 ];
 
 export const MODEL_BY_KEY: Record<string, ModelDef> = Object.fromEntries(MODELS.map((m) => [m.key, m]));
@@ -94,10 +106,11 @@ export const SPECIAL_MODELS: SpecialModel[] = [
   { id: 'canopylabs/orpheus-arabic-saudi', provider: 'groq', label: 'Orpheus Arabic', role: 'Text-to-speech (reserved)', note: 'Needs one-time terms acceptance in the Groq console' },
 ];
 
-export const PROVIDER_LABEL: Record<Provider, string> = { groq: 'Groq', gemini: 'Google AI Studio', sambanova: 'SambaNova', kilo: 'Kilo Gateway', openrouter: 'OpenRouter' };
-export const PROVIDER_ENV: Record<Provider, string> = { groq: 'GROQ_API_KEY', gemini: 'GEMINI_API_KEY', sambanova: 'SAMBANOVA_API_KEY', kilo: 'KILO_API_KEY', openrouter: 'OPENROUTER_API_KEY' };
-export const PROVIDER_PRIORITY: Provider[] = ['groq', 'gemini', 'kilo', 'sambanova', 'openrouter'];
+export const PROVIDER_LABEL: Record<Provider, string> = { groq: 'Groq', gemini: 'Google AI Studio', sambanova: 'SambaNova', kilo: 'Kilo Gateway', openrouter: 'OpenRouter', local: 'Local (Ollama)' };
+export const PROVIDER_ENV: Record<Provider, string> = { groq: 'GROQ_API_KEY', gemini: 'GEMINI_API_KEY', sambanova: 'SAMBANOVA_API_KEY', kilo: 'KILO_API_KEY', openrouter: 'OPENROUTER_API_KEY', local: '' };
+export const PROVIDER_PRIORITY: Provider[] = ['groq', 'gemini', 'kilo', 'sambanova', 'openrouter', 'local'];
 
 export function providerConfigured(p: Provider): boolean {
+  if (p === 'local') return true;
   return Boolean(process.env[PROVIDER_ENV[p]]?.trim());
 }

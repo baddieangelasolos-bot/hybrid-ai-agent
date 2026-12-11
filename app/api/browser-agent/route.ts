@@ -1,6 +1,6 @@
 import { requireAuth } from '@/lib/auth';
 import { errMsg, json } from '@/lib/http';
-import { getBrowserManager } from '@/lib/browser/manager';
+import { getBrowserManager } from '@/lib/browser/manager/manager';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;

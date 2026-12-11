@@ -57,7 +57,7 @@ export function buildFreeChain(preferredKeys: string[], policy: FreeOnlyPolicy =
 
 /** Check provider health and return free models grouped by provider. */
 export function getFreeModelsByProvider(policy: FreeOnlyPolicy = DEFAULT_FREE_ONLY_POLICY): Record<Provider, ModelDef[]> {
-  const out: Record<Provider, ModelDef[]> = { groq: [], gemini: [], sambanova: [], kilo: [], openrouter: [] };
+  const out: Record<Provider, ModelDef[]> = { groq: [], gemini: [], sambanova: [], kilo: [], openrouter: [], local: [] };
   for (const m of MODELS) {
     if (isModelFree(m, policy)) {
       out[m.provider].push(m);
