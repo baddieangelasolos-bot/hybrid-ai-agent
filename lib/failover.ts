@@ -53,6 +53,22 @@ const kiloFetch: typeof fetch = async (input, init) => {
   return res;
 };
 
+/** SambaNova serves GLM at maximum reasoning by default (slow). Ask for low reasoning so the first token arrives in time. */
+const sambaFetch: typeof fetch = async (input, init) => {
+  try {
+    if (typeof init?.body === 'string') {
+      const body = JSON.parse(init.body) as Record<string, unknown>;
+      if (typeof body.model === 'string' && /^GLM/i.test(body.model) && body.reasoning_effort === undefined) {
+        body.reasoning_effort = 'low';
+        return fetch(input, { ...init, body: JSON.stringify(body) });
+      }
+    }
+  } catch {
+    /* not JSON: send unchanged */
+  }
+  return fetch(input, init);
+};
+
 function createNode(def: ModelDef): ModelNode | null {
   if (def.provider !== 'kilo' && !providerConfigured(def.provider)) return null;
   if ((def.provider === 'kilo' || def.provider === 'openrouter') && !isFreeModelId(def.id)) return null;
@@ -81,7 +97,7 @@ function createNode(def: ModelDef): ModelNode | null {
       (process.env.EXPERIMENTAL_LAB_BASE_URL as string).trim().replace(/\/+$/, '');
     // The Experimental Lab model name comes from the environment, so the real name can be set without a code change.
     const modelId = def.provider === 'experimental' ? process.env.EXPERIMENTAL_LAB_MODEL?.trim() || def.id : def.id;
-    create = () => createOpenAICompatible({ name: def.provider, apiKey: process.env[PROVIDER_ENV[def.provider]] as string, baseURL: base }).chatModel(modelId);
+    create = () => createOpenAICompatible({ name: def.provider, apiKey: process.env[PROVIDER_ENV[def.provider]] as string, baseURL: base, ...(def.provider === 'sambanova' ? { fetch: sambaFetch } : {}) }).chatModel(modelId);
   } else if (def.provider === 'kilo') {
     create = () =>
       createOpenAICompatible({

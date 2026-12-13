@@ -52,10 +52,10 @@ const OR = 'openrouter:openai/gpt-oss-120b:free';
 // Free-tier providers the owner added keys for. Models without a key (or no longer listed) are skipped automatically.
 const M = {
   LARGE: 'mistral:mistral-large-latest', MEDIUM: 'mistral:mistral-medium-latest', SMALL: 'mistral:mistral-small-latest', CODE: 'mistral:codestral-latest',
-  MAG: 'mistral:magistral-medium-latest', MAGS: 'mistral:magistral-small-latest', NEMO: 'mistral:open-mistral-nemo', MIN8: 'mistral:ministral-8b-latest', MIN3: 'mistral:ministral-3b-latest',
+  MAG: 'mistral:magistral-medium-latest', MAGS: 'mistral:magistral-small-latest', MIN8: 'mistral:ministral-8b-latest', MIN3: 'mistral:ministral-3b-latest',
 };
 const S = { OSS: 'sambanova:gpt-oss-120b', MM: 'sambanova:MiniMax-M3.1-Flash', GEM: 'sambanova:gemma-4-31B-it', GLM: 'sambanova:GLM-5.3' };
-const D = { FLASH: 'deepseek:deepseek-v4-flash', PRO: 'deepseek:deepseek-v4-pro' };
+const D = { FLASH: 'deepseek:deepseek-flash', PRO: 'deepseek:deepseek-v4-pro' };
 const X = 'experimental:lab-model';
 
 /** Inserts the extra models just before the community gateways (Kilo, OpenRouter), keeping the original order of the rest. */
@@ -75,7 +75,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     tagline: 'Answers directly. Hands real work to the right specialist.',
     hue: '#7c8cff',
     icon: 'spark',
-    chain: place([Q.OSS120, Q.QWEN, Q.OSS20, G.L35, G.GM26, G.F38, G.F36, G.H, K.NV_LIGHT, K.ERNIE, K.AUTO, K.OR_POOL, K.NV_ULTRA, OR], [M.SMALL, S.OSS, M.MIN8, M.NEMO, X, D.FLASH]),
+    chain: place([Q.OSS120, Q.QWEN, Q.OSS20, G.L35, G.GM26, G.F38, G.F36, G.H, K.NV_LIGHT, K.ERNIE, K.AUTO, K.OR_POOL, K.NV_ULTRA, OR], [M.SMALL, S.OSS, M.MIN8, X, D.FLASH]),
     effort: 'low',
     ttftMs: 12000,
     maxSteps: 1,
@@ -202,7 +202,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     tagline: 'Instant short answers on the fastest models.',
     hue: '#facc15',
     icon: 'bolt',
-    chain: place([Q.OSS20, G.L35, G.GM26, Q.OSS120, G.L31, K.LFM, K.ERNIE, K.NV_LIGHT, K.AUTO, K.OR_POOL], [M.MIN8, M.SMALL, S.OSS, M.MIN3, M.NEMO, X, D.FLASH]),
+    chain: place([Q.OSS20, G.L35, G.GM26, Q.OSS120, G.L31, K.LFM, K.ERNIE, K.NV_LIGHT, K.AUTO, K.OR_POOL], [M.MIN8, M.SMALL, S.OSS, M.MIN3, X, D.FLASH]),
     effort: 'minimal',
     ttftMs: 8000,
     maxSteps: 1,
