@@ -79,8 +79,8 @@ export const MODELS: ModelDef[] = [
   /* ---- DeepSeek (pay-as-you-go, kept last so free models are tried first) ---- */
   def({ provider: 'deepseek', id: 'deepseek-flash', label: 'DeepSeek V4.1 Flash', tier: 'strong', vision: true, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Pay-as-you-go: uses your DeepSeek balance', best: 'Fast and capable' }),
   def({ provider: 'deepseek', id: 'deepseek-v4-pro', label: 'DeepSeek V4 Pro', tier: 'frontier', vision: false, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Pay-as-you-go: uses your DeepSeek balance', best: 'Deep reasoning and code' }),
-  /* ---- Experimental Lab (set EXPERIMENTAL_LAB_BASE_URL and EXPERIMENTAL_LAB_MODEL to switch it on) ---- */
-  def({ provider: 'experimental', id: 'lab-model', label: 'Experimental Lab Model', tier: 'strong', vision: false, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Your Experimental Lab key', best: 'Custom OpenAI-compatible endpoint' }),
+  /* ---- Experiential Labs (set EXPERIMENTAL_LAB_BASE_URL and EXPERIMENTAL_LAB_MODEL to switch it on) ---- */
+  def({ provider: 'experimental', id: 'lab-model', label: 'Experiential Labs model', tier: 'strong', vision: false, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Experiential Labs: included free on every plan (10 requests a minute per model)', best: 'Custom OpenAI-compatible endpoint' }),
 ];
 
 export const MODEL_BY_KEY: Record<string, ModelDef> = Object.fromEntries(MODELS.map((m) => [m.key, m]));
@@ -104,7 +104,7 @@ export const SPECIAL_MODELS: SpecialModel[] = [
   { id: 'canopylabs/orpheus-arabic-saudi', provider: 'groq', label: 'Orpheus Arabic', role: 'Text-to-speech (reserved)', note: 'Needs one-time terms acceptance in the Groq console' },
 ];
 
-export const PROVIDER_LABEL: Record<Provider, string> = { groq: 'Groq', gemini: 'Google AI Studio', kilo: 'Kilo Gateway', openrouter: 'OpenRouter', mistral: 'Mistral', deepseek: 'DeepSeek', sambanova: 'SambaNova', experimental: 'Experimental Lab' };
+export const PROVIDER_LABEL: Record<Provider, string> = { groq: 'Groq', gemini: 'Google AI Studio', kilo: 'Kilo Gateway', openrouter: 'OpenRouter', mistral: 'Mistral', deepseek: 'DeepSeek', sambanova: 'SambaNova', experimental: 'Experiential Labs' };
 export const PROVIDER_ENV: Record<Provider, string> = { groq: 'GROQ_API_KEY', gemini: 'GEMINI_API_KEY', kilo: 'KILO_API_KEY', openrouter: 'OPENROUTER_API_KEY', mistral: 'MISTRAL_API_KEY', deepseek: 'DEEPSEEK_API_KEY', sambanova: 'SAMBANOVA_API_KEY', experimental: 'EXPERIMENTAL_LAB_API_KEY' };
 
 export function providerConfigured(p: Provider): boolean {

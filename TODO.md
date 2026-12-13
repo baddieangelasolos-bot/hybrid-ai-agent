@@ -5,11 +5,11 @@ Status: [ ] open, [~] in progress, [x] done.
 ## Done
 - [x] Restored the state of fef6476 (+ the two small tool commits) as forward commits; old main kept on branch `archive/main-before-restore`.
 - [x] Restored phases 2b-4: custom agents, editable slash commands, zip/Office files, built-in tools, whiteboard, MCP servers, per-tool permissions.
-- [x] Free models from Mistral, SambaNova, DeepSeek (pay-as-you-go, placed last) and Experimental Lab added to every agent's fallback chain.
+- [x] Free models from Mistral, SambaNova, DeepSeek (pay-as-you-go, placed last) and Experiential Labs added to every agent's fallback chain.
 - [x] Interface redesign (slate palette, one solid accent, solid headers, grouped lists, compact Model health and Environment screens).
 
 ## Needs the owner
-- [ ] Experimental Lab: give its OpenAI-compatible base address and exact model name (set `EXPERIMENTAL_LAB_BASE_URL` and `EXPERIMENTAL_LAB_MODEL` in Vercel). Until then it is skipped.
+- [x] Experiential Labs (provider key `experimental`): address `https://api.experientiallabs.ai/v1` and model `gpt-6-luna` set in Vercel. Other free model there: `deepseek-v4.1-flash-1017`. Free plan limit: 10 requests a minute per model, 1M tokens a day. Verify on /health.
 - [ ] Click through the live app and report anything that looks wrong (Agents, Settings, Slash commands, Your own agents, Whiteboard, a zip attachment, Health, Environment).
 - [ ] Decide which v3 features to bring back from `archive/main-before-restore` (task engine and taskbar, coding sessions, CLI bridge, research, RAG, notifications). One at a time, each on its own branch.
 
