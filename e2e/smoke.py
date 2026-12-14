@@ -35,6 +35,16 @@ with sync_playwright() as p:
         bad=('Application error' in body) or ('Something went wrong' in body)
         rec('desktop '+r_, resp.status==200 and not bad and len(body)>20, f'{resp.status} len={len(body)}')
         pg.screenshot(path=f'/tmp/e2e-shots/d{r_.replace("/","_") or "_home"}.png')
+    # new in v19: health folds, whiteboard memory tabs, installable manifest
+    pg.goto(BASE+'/health'); pg.wait_for_load_state('networkidle'); pg.wait_for_timeout(1500)
+    rows=pg.locator('.prov-row'); rec('health has provider groups', rows.count()>=6, str(rows.count()))
+    rows.first.click(); pg.wait_for_timeout(500); rec('provider group opens and shows models', pg.locator('.unfold[data-open=true]').first.inner_text().strip()!='')
+    pg.goto(BASE+'/whiteboard'); pg.wait_for_load_state('networkidle')
+    pg.get_by_role('tab', name='Facts').click(); pg.get_by_label('New fact').fill('e2e fact'); pg.keyboard.press('Enter'); pg.wait_for_timeout(400)
+    rec('whiteboard facts tab adds a fact', 'e2e fact' in pg.inner_text('body'))
+    m=pg.request.get(BASE+'/manifest.webmanifest').json(); rec('manifest is EDITH with icons', m['name']=='EDITH' and len(m['icons'])>=3)
+    for ic in ['icon-192.png','icon-512.png','icon-maskable-512.png']:
+        rec('icon '+ic, pg.request.get(f'{BASE}/icons/{ic}').status==200)
     # chat flow
     pg.goto(BASE+'/'); pg.wait_for_load_state('networkidle')
     ta=pg.locator('textarea').first

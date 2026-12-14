@@ -11,7 +11,6 @@ export const metadata: Metadata = {
   title: 'EDITH',
   description: 'Your private team of AI agents',
   robots: { index: false, follow: false },
-  manifest: '/manifest.webmanifest',
   applicationName: 'EDITH',
   appleWebApp: { capable: true, title: 'EDITH', statusBarStyle: 'black-translucent' },
   icons: {
@@ -39,6 +38,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang='en' data-theme='dark' suppressHydrationWarning>
       <head>
+        <link rel='manifest' href='/manifest.webmanifest' crossOrigin='use-credentials' />
         <script dangerouslySetInnerHTML={{ __html: BOOT }} />
       </head>
       <body>

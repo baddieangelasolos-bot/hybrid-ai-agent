@@ -152,7 +152,7 @@ function MemorySection() {
         <Row icon='brain' label='Memory' hint='Let the assistant remember durable facts about you'><Toggle on={s.memoryEnabled} onChange={set('memoryEnabled')} label='Memory' /></Row>
         <div className='p-3.5'>
           <div className='mb-1 text-[13px] text-[color:var(--muted)]'>{facts.length ? facts.length + ' saved fact' + (facts.length === 1 ? '' : 's') : 'No saved facts yet. Add one below or say "remember that I prefer short answers" in a chat.'}</div>
-          <div className='mb-3 text-[11px] leading-snug text-[color:var(--muted)]'>Saved on this device, and in your Drive folder (memory/facts) when Drive is connected. This list is the only memory store: there is no separate whiteboard or highlighter list.</div>
+          <div className='mb-3 text-[11px] leading-snug text-[color:var(--muted)]'>Saved on this device, and in your Drive folder (memory/facts) when Drive is connected. These facts and the Whiteboard are the same memory: open the Whiteboard page to see and edit everything EDITH knows.</div>
           <div className='mb-3 flex gap-2'>
             <input className='field !py-2' value={newFact} placeholder='Add a fact to remember' onChange={(e) => setNewFact(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && newFact.trim()) { void addFactManual(newFact); setNewFact(''); } }} aria-label='New memory' />
             <button className='neon-btn flex-none rounded-xl px-4 py-2 text-sm' disabled={!newFact.trim()} onClick={() => { void addFactManual(newFact); setNewFact(''); }}>Add</button>

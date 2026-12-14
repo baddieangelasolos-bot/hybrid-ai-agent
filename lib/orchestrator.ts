@@ -62,6 +62,7 @@ export function planAgent(input: PlanInput): AgentPlan {
   if (toolset.activeNames.length > 0) parts.push(SAFETY, 'Tools this turn: ' + toolset.activeNames.join(', ') + '. Use saveMemoryFact only for durable user facts.');
   if (input.skill) parts.push(input.skill.prompt);
   if (input.profile && !input.incognito) parts.push('About the user (apply silently; do not recite it; the user can override it any time):\n' + input.profile);
+  if (input.whiteboard && input.whiteboard.trim() && !input.incognito) parts.push('The user\'s whiteboard (standing notes they wrote; follow them in every reply unless the user says otherwise; do not recite them):\n' + input.whiteboard.trim().slice(0, 6000));
   if (input.incognito) parts.push('This is an incognito chat: nothing is saved.');
   else if (input.memory.length > 0) parts.push('Known about the user:\n' + input.memory.map((m) => '- ' + m).join('\n'));
   const instructions = parts.join('\n\n');

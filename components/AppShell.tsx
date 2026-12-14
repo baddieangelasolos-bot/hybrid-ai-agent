@@ -14,7 +14,7 @@ const PAGES: { href: string; label: string; hint: string; icon: IconName }[] = [
   { href: '/', label: 'Chat', hint: 'Talk to your agents', icon: 'chat' },
   { href: '/history', label: 'History', hint: 'Saved chats and branches', icon: 'history' },
   { href: '/agents', label: 'Agents', hint: 'Models and fallback order', icon: 'bot' },
-  { href: '/whiteboard', label: 'Whiteboard', hint: 'Notes your agents can read and write', icon: 'edit' },
+  { href: '/whiteboard', label: 'Whiteboard', hint: 'What EDITH remembers about you', icon: 'edit' },
   { href: '/health', label: 'Health', hint: 'Which models are ready', icon: 'activity' },
   { href: '/settings', label: 'Settings', hint: 'Profile, memory, connectors', icon: 'gear' },
 ];
@@ -188,6 +188,13 @@ function NavPanel({ onNavigate }: { onNavigate: () => void }) {
   const router = useRouter();
   const { settings, openConnectors } = useApp();
   const actions = useChatActions();
+  const [installable, setInstallable] = useState(false);
+  useEffect(() => {
+    const check = () => setInstallable(!!window.__hyaInstall);
+    check();
+    window.addEventListener('hya:installable', check);
+    return () => window.removeEventListener('hya:installable', check);
+  }, []);
 
   return (
     <>
@@ -236,6 +243,20 @@ function NavPanel({ onNavigate }: { onNavigate: () => void }) {
         <ChatList onNavigate={onNavigate} />
       </div>
       <div className='px-3 pb-4 pt-2' style={{ borderTop: '1px solid var(--line)' }}>
+        {installable && (
+          <button
+            className='nav-item mb-0.5 w-full text-left'
+            style={{ color: 'var(--accent-text)' }}
+            onClick={() => {
+              void window.__hyaInstall?.prompt();
+              window.__hyaInstall = null;
+              setInstallable(false);
+            }}
+          >
+            <Icon name='download' size={18} />
+            <span>Install EDITH app</span>
+          </button>
+        )}
         <button
           className='nav-item w-full text-left'
           onClick={() => {
@@ -286,7 +307,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         </aside>
         <div className='app-main'>
           <StorageBanner onOpenConnectors={() => openConnectors()} />
-          <main className='min-h-0 flex-1 overflow-hidden'>{children}</main>
+          <main key={pathname} className='page-in min-h-0 flex-1 overflow-hidden'>{children}</main>
         </div>
       </div>
       {navOpen && <NavDrawer onClose={() => setNavOpen(false)} />}

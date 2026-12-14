@@ -51,12 +51,12 @@ const OR = 'openrouter:openai/gpt-oss-120b:free';
 
 // Free-tier providers the owner added keys for. Models without a key (or no longer listed) are skipped automatically.
 const M = {
-  LARGE: 'mistral:mistral-large-latest', MEDIUM: 'mistral:mistral-medium-latest', SMALL: 'mistral:mistral-small-latest', CODE: 'mistral:codestral-latest',
+  LARGE: 'mistral:mistral-large-4-0', MEDIUM: 'mistral:mistral-medium-latest', SMALL: 'mistral:mistral-small-latest', CODE: 'mistral:codestral-latest',
   MAG: 'mistral:magistral-medium-latest', MAGS: 'mistral:magistral-small-latest', MIN8: 'mistral:ministral-8b-latest', MIN3: 'mistral:ministral-3b-latest',
 };
 const S = { OSS: 'sambanova:gpt-oss-120b', MM: 'sambanova:MiniMax-M3.1-Flash', GEM: 'sambanova:gemma-4-31B-it', GLM: 'sambanova:GLM-5.3' };
 const D = { FLASH: 'deepseek:deepseek-flash', PRO: 'deepseek:deepseek-v4-pro' };
-const X = 'experimental:lab-model';
+const X = 'experimental:gpt-6-luna';
 
 /** Inserts the extra models just before the community gateways (Kilo, OpenRouter), keeping the original order of the rest. */
 function place(base: string[], extra: string[]): string[] {

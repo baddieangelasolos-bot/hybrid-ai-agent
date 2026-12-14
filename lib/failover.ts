@@ -95,8 +95,7 @@ function createNode(def: ModelDef): ModelNode | null {
       def.provider === 'deepseek' ? 'https://api.deepseek.com' :
       def.provider === 'sambanova' ? 'https://api.sambanova.ai/v1' :
       (process.env.EXPERIMENTAL_LAB_BASE_URL as string).trim().replace(/\/+$/, '');
-    // The Experiential Labs model name comes from the environment, so the real name can be set without a code change.
-    const modelId = def.provider === 'experimental' ? process.env.EXPERIMENTAL_LAB_MODEL?.trim() || def.id : def.id;
+    const modelId = def.id;
     create = () => createOpenAICompatible({ name: def.provider, apiKey: process.env[PROVIDER_ENV[def.provider]] as string, baseURL: base, ...(def.provider === 'sambanova' ? { fetch: sambaFetch } : {}) }).chatModel(modelId);
   } else if (def.provider === 'kilo') {
     create = () =>

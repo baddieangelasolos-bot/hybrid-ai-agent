@@ -206,11 +206,11 @@ function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
 
   return (
     <div className='safe-top safe-bottom grid min-h-[100dvh] place-items-center px-5'>
-      <form onSubmit={submit} className='card fade-up w-full max-sm p-7' style={{ boxShadow: 'var(--shadow)' }}>
-        <div className='mb-6 flex flex-col items-center text-center'>
-          <Logo size={72} />
-          <h1 className='mt-4 text-xl font-semibold tracking-tight'>Hybrid AI Agent</h1>
-          <p className='mt-1 text-sm text-[color:var(--muted)]'>Your private multi-agent assistant</p>
+      <form onSubmit={submit} className='card fade-up w-full max-w-[380px] p-7' style={{ boxShadow: 'var(--shadow)' }}>
+        <div className='mb-7 flex flex-col items-center text-center'>
+          <span className='hero-mark'><Logo size={76} /></span>
+          <h1 className='display mt-6 text-[30px] font-semibold leading-none'>EDITH</h1>
+          <p className='mt-2 text-sm text-[color:var(--muted)]'>Your private team of AI agents</p>
         </div>
         <input className='field' type='password' autoComplete='current-password' placeholder='Password' value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
         {error && <p className='mt-3 text-sm text-[color:var(--bad)]'>{error}</p>}

@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react';
 import { useApp } from '@/components/AppProviders';
 import { PageScroll } from '@/components/AppShell';
 import { Icon } from '@/components/Icons';
+import { Chevron, Collapse } from '@/components/Collapse';
 import { apiRequest } from '@/lib/api';
 import { AGENTS, AGENT_ORDER } from '@/lib/agents';
-import { MODELS, MODEL_BY_KEY, PROVIDER_LABEL, SPECIAL_MODELS, type Provider } from '@/lib/models';
+import { MODELS, MODEL_BY_KEY, type ModelDef, PROVIDER_LABEL, SPECIAL_MODELS, type Provider } from '@/lib/models';
 import { STATE_COLOR, STATE_LABEL, ago, formatReset, useModelHealth, type ModelStatus } from '@/lib/useHealth';
 
 function StateChip({ s }: { s: ModelStatus }) {
@@ -19,6 +20,55 @@ function StateChip({ s }: { s: ModelStatus }) {
   );
 }
 
+
+function ModelCard({ m, s, testing, onTest }: { m: ModelDef; s: ModelStatus; testing: string | null; onTest: (key: string) => void }) {
+  return (
+    <div className='px-3.5 py-3'>
+      <div className='flex items-center justify-between gap-3'>
+        <div className='min-w-0'>
+          <div className='truncate text-[14.5px] font-medium'>{m.label}</div>
+          <div className='truncate font-mono text-[11px] text-[color:var(--muted)]'>{m.id}</div>
+        </div>
+        <StateChip s={s} />
+      </div>
+      <div className='mt-1.5 flex flex-wrap items-center gap-1'>
+        <span className='chip'>{m.tier}</span>
+        {m.vision && <span className='chip'>images</span>}
+        {m.docs && <span className='chip'>PDF / audio</span>}
+        {m.tools && <span className='chip'>tools</span>}
+        <span className='chip'>{m.ctx >= 1_000_000 ? '1M' : Math.round(m.ctx / 1000) + 'K'} context</span>
+      </div>
+      {s.detail && s.state !== 'ready' && <p className='mt-1.5 text-xs text-[color:var(--muted)]'>{s.detail}</p>}
+      {s.rate?.remReq !== undefined && (
+        <p className='mt-1 text-xs' style={{ color: 'var(--good)' }}>
+          {s.rate.remReq.toLocaleString()}{s.rate.limReq ? ' / ' + s.rate.limReq.toLocaleString() : ''} requests left today, seen {ago(s.rate.at)}
+        </p>
+      )}
+      <div className='mt-1.5 flex items-center justify-between gap-2'>
+        <span className='min-w-0 truncate text-[11px] text-[color:var(--muted)]'>{m.free}</span>
+        {(s.state === 'ready' || s.state === 'unknown' || s.state === 'busy') && (
+          <button className='ghost-btn flex-none rounded-lg px-2.5 py-1 text-xs' disabled={testing !== null} onClick={() => onTest(m.key)}>
+            {testing === m.key ? 'Testing...' : 'Test (1 request)'}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** A titled section that folds away, so the page is short by default. */
+function Fold({ title, hint, open, onToggle, children }: { title: string; hint?: string; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+  return (
+    <section className='mt-6'>
+      <button className='fold-head' onClick={onToggle} aria-expanded={open}>
+        <span className='text-[13px] font-semibold'>{title}</span>
+        <span className='flex items-center gap-2 text-xs text-[color:var(--muted)]'>{hint}<Chevron open={open} /></span>
+      </button>
+      <Collapse open={open}><div className='card mt-2 divide-y divide-[color:var(--line)]'>{children}</div></Collapse>
+    </section>
+  );
+}
+
 const PROVIDERS: Provider[] = ['gemini', 'groq', 'mistral', 'sambanova', 'deepseek', 'kilo', 'openrouter', 'experimental'];
 const OPTIONAL = new Set<string>(['openrouter', 'kilo', 'mistral', 'sambanova', 'deepseek', 'experimental']);
 
@@ -28,6 +78,9 @@ export default function HealthPage() {
   const [, tick] = useState(0);
   const [testing, setTesting] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [prov, setProv] = useState<string | null>(null);
+  const [folds, setFolds] = useState<Record<string, boolean>>({});
+  const fold = (k: string) => ({ open: !!folds[k], onToggle: () => setFolds((f) => ({ ...f, [k]: !f[k] })) });
 
   useEffect(() => {
     const t = window.setInterval(() => tick((n) => n + 1), 15000);
@@ -88,18 +141,50 @@ export default function HealthPage() {
             ))}
           </div>
 
-          <h2 className='mb-2 mt-6 px-1 text-xs font-medium uppercase tracking-wide text-[color:var(--muted)]'>Providers</h2>
-          <div className='card divide-y divide-[color:var(--line)]'>
-            {data.providers.map((p) => (
-              <div key={p.id} className='flex items-center gap-3 p-3.5'>
-                <span className='h-2.5 w-2.5 flex-none rounded-full' style={{ background: !p.configured ? (OPTIONAL.has(p.id) ? 'var(--muted)' : 'var(--bad)') : p.status === 'ok' ? 'var(--good)' : p.status === 'error' ? 'var(--warn)' : 'var(--bad)' }} />
-                <div className='min-w-0 flex-1'>
-                  <div className='text-[15px] font-medium'>{p.label}</div>
-                  <div className='truncate text-xs text-[color:var(--muted)]'>{!p.configured ? (OPTIONAL.has(p.id) ? 'Optional provider. ' + p.env + ' is not set.' : p.env + ' is not set in Vercel.') : p.status === 'ok' ? p.count + ' models listed · key works' : p.detail}</div>
+          <h2 className='mb-2 mt-6 px-1 text-xs font-medium uppercase tracking-wide text-[color:var(--muted)]'>Providers and their models</h2>
+          <div className='card stagger divide-y divide-[color:var(--line)]'>
+            {PROVIDERS.map((id, i) => {
+              const p = data.providers.find((x) => x.id === id);
+              const list = MODELS.filter((m) => m.provider === id && data.models[m.key]);
+              if (!p || list.length === 0) return null;
+              const isOpen = prov === id;
+              const nReady = list.filter((m) => data.models[m.key].state === 'ready').length;
+              const dot = !p.configured ? (OPTIONAL.has(p.id) ? 'var(--muted)' : 'var(--bad)') : p.status === 'ok' ? 'var(--good)' : p.status === 'error' ? 'var(--warn)' : 'var(--bad)';
+              return (
+                <div key={id} style={{ ['--i' as string]: i }}>
+                  <button className='prov-row' onClick={() => setProv(isOpen ? null : id)} aria-expanded={isOpen}>
+                    <span className='h-2.5 w-2.5 flex-none rounded-full' style={{ background: dot, boxShadow: p.configured && p.status === 'ok' ? '0 0 10px ' + dot : undefined }} />
+                    <span className='min-w-0 flex-1 text-left'>
+                      <span className='block text-[15px] font-medium'>{PROVIDER_LABEL[id]}</span>
+                      <span className='block truncate text-xs text-[color:var(--muted)]'>
+                        {!p.configured ? (OPTIONAL.has(p.id) ? 'Not switched on · add ' + p.env : p.env + ' is not set in Vercel') : p.status === 'ok' ? nReady + ' of ' + list.length + ' models ready' : p.detail}
+                      </span>
+                    </span>
+                    <span className='chip'>{list.length} models</span>
+                    <span className='text-[color:var(--muted)]'><Chevron open={isOpen} /></span>
+                  </button>
+                  <Collapse open={isOpen}>
+                    {!p.configured ? (
+                      <div className='border-t border-[color:var(--line)] bg-[color:var(--bg-2)]'>
+                        <p className='px-3.5 pt-3 text-[13px] leading-snug text-[color:var(--muted)]'>Add <code>{p.env}</code> in Vercel to use these models.</p>
+                        <ul className='px-3.5 pb-3 pt-1'>
+                          {list.map((m) => (
+                            <li key={m.key} className='flex items-center justify-between gap-3 py-1.5'>
+                              <span className='truncate text-sm'>{m.label}</span>
+                              <span className='flex-none text-[11px] text-[color:var(--muted)]'>{m.tier}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : (
+                      <div className='divide-y divide-[color:var(--line)] border-t border-[color:var(--line)] bg-[color:var(--bg-2)]'>
+                        {list.map((m) => <ModelCard key={m.key} m={m} s={data.models[m.key]} testing={testing} onTest={(k) => void test(k)} />)}
+                      </div>
+                    )}
+                  </Collapse>
                 </div>
-                {(!p.configured || p.status !== 'ok') && <span className='chip font-mono'>{p.env}</span>}
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <h2 className='mb-2 mt-6 px-1 text-xs font-medium uppercase tracking-wide text-[color:var(--muted)]'>Agents: who answers right now</h2>
@@ -138,74 +223,7 @@ export default function HealthPage() {
             })}
           </div>
 
-          {PROVIDERS.map((p) => {
-            const prov = data.providers.find((x) => x.id === p);
-            const list = MODELS.filter((m) => m.provider === p && data.models[m.key]);
-            if (list.length === 0) return null;
-            const off = prov ? !prov.configured : false;
-            return (
-              <section key={p} className='mt-6'>
-                <div className='mb-2 flex items-baseline justify-between px-1'>
-                  <h2 className='text-[13px] font-semibold'>{PROVIDER_LABEL[p]}</h2>
-                  <span className='text-xs text-[color:var(--muted)]'>{off ? 'not switched on' : list.length + ' models'}</span>
-                </div>
-                {off ? (
-                  <details className='card text-sm'>
-                    <summary className='cursor-pointer select-none p-3 text-[13px] leading-snug text-[color:var(--muted)]'>Add <code>{prov?.env}</code> in Vercel to use these {list.length} models. Tap to see them.</summary>
-                    <ul className='divide-y divide-[color:var(--line)] border-t border-[color:var(--line)]'>
-                      {list.map((m) => (
-                        <li key={m.key} className='flex items-center justify-between gap-3 px-3 py-2'>
-                          <span className='truncate text-sm'>{m.label}</span>
-                          <span className='flex-none text-[11px] text-[color:var(--muted)]'>{m.tier}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                ) : (
-                  <div className='card divide-y divide-[color:var(--line)]'>
-                    {list.map((m) => {
-                      const s = data.models[m.key];
-                      return (
-                        <div key={m.key} className='px-3 py-2.5'>
-                          <div className='flex items-center justify-between gap-3'>
-                            <div className='min-w-0'>
-                              <div className='truncate text-[14.5px] font-medium'>{m.label}</div>
-                              <div className='truncate font-mono text-[11px] text-[color:var(--muted)]'>{m.id}</div>
-                            </div>
-                            <StateChip s={s} />
-                          </div>
-                          <div className='mt-1.5 flex flex-wrap items-center gap-1'>
-                            <span className='chip'>{m.tier}</span>
-                            {m.vision && <span className='chip'>images</span>}
-                            {m.docs && <span className='chip'>PDF / audio</span>}
-                            {m.tools && <span className='chip'>tools</span>}
-                            <span className='chip'>{m.ctx >= 1_000_000 ? '1M' : Math.round(m.ctx / 1000) + 'K'} context</span>
-                          </div>
-                          {s.detail && s.state !== 'ready' && <p className='mt-1.5 text-xs text-[color:var(--muted)]'>{s.detail}</p>}
-                          {s.rate?.remReq !== undefined && (
-                            <p className='mt-1 text-xs' style={{ color: 'var(--good)' }}>
-                              {s.rate.remReq.toLocaleString()}{s.rate.limReq ? ' / ' + s.rate.limReq.toLocaleString() : ''} requests left today, seen {ago(s.rate.at)}
-                            </p>
-                          )}
-                          <div className='mt-1.5 flex items-center justify-between gap-2'>
-                            <span className='min-w-0 truncate text-[11px] text-[color:var(--muted)]'>{m.free}</span>
-                            {(s.state === 'ready' || s.state === 'unknown' || s.state === 'busy') && (
-                              <button className='ghost-btn flex-none rounded-lg px-2.5 py-1 text-xs' disabled={testing !== null} onClick={() => void test(m.key)}>
-                                {testing === m.key ? 'Testing...' : 'Test (1 request)'}
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </section>
-            );
-          })}
-
-          <h2 className='mb-2 mt-6 px-1 text-xs font-medium uppercase tracking-wide text-[color:var(--muted)]'>Helper models (speech, safety)</h2>
-          <div className='card divide-y divide-[color:var(--line)]'>
+          <Fold title='Helper models (speech, safety)' hint={SPECIAL_MODELS.length + ' models'} {...fold('helpers')}>
             {SPECIAL_MODELS.map((m) => {
               const s = data.special[m.id];
               return (
@@ -218,10 +236,9 @@ export default function HealthPage() {
                 </div>
               );
             })}
-          </div>
+          </Fold>
 
-          <h2 className='mb-2 mt-6 px-1 text-xs font-medium uppercase tracking-wide text-[color:var(--muted)]'>Image generators (tried in this order)</h2>
-          <div className='card divide-y divide-[color:var(--line)]'>
+          <Fold title='Image generators (tried in this order)' hint={data.image.filter((g) => g.configured).length + ' of ' + data.image.length + ' set'} {...fold('images')}>
             {data.image.map((g, i) => (
               <div key={g.id} className='flex items-center gap-3 p-3.5'>
                 <span className='w-5 text-right font-mono text-xs text-[color:var(--muted)]'>{i + 1}</span>
@@ -232,12 +249,11 @@ export default function HealthPage() {
                 <span className='chip' style={{ color: g.configured ? 'var(--good)' : 'var(--muted)' }}>{g.configured ? 'Configured' : 'Not set'}</span>
               </div>
             ))}
-          </div>
+          </Fold>
 
           {services && (
             <>
-              <h2 className='mb-2 mt-6 px-1 text-xs font-medium uppercase tracking-wide text-[color:var(--muted)]'>Connected services</h2>
-              <div className='card divide-y divide-[color:var(--line)]'>
+              <Fold title='Connected services' hint={services.filter((c) => c.status === 'ok').length + ' of ' + services.length + ' ok'} {...fold('services')}>
                 {services.map((c) => (
                   <div key={c.id} className='flex items-start gap-3 p-3.5'>
                     <span className='mt-1.5 h-2.5 w-2.5 flex-none rounded-full' style={{ background: c.status === 'ok' ? 'var(--good)' : c.status === 'warn' ? 'var(--warn)' : c.status === 'fail' ? 'var(--bad)' : 'var(--muted)' }} />
@@ -247,7 +263,7 @@ export default function HealthPage() {
                     </div>
                   </div>
                 ))}
-              </div>
+              </Fold>
             </>
           )}
         </>

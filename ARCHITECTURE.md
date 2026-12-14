@@ -208,3 +208,6 @@ Browser keeps settings (`hya:settings`), cooldowns, profile, whiteboard and the 
 **public/**
 - `offline.html` - 
 - `sw.js` - Hybrid AI Agent service worker: installable app shell, never caches API calls or pag
+- Memory = Whiteboard (v19): one page (`/whiteboard`) holds the notes text and the remembered facts. `lib/orchestrator.ts` adds the notes to every non-incognito chat automatically (first 6000 characters); the board tools still let agents edit them.
+- Motion: `.page-in` (route change), `.stagger` (children rise in order), `.unfold` + `Collapse` (animated open/close; do not name a class `collapse`, Tailwind hides it), `.orbit` (thinking indicator). `prefers-reduced-motion` turns it all off.
+- Health groups models by provider (tap a provider to see its models). Installable app: manifest link uses `crossOrigin='use-credentials'` so it also works on protected deployment URLs; install from the production address.

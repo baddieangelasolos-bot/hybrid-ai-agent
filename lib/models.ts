@@ -63,7 +63,7 @@ export const MODELS: ModelDef[] = [
   /* --------------------------------- OpenRouter --------------------------------- */
   def({ provider: 'openrouter', id: 'openai/gpt-oss-120b:free', label: 'OpenRouter free model', tier: 'strong', vision: false, docs: false, tools: true, ctx: 131_072, maxOut: 2048, reasoning: 'none', free: 'Free models, about 50 req/day', best: 'Fourth provider if Google, Groq and Kilo are out' }),
   /* ---- Mistral (free Experiment plan, per-model limits) ---- */
-  def({ provider: 'mistral', id: 'mistral-large-latest', label: 'Mistral Large 4', tier: 'frontier', vision: true, docs: false, tools: true, ctx: 256000, maxOut: 8192, reasoning: 'none', free: 'Free Experiment plan (Mistral La Plateforme)', best: 'Strongest Mistral model' }),
+  def({ provider: 'mistral', id: 'mistral-large-4-0', label: 'Mistral Large 4', tier: 'frontier', vision: true, docs: false, tools: true, ctx: 256000, maxOut: 8192, reasoning: 'none', free: 'Free Experiment plan (Mistral La Plateforme)', best: 'Strongest Mistral model' }),
   def({ provider: 'mistral', id: 'mistral-medium-latest', label: 'Mistral Medium', tier: 'strong', vision: true, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Free Experiment plan (Mistral La Plateforme)', best: 'Balanced, understands images' }),
   def({ provider: 'mistral', id: 'mistral-small-latest', label: 'Mistral Small 4', tier: 'fast', vision: true, docs: false, tools: true, ctx: 256000, maxOut: 8192, reasoning: 'none', free: 'Free Experiment plan (Mistral La Plateforme)', best: 'Fast and cheap, understands images' }),
   def({ provider: 'mistral', id: 'codestral-latest', label: 'Codestral', tier: 'strong', vision: false, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Free Experiment plan (Mistral La Plateforme)', best: 'Code specialist' }),
@@ -79,8 +79,9 @@ export const MODELS: ModelDef[] = [
   /* ---- DeepSeek (pay-as-you-go, kept last so free models are tried first) ---- */
   def({ provider: 'deepseek', id: 'deepseek-flash', label: 'DeepSeek V4.1 Flash', tier: 'strong', vision: true, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Pay-as-you-go: uses your DeepSeek balance', best: 'Fast and capable' }),
   def({ provider: 'deepseek', id: 'deepseek-v4-pro', label: 'DeepSeek V4 Pro', tier: 'frontier', vision: false, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Pay-as-you-go: uses your DeepSeek balance', best: 'Deep reasoning and code' }),
-  /* ---- Experiential Labs (set EXPERIMENTAL_LAB_BASE_URL and EXPERIMENTAL_LAB_MODEL to switch it on) ---- */
-  def({ provider: 'experimental', id: 'lab-model', label: 'Experiential Labs model', tier: 'strong', vision: false, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Experiential Labs: included free on every plan (10 requests a minute per model)', best: 'Custom OpenAI-compatible endpoint' }),
+  /* ---- Experiential Labs (set EXPERIMENTAL_LAB_BASE_URL and EXPERIMENTAL_LAB_API_KEY to switch it on) ---- */
+  def({ provider: 'experimental', id: 'gpt-6-luna', label: 'GPT-6 Luna (Experiential Labs)', tier: 'frontier', vision: true, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Experiential Labs: included free on every plan (10 requests a minute per model)', best: 'Strong general model through the Experiential Labs gateway' }),
+  def({ provider: 'experimental', id: 'deepseek-v4.1-flash-1017', label: 'DeepSeek V4.1 Flash (Experiential Labs)', tier: 'strong', vision: false, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Experiential Labs: included free on every plan (10 requests a minute per model)', best: 'Fast second model on the Experiential Labs gateway' }),
 ];
 
 export const MODEL_BY_KEY: Record<string, ModelDef> = Object.fromEntries(MODELS.map((m) => [m.key, m]));
