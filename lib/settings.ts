@@ -3,7 +3,7 @@ import { defaultCommands, isBuiltinAgent, normalizeCommands, normalizeCustomAgen
 import type { Persona } from './types';
 
 export type ThemePref = 'system' | 'dark' | 'light';
-export type AccentPref = 'indigo' | 'violet' | 'teal' | 'rose' | 'amber' | 'red';
+export type AccentPref = 'signal' | 'cobalt' | 'violet' | 'teal' | 'rose' | 'red' | 'indigo' | 'amber'; // indigo and amber are old saved values, mapped to signal on load
 
 export interface Settings {
   theme: ThemePref;
@@ -33,7 +33,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'dark',
-  accent: 'indigo',
+  accent: 'signal',
   fontScale: 'md',
   reduceMotion: false,
   agent: 'auto',
@@ -61,7 +61,8 @@ export function sanitizeSettings(s: Settings): Settings {
   const customAgents = normalizeCustomAgents(s.customAgents);
   const commands = normalizeCommands(s.commands);
   const agent: AgentKey = isBuiltinAgent(s.agent) || customAgents.some((c) => c.id === s.agent) ? s.agent : 'auto';
-  return { ...s, commands, customAgents, agent };
+  const accent: AccentPref = s.accent === 'indigo' || s.accent === 'amber' || !s.accent ? 'signal' : s.accent;
+  return { ...s, accent, commands, customAgents, agent };
 }
 
 export function loadSettingsLocal(): Settings {
@@ -94,7 +95,7 @@ export function applyTheme(s: Settings): void {
   d.dataset.font = s.fontScale;
   if (s.reduceMotion) d.dataset.motion = 'off';
   else delete d.dataset.motion;
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#0a0c11' : '#f2f4f9');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#0a0c10' : '#f2f3f6');
 }
 
 export function haptic(enabled: boolean, ms = 8): void {

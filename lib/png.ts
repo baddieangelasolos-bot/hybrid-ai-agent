@@ -47,31 +47,18 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-const PALETTE: [number, number, number][] = [
-  [34, 211, 238],
-  [99, 102, 241],
-  [217, 70, 239],
-];
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** Cyclic cyan > indigo > fuchsia gradient around the centre (an angular gradient). */
-function ringColor(angle: number): [number, number, number] {
-  const t = (((angle + Math.PI) / (2 * Math.PI)) % 1) * 3;
-  const i = Math.floor(t) % 3;
-  const f = t - Math.floor(t);
-  const a = PALETTE[i];
-  const b = PALETTE[(i + 1) % 3];
-  const e = f * f * (3 - 2 * f);
-  return [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e];
-}
-
-const HEX_R = 0.3; // hexagon circumradius, in icon-half units (0.5 = icon edge)
-const APO = HEX_R * Math.cos(Math.PI / 6);
-const NORMALS = [-60, 0, 60, 120, 180, 240].map((d) => [Math.cos((d * Math.PI) / 180), Math.sin((d * Math.PI) / 180)] as const);
-const NODES = [-90, 30, 150].map((d) => [HEX_R * Math.cos((d * Math.PI) / 180), HEX_R * Math.sin((d * Math.PI) / 180)] as const);
+// Geometry in icon units (0.5 = icon edge). Matches lib/logo.ts.
+const RING_R = 154 / 512;
+const RING_W = 26 / 512;
+const GAP_FROM = (-60 * Math.PI) / 180; // opening of the ring, in radians (y points down)
+const GAP_TO = (-35 * Math.PI) / 180;
+const DOT: [number, number] = [RING_R * Math.cos((-47.5 * Math.PI) / 180), RING_R * Math.sin((-47.5 * Math.PI) / 180)];
 
 /**
- * App icon: dark navy radial tile, neon hexagon ring with an angular cyan/indigo/fuchsia gradient,
- * glowing nodes on three vertices and a white four-point spark. `maskable` = full-bleed with a safe zone.
+ * App icon: graphite tile, an open amber aperture ring with an indicator dot at its opening, a thin inner ring and a glowing core.
+ * `maskable` = full-bleed with a safe zone.
  */
 export function renderIcon(size: number, maskable: boolean): Buffer {
   const px = new Uint8Array(size * size * 4);
@@ -79,7 +66,6 @@ export function renderIcon(size: number, maskable: boolean): Buffer {
   const scale = maskable ? 0.72 : 1;
   const SS = 2;
   const aa = 1.4 / (size * scale);
-  const ringW = 0.042;
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       let r = 0, g = 0, b = 0, a = 0;
@@ -92,39 +78,52 @@ export function renderIcon(size: number, maskable: boolean): Buffer {
           const inside = cornerR === 0 ? 1 : 1 - smooth(cornerR - 0.7, cornerR + 0.7, Math.hypot(dx, dy));
           if (inside <= 0) continue;
 
-          // navy radial background
-          const rd = Math.hypot(fx - 0.5, fy - 0.46) / 0.75;
-          const k = smooth(0, 1, rd);
-          let cr = 29 + (5 - 29) * k, cg = 40 + (7 - 40) * k, cb = 102 + (15 - 102) * k;
+          // graphite radial background
+          const k = smooth(0, 1, Math.hypot(fx - 0.5, fy - 0.4) / 0.8);
+          let cr = mix(32, 7, k), cg = mix(38, 9, k), cb = mix(51, 12, k);
 
           const u = (fx - 0.5) / scale;
           const v = (fy - 0.5) / scale;
+          const rad = Math.hypot(u, v);
+          let ang = Math.atan2(v, u);
+          const inGap = ang > GAP_FROM - 0.03 && ang < GAP_TO + 0.03;
 
-          // hexagon ring
-          let plane = -1;
-          for (const [nx, ny] of NORMALS) plane = Math.max(plane, u * nx + v * ny);
-          const sd = Math.abs(plane - APO);
-          const [rr, rg, rb] = ringColor(Math.atan2(v, u));
-          const ring = 1 - smooth(ringW / 2 - aa, ringW / 2 + aa, sd);
-          const glow = Math.exp(-Math.max(sd - ringW / 2, 0) / 0.035) * 0.5;
-          cr += (rr - cr) * Math.min(1, glow); cg += (rg - cg) * Math.min(1, glow); cb += (rb - cb) * Math.min(1, glow);
-          cr += (rr - cr) * ring; cg += (rg - cg) * ring; cb += (rb - cb) * ring;
-
-          // vertex nodes
-          for (const [nx, ny] of NODES) {
-            const d = Math.hypot(u - nx, v - ny);
-            const halo = Math.exp(-d / 0.03) * 0.45;
-            const dot = 1 - smooth(0.026, 0.026 + aa, d);
-            cr += (150 - cr) * halo; cg += (240 - cg) * halo; cb += (255 - cb) * halo;
-            cr += (255 - cr) * dot; cg += (255 - cg) * dot; cb += (255 - cb) * dot;
+          // ring (open): distance to the ring centreline, rounded ends via the gap edges
+          const dRing = Math.abs(rad - RING_R);
+          const t = Math.min(1, Math.max(0, 0.5 + (u + v) * 1.2));
+          const [rr, rg, rb] = [mix(255, 255, t), mix(217, 122, t), mix(138, 46, t)];
+          let ringA = 1 - smooth(RING_W / 2 - aa, RING_W / 2 + aa, dRing);
+          const glowA = Math.exp(-Math.max(dRing - RING_W / 2, 0) / 0.03) * 0.42;
+          if (inGap) {
+            // fade the ring out across the opening
+            const edge = Math.min(Math.abs(ang - GAP_FROM), Math.abs(ang - GAP_TO));
+            const open = smooth(0.0, 0.05, ang > GAP_FROM && ang < GAP_TO ? 1 : 0) ;
+            ringA *= open ? 0 : 1;
+            void edge;
           }
+          const gl = inGap ? 0 : glowA;
+          cr = mix(cr, 255, gl * 0.55); cg = mix(cg, 154, gl * 0.55); cb = mix(cb, 58, gl * 0.55);
+          cr = mix(cr, rr, ringA); cg = mix(cg, rg, ringA); cb = mix(cb, rb, ringA);
 
-          // spark (astroid, concave four-point star)
-          const su = u / 0.19, sv = v / 0.19;
-          const f = Math.pow(Math.pow(Math.abs(su), 2 / 3) + Math.pow(Math.abs(sv), 2 / 3), 1.5);
-          const star = 1 - smooth(1, 1 + aa / 0.19 * 2.2, f);
-          const sglow = Math.exp(-Math.max(f - 1, 0) * 2.2) * 0.5;
-          cr += (255 - cr) * Math.min(1, sglow * (1 - star) + star); cg += (255 - cg) * Math.min(1, sglow * (1 - star) + star); cb += (255 - cb) * Math.min(1, sglow * (1 - star) + star);
+          // thin inner ring
+          const inner = 1 - smooth(2.5 / 512 - aa, 2.5 / 512 + aa, Math.abs(rad - 104 / 512));
+          cr = mix(cr, 255, inner * 0.28); cg = mix(cg, 255, inner * 0.28); cb = mix(cb, 255, inner * 0.28);
+
+          // core glow + disc with an off-centre highlight
+          const coreR = 52 / 512;
+          const cglow = Math.exp(-Math.max(rad - coreR, 0) / 0.035) * 0.55;
+          cr = mix(cr, 255, cglow); cg = mix(cg, 154, cglow); cb = mix(cb, 58, cglow);
+          const disc = 1 - smooth(coreR - aa, coreR + aa, rad);
+          const hd = Math.min(1, Math.hypot(u + 0.03, v + 0.04) / (coreR * 1.5));
+          const hr = mix(255, 255, hd), hg = hd < 0.5 ? mix(244, 178, hd * 2) : mix(178, 122, (hd - 0.5) * 2), hb = hd < 0.5 ? mix(218, 62, hd * 2) : mix(62, 46, (hd - 0.5) * 2);
+          cr = mix(cr, hr, disc); cg = mix(cg, hg, disc); cb = mix(cb, hb, disc);
+
+          // indicator dot at the ring opening
+          const dd = Math.hypot(u - DOT[0], v - DOT[1]);
+          const dotA = 1 - smooth(13 / 512 - aa, 13 / 512 + aa, dd);
+          const dotGlow = Math.exp(-Math.max(dd - 13 / 512, 0) / 0.02) * 0.5;
+          cr = mix(cr, 255, dotGlow); cg = mix(cg, 190, dotGlow); cb = mix(cb, 110, dotGlow);
+          cr = mix(cr, 255, dotA); cg = mix(cg, 244, dotA); cb = mix(cb, 218, dotA);
 
           r += cr * inside; g += cg * inside; b += cb * inside; a += inside;
         }

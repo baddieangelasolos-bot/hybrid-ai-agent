@@ -13,12 +13,12 @@ import type { AccentPref, Settings, ThemePref } from '@/lib/settings';
 import type { Persona } from '@/lib/types';
 
 const ACCENTS: { id: AccentPref; color: string }[] = [
-  { id: 'indigo', color: '#5b7bff' },
-  { id: 'violet', color: '#8b6cff' },
-  { id: 'teal', color: '#14b8a6' },
-  { id: 'rose', color: '#f0558a' },
-  { id: 'amber', color: '#e8970f' },
-  { id: 'red', color: '#ef4444' },
+  { id: 'signal', color: '#ffb23e' },
+  { id: 'cobalt', color: '#6c8cff' },
+  { id: 'violet', color: '#9a86ff' },
+  { id: 'teal', color: '#2cc4b0' },
+  { id: 'rose', color: '#f0628f' },
+  { id: 'red', color: '#ee5a52' },
 ];
 
 const LANGS: [string, string][] = [
@@ -207,7 +207,7 @@ function AppSection() {
         <Row icon='phone' label='Install on your phone' hint={standalone ? 'Running as an installed app.' : installable ? 'Adds Hybrid AI to your home screen as a full-screen app.' : 'Chrome menu (three dots) > Add to Home screen / Install app. On iPhone: Share > Add to Home Screen.'}>
           {!standalone && installable && <button className='neon-btn rounded-xl px-4 py-2 text-sm' onClick={() => void install()}>Install</button>}
         </Row>
-        <Row icon='info' label='Version' hint='Hybrid AI Agent 18 · multi-agent, failover, PWA'>
+        <Row icon='info' label='Version' hint='EDITH 19 · multi-agent, failover, PWA'>
           <span className='chip'>v18</span>
         </Row>
       </Section>

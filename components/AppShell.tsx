@@ -25,7 +25,7 @@ const NavContext = createContext<{ open: () => void }>({ open: () => undefined }
 export function NavButton() {
   const { open } = useContext(NavContext);
   return (
-    <button className='icon-btn flex-none' aria-label='Open menu' onClick={open}>
+    <button className='icon-btn nav-trigger flex-none' aria-label='Open menu' onClick={open}>
       <Icon name='menu' size={22} />
     </button>
   );
@@ -70,13 +70,13 @@ function ChatList({ onNavigate }: { onNavigate: () => void }) {
   const itemCls = 'flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[14px] transition hover:bg-white/5';
 
   return (
-    <div className='mt-3 px-2'>
-      <div className='mb-1 px-2 text-[15px] font-semibold'>Chats</div>
+    <div className='mt-2'>
+      <div className='mb-1 mt-3 px-2.5 text-[12.5px] font-medium text-[color:var(--muted)]'>Recent chats</div>
       {shown.length === 0 && <p className='px-2 py-3 text-sm text-[color:var(--muted)]'>No saved chats yet. Start talking and they will appear here.</p>}
       {shown.map((t) => {
         const active = t.id === threadId;
         return (
-          <div key={t.id} className='group flex items-center gap-1 rounded-xl' style={active ? { background: 'color-mix(in srgb, var(--accent) 14%, transparent)' } : undefined}>
+          <div key={t.id} className='group flex items-center gap-1 rounded-xl' style={active ? { background: 'var(--surface-2)' } : undefined}>
             {renaming === t.id ? (
               <div className='flex min-w-0 flex-1 items-center gap-1 px-2 py-1.5'>
                 <input
@@ -100,17 +100,17 @@ function ChatList({ onNavigate }: { onNavigate: () => void }) {
               </div>
             ) : (
               <>
-                <button className='flex min-w-0 flex-1 items-center gap-2 px-2 py-3 text-left' onClick={() => void open(t.id)} aria-current={active ? 'true' : undefined}>
+                <button className='flex min-w-0 flex-1 items-center gap-2 px-2.5 py-2 text-left' onClick={() => void open(t.id)} aria-current={active ? 'true' : undefined}>
                   {t.pinned && (
                     <span className='flex-none text-[color:var(--muted)]'>
                       <Icon name='pin' size={12} />
                     </span>
                   )}
-                  <span className='truncate text-[16px] leading-snug' style={{ color: active ? 'var(--ink)' : 'color-mix(in srgb, var(--ink) 88%, transparent)' }}>
+                  <span className='truncate text-[14.5px] leading-snug' style={{ color: active ? 'var(--ink)' : 'color-mix(in srgb, var(--ink) 88%, transparent)' }}>
                     {t.title}
                   </span>
                 </button>
-                <button className='icon-btn !h-8 !w-8 flex-none' aria-label={'Options for ' + t.title} aria-haspopup='menu' onClick={(e) => openMenu(t.id, e.currentTarget)}>
+                <button className='icon-btn !h-8 !w-8 flex-none lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100' aria-label={'Options for ' + t.title} aria-haspopup='menu' onClick={(e) => openMenu(t.id, e.currentTarget)}>
                   <Icon name='edit' size={15} />
                 </button>
               </>
@@ -118,8 +118,8 @@ function ChatList({ onNavigate }: { onNavigate: () => void }) {
           </div>
         );
       })}
-      <Link href='/history' prefetch onClick={onNavigate} className='block px-2 py-3 text-[15px] text-[color:var(--muted)]'>
-        See all...
+      <Link href='/history' prefetch onClick={onNavigate} className='block px-2.5 py-2 text-[13.5px] text-[color:var(--muted)] hover:text-[color:var(--ink)]'>
+        All chats
       </Link>
 
       {menu &&
@@ -182,28 +182,36 @@ function ChatList({ onNavigate }: { onNavigate: () => void }) {
   );
 }
 
-function NavDrawer({ onClose }: { onClose: () => void }) {
+/** The navigation content. Shown as a permanent sidebar on desktop and inside the drawer on phones. */
+function NavPanel({ onNavigate }: { onNavigate: () => void }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { settings, openConnectors } = useApp();
+  const actions = useChatActions();
 
-  useEffect(() => {
-    const on = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', on);
-    return () => window.removeEventListener('keydown', on);
-  }, [onClose]);
-
-  return createPortal(
-    <div className='fixed inset-0 z-[65]' role='dialog' aria-modal='true' aria-label='Main menu'>
-      <div className='backdrop-in absolute inset-0 bg-black/55' onClick={onClose} />
-      <nav className='drawer-in glass-strong absolute inset-y-0 left-0 flex w-[84%] max-w-[320px] flex-col' style={{ borderRadius: '0 24px 24px 0', boxShadow: 'var(--shadow)', paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        <div className='flex items-center gap-3 px-5 pb-3 pt-5'>
-          <Logo size={44} />
-          <div className='min-w-0'>
-            <div className='truncate text-[17px] font-semibold leading-tight'>EDITH</div>
-            <div className='truncate text-xs text-[color:var(--muted)]'>Your private agent team</div>
-          </div>
+  return (
+    <>
+      <div className='flex items-center gap-3 px-5 pb-1 pt-5'>
+        <Logo size={38} />
+        <div className='min-w-0'>
+          <div className='display text-[20px] font-semibold leading-none'>EDITH</div>
+          <div className='mt-1 truncate text-[11.5px] text-[color:var(--muted)]'>Your private agent team</div>
         </div>
-        <div className='scroll-thin min-h-0 flex-1 overflow-y-auto px-3 py-2'>
+      </div>
+      <div className='px-4 pb-1 pt-4'>
+        <button
+          className='neon-btn flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-[14.5px]'
+          onClick={() => {
+            actions.newChat();
+            router.push('/');
+            onNavigate();
+          }}
+        >
+          <Icon name='edit' size={16} /> New chat
+        </button>
+      </div>
+      <div className='scroll-thin min-h-0 flex-1 overflow-y-auto px-3 py-2'>
+        <nav aria-label='Pages' className='flex flex-col gap-0.5'>
           {PAGES.map((t) => {
             const active = t.href === '/' ? pathname === '/' : pathname.startsWith(t.href);
             return (
@@ -212,45 +220,56 @@ function NavDrawer({ onClose }: { onClose: () => void }) {
                 href={t.href}
                 prefetch
                 aria-current={active ? 'page' : undefined}
+                title={t.hint}
                 onClick={() => {
                   if (settings.haptics) navigator.vibrate?.(6);
-                  onClose();
+                  onNavigate();
                 }}
-                className='mb-1 flex items-center gap-3 rounded-2xl px-3 py-3 transition active:scale-[0.99]'
-                style={active ? { background: 'color-mix(in srgb, var(--accent) 16%, transparent)', color: 'var(--ink)' } : { color: 'var(--ink)' }}
+                className='nav-item'
               >
-                <span className='grid h-10 w-10 flex-none place-items-center rounded-xl' style={active ? { background: 'linear-gradient(135deg, var(--accent), var(--accent-2))', color: '#fff' } : { background: 'var(--surface-2)', color: 'var(--muted)' }}>
-                  <Icon name={t.icon} size={19} />
-                </span>
-                <span className='min-w-0'>
-                  <span className='block text-[15px] font-medium'>{t.label}</span>
-                  <span className='block truncate text-xs text-[color:var(--muted)]'>{t.hint}</span>
-                </span>
+                <Icon name={t.icon} size={18} />
+                <span>{t.label}</span>
               </Link>
             );
           })}
-          <ChatList onNavigate={onClose} />
-        </div>
-        <div className='px-3 pb-4'>
-          <button
-            className='ghost-btn flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left'
-            onClick={() => {
-              onClose();
-              openConnectors();
-            }}
-          >
-            <span className='grid h-10 w-10 flex-none place-items-center rounded-xl' style={{ background: 'var(--surface-2)' }}><Icon name='plug' size={19} /></span>
-            <span className='text-[15px] font-medium'>Connectors</span>
-          </button>
-          <p className='mt-3 text-center text-[11px] text-[color:var(--muted)]'>EDITH v18</p>
-        </div>
-      </nav>
+        </nav>
+        <ChatList onNavigate={onNavigate} />
+      </div>
+      <div className='px-3 pb-4 pt-2' style={{ borderTop: '1px solid var(--line)' }}>
+        <button
+          className='nav-item w-full text-left'
+          onClick={() => {
+            onNavigate();
+            openConnectors();
+          }}
+        >
+          <Icon name='plug' size={18} />
+          <span>Connectors</span>
+        </button>
+      </div>
+    </>
+  );
+}
+
+function NavDrawer({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, [onClose]);
+
+  return createPortal(
+    <div className='drawer-root fixed inset-0 z-[65]' role='dialog' aria-modal='true' aria-label='Main menu'>
+      <div className='backdrop-in absolute inset-0 bg-black/55' onClick={onClose} />
+      <div className='drawer-in absolute inset-y-0 left-0 flex w-[84%] max-w-[320px] flex-col' style={{ background: 'var(--bg-2)', borderRight: '1px solid var(--line)', borderRadius: '0 22px 22px 0', boxShadow: 'var(--shadow)', paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        <NavPanel onNavigate={onClose} />
+      </div>
     </div>,
     document.body,
   );
 }
 
-/** Top-left drawer navigation on every screen size (the old bottom tab bar is gone). */
+/** Permanent sidebar from 1024px, a top-left drawer below that. */
 export default function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { openConnectors } = useApp();
@@ -262,8 +281,13 @@ export default function AppShell({ children }: { children: ReactNode }) {
   return (
     <NavContext.Provider value={ctx}>
       <div className='app-frame'>
-        <StorageBanner onOpenConnectors={() => openConnectors()} />
-        <main className='min-h-0 flex-1 overflow-hidden'>{children}</main>
+        <aside className='sidebar' aria-label='Main navigation'>
+          <NavPanel onNavigate={() => undefined} />
+        </aside>
+        <div className='app-main'>
+          <StorageBanner onOpenConnectors={() => openConnectors()} />
+          <main className='min-h-0 flex-1 overflow-hidden'>{children}</main>
+        </div>
       </div>
       {navOpen && <NavDrawer onClose={() => setNavOpen(false)} />}
       <ApprovalModal />
@@ -279,7 +303,7 @@ export function PageScroll({ title, subtitle, actions, children }: { title: stri
           <div className='flex items-center gap-2'>
             <NavButton />
             <div className='min-w-0 flex-1'>
-              <h1 className='truncate text-[19px] font-semibold leading-tight'>{title}</h1>
+              <h1 className='truncate text-[22px] font-semibold leading-tight'>{title}</h1>
               {subtitle && <p className='truncate text-[12.5px] text-[color:var(--muted)]'>{subtitle}</p>}
             </div>
             {actions && <div className='flex flex-none items-center gap-1'>{actions}</div>}

@@ -33,7 +33,14 @@ function niceError(e: Error): string {
 }
 
 export default function ChatScreen() {
-  const { settings } = useApp();
+  const { settings, profile } = useApp();
+  const [hello, setHello] = useState('Hello');
+  useEffect(() => {
+    const h = new Date().getHours();
+    const part = h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Good night';
+    const n = profile.name.trim().split(/\s+/)[0];
+    setHello(n ? part + ', ' + n : part);
+  }, [profile.name]);
   const messages = useChatMessages();
   const { busy, status, error, route, incognito, agent, threadId, threads, interrupted } = useChatMeta();
   const actions = useChatActions();
@@ -89,8 +96,11 @@ export default function ChatScreen() {
         <div className='mx-auto flex w-full max-w-3xl items-center gap-1.5'>
           <NavButton />
           <div className='min-w-0 flex-1 px-1'>
-            <div className='truncate text-[17px] font-semibold leading-tight' title={title}>{title}</div>
-            <div className='truncate text-xs text-[color:var(--muted)]'>Hybrid AI · {status2}</div>
+            <div className='display truncate text-[18px] font-semibold leading-tight' title={title}>{title}</div>
+            <div className='flex items-center gap-1.5 truncate text-xs text-[color:var(--muted)]'>
+              <span className='h-1.5 w-1.5 flex-none rounded-full' style={{ background: busy ? 'var(--accent)' : 'var(--good)' }} />
+              <span className='truncate'>{status2}</span>
+            </div>
           </div>
           <button className={'icon-btn ' + (incognito ? '!bg-[color:var(--hover)] !text-[color:var(--ink)]' : '')} aria-label={incognito ? 'Leave incognito' : 'Start incognito chat'} onClick={() => actions.newChat({ incognito: !incognito })}>
             <Icon name='ghost' size={20} />
@@ -112,38 +122,38 @@ export default function ChatScreen() {
       <div ref={scRef} onScroll={onScroll} className='scroll-thin relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3'>
         <div className='msg-list mx-auto flex w-full max-w-3xl flex-col gap-5 pb-4 pt-2'>
           {messages.length === 0 && (
-            <div className='fade-up pt-5'>
-              <div className='flex items-center gap-3'>
+            <div className='fade-up pb-2 pt-8 sm:pt-14'>
+              <span className='hero-mark'>
                 {incognito ? (
-                  <div className='grid h-11 w-11 flex-none place-items-center rounded-xl text-white' style={{ background: 'linear-gradient(135deg,#475569,#1e293b)' }}>
-                    <Icon name='ghost' size={22} />
-                  </div>
+                  <span className='grid h-16 w-16 place-items-center rounded-2xl' style={{ background: 'var(--surface-2)', border: '1px solid var(--line-strong)' }}>
+                    <Icon name='ghost' size={30} />
+                  </span>
                 ) : (
-                  <Logo size={44} />
+                  <Logo size={64} />
                 )}
-                <div className='min-w-0'>
-                  <h2 className='text-[22px] font-semibold leading-tight'>{incognito ? 'Private chat' : 'What are we working on?'}</h2>
-                  <p className='text-[13px] leading-snug text-[color:var(--muted)]'>Auto sends each message to the right specialist.</p>
-                </div>
-              </div>
-              <div className='card mt-5 divide-y divide-[color:var(--line)] overflow-hidden'>
+              </span>
+              <h2 className='display mt-6 text-[34px] font-semibold leading-[1.05] sm:text-[44px]'>{incognito ? 'Private chat' : hello}</h2>
+              <p className='mt-2.5 max-w-md text-[15px] leading-relaxed text-[color:var(--muted)]'>
+                {incognito ? 'Nothing here is saved and memory is off.' : 'What are we working on? Auto sends each message to the right specialist.'}
+              </p>
+              <div className='starter-grid mt-8'>
                 {STARTERS.map((s) => {
                   const ag = AGENTS[s.agent];
                   return (
                     <button
                       key={s.title}
-                      className='flex w-full items-center gap-3 px-3.5 py-3 text-left transition active:bg-[color:var(--hover)]'
+                      className='starter'
                       onClick={() => {
                         actions.setAgent(s.agent);
                         void actions.send(s.prompt);
                       }}
                     >
-                      <span className='grid h-8 w-8 flex-none place-items-center rounded-lg text-white' style={{ background: ag.hue }}>
-                        <Icon name={ag.icon} size={16} />
+                      <span className='starter-icon' style={{ background: 'color-mix(in srgb, ' + ag.hue + ' 16%, transparent)', color: ag.hue }}>
+                        <Icon name={ag.icon} size={17} />
                       </span>
                       <span className='min-w-0 flex-1'>
                         <span className='block text-[14.5px] font-medium'>{s.title}</span>
-                        <span className='block truncate text-[12.5px] text-[color:var(--muted)]'>{s.prompt}</span>
+                        <span className='mt-0.5 line-clamp-2 text-[12.5px] leading-snug text-[color:var(--muted)]'>{s.prompt}</span>
                       </span>
                     </button>
                   );

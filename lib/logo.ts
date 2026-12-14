@@ -1,30 +1,32 @@
-/** Hybrid AI Agent emblem as one SVG string (server and client safe). Single source for the favicon, header emblem and /icons/logo.svg. */
+/** EDITH emblem: an open aperture ring with an indicator dot and a glowing core. One SVG string (server and client safe) used for the favicon, the app mark and /icons/logo.svg. */
 
-const R = 150;
-const CX = 256;
-const CY = 256;
-const hex = [-90, -30, 30, 90, 150, 210].map((d) => {
-  const a = (d * Math.PI) / 180;
-  return [CX + R * Math.cos(a), CY + R * Math.sin(a)] as const;
-});
-const pts = hex.map(([x, y]) => x.toFixed(1) + ',' + y.toFixed(1)).join(' ');
-const nodes = [hex[0], hex[2], hex[4]];
+const C = 256;
+const R = 154; // ring radius
+const CIRC = 2 * Math.PI * R;
+const GAP_DEG = 25;
+const START_DEG = -35; // the visible arc starts here and runs clockwise
+const visible = (CIRC * (360 - GAP_DEG)) / 360;
+const gapMid = ((START_DEG - GAP_DEG / 2) * Math.PI) / 180; // centre of the opening
+const dotX = (C + R * Math.cos(gapMid)).toFixed(1);
+const dotY = (C + R * Math.sin(gapMid)).toFixed(1);
 
 export function logoSvg(prefix = 'hya'): string {
   const id = (n: string) => prefix + '-' + n;
   return (
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%" role="img" aria-label="Hybrid AI Agent">' +
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%" role="img" aria-label="EDITH">' +
     '<defs>' +
-    '<radialGradient id="' + id('bg') + '" cx="50%" cy="42%" r="75%"><stop offset="0" stop-color="#1d2866"/><stop offset=".55" stop-color="#0c1131"/><stop offset="1" stop-color="#05070f"/></radialGradient>' +
-    '<linearGradient id="' + id('ring') + '" x1="100" y1="90" x2="412" y2="420" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#22d3ee"/><stop offset=".5" stop-color="#6366f1"/><stop offset="1" stop-color="#d946ef"/></linearGradient>' +
-    '<filter id="' + id('glow') + '" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="10"/></filter>' +
+    '<radialGradient id="' + id('bg') + '" cx="50%" cy="40%" r="80%"><stop offset="0" stop-color="#202633"/><stop offset=".6" stop-color="#0f1319"/><stop offset="1" stop-color="#07090c"/></radialGradient>' +
+    '<linearGradient id="' + id('ring') + '" x1="110" y1="110" x2="400" y2="400" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd98a"/><stop offset="1" stop-color="#ff7a2e"/></linearGradient>' +
+    '<radialGradient id="' + id('core') + '" cx="42%" cy="38%" r="70%"><stop offset="0" stop-color="#fff4da"/><stop offset=".45" stop-color="#ffb23e"/><stop offset="1" stop-color="#ff7a2e"/></radialGradient>' +
+    '<filter id="' + id('glow') + '" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="12"/></filter>' +
     '</defs>' +
     '<rect width="512" height="512" rx="112" fill="url(#' + id('bg') + ')"/>' +
-    '<polygon points="' + pts + '" fill="none" stroke="url(#' + id('ring') + ')" stroke-width="34" stroke-linejoin="round" filter="url(#' + id('glow') + ')" opacity=".7"/>' +
-    '<polygon points="' + pts + '" fill="none" stroke="url(#' + id('ring') + ')" stroke-width="20" stroke-linejoin="round"/>' +
-    nodes.map(([x, y]) => '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="30" fill="#67e8f9" opacity=".35" filter="url(#' + id('glow') + ')"/><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="15" fill="#fff"/>').join('') +
-    '<path d="M256 160 C263 224 288 249 352 256 C288 263 263 288 256 352 C249 288 224 263 160 256 C224 249 249 224 256 160Z" fill="#fff" filter="url(#' + id('glow') + ')" opacity=".6"/>' +
-    '<path d="M256 168 C262 224 288 250 344 256 C288 262 262 288 256 344 C250 288 224 262 168 256 C224 250 250 224 256 168Z" fill="#fff"/>' +
+    '<circle cx="256" cy="256" r="' + R + '" fill="none" stroke="#ff9a3a" stroke-width="30" stroke-dasharray="' + visible.toFixed(1) + ' ' + (CIRC - visible).toFixed(1) + '" transform="rotate(' + START_DEG + ' 256 256)" filter="url(#' + id('glow') + ')" opacity=".55"/>' +
+    '<circle cx="256" cy="256" r="' + R + '" fill="none" stroke="url(#' + id('ring') + ')" stroke-width="26" stroke-linecap="round" stroke-dasharray="' + visible.toFixed(1) + ' ' + (CIRC - visible).toFixed(1) + '" transform="rotate(' + START_DEG + ' 256 256)"/>' +
+    '<circle cx="256" cy="256" r="104" fill="none" stroke="#ffffff" stroke-opacity=".28" stroke-width="5"/>' +
+    '<circle cx="256" cy="256" r="60" fill="#ff9a3a" filter="url(#' + id('glow') + ')" opacity=".6"/>' +
+    '<circle cx="256" cy="256" r="52" fill="url(#' + id('core') + ')"/>' +
+    '<circle cx="' + dotX + '" cy="' + dotY + '" r="13" fill="#fff4da"/>' +
     '</svg>'
   );
 }

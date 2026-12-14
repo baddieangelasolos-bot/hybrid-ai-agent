@@ -73,7 +73,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     id: 'auto',
     name: 'Lead Orchestrator',
     tagline: 'Answers directly. Hands real work to the right specialist.',
-    hue: '#7c8cff',
+    hue: '#ffb23e',
     icon: 'spark',
     chain: place([Q.OSS120, Q.QWEN, Q.OSS20, G.L35, G.GM26, G.F38, G.F36, G.H, K.NV_LIGHT, K.ERNIE, K.AUTO, K.OR_POOL, K.NV_ULTRA, OR], [M.SMALL, S.OSS, M.MIN8, X, D.FLASH]),
     effort: 'low',

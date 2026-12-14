@@ -231,7 +231,7 @@ function Composer() {
             {processing > 0 && <div className='skeleton h-12 w-28 flex-none' />}
           </div>
         )}
-        <div className={'card flex items-end gap-1 p-1.5 ' + (incognito ? 'incognito-glow' : '')} style={{ borderRadius: 26, boxShadow: 'var(--shadow)' }}>
+        <div className={'card composer-box flex items-end gap-1 p-1.5 ' + (incognito ? 'incognito-glow' : '')} style={{ borderRadius: 24, boxShadow: 'var(--shadow)' }}>
           <button className='icon-btn flex-none' {...keepFocus} aria-label='Attach file' onClick={() => fileRef.current?.click()} disabled={files.length >= MAX_FILES}>
             <Icon name='clip' size={20} />
           </button>
