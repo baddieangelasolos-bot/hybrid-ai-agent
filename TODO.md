@@ -24,3 +24,6 @@ Status: [ ] open, [~] in progress, [x] done.
 - [ ] Phase 5: the Lead delegates to specialists (including custom agents it may use).
 - [ ] Phase 6: scheduling and automation (needs an Upstash Redis account and a Vercel cron: ask the owner).
 - [ ] Phase 7: sandboxed code run and browse (WASM/Pyodide or a GitHub Actions runner the owner adds by hand; no exec or shell on the server).
+
+## E2E
+- [x] `e2e/smoke.py`: Playwright smoke test (login, 16 pages, chat send, mobile). Last run on main `e252299`: 35 checks, all pass. Provider calls need real keys and were not part of it.
