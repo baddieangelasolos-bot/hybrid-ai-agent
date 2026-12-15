@@ -110,10 +110,11 @@ Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified.
 ## T01 Live Health check and red models
 Source: HANDOVER v20 section 3 items 1-2.
 - [ ] Ask the owner for (a) a screenshot or recording of `/health` on the live app after the v20 deploy. (Token and app password are given by the owner in chat when needed; never stored.)
-- [~] `mistral-large-4-0` id is VALID (Mistral docs list `mistral-large-4`, `mistral-large-4-0`, `mistral-large-latest`; status Public Preview, 1M context). If Health still says "Not available" the cause is the free plan/key, not the id: needs the owner's /health screenshot. Retired ids removed (see Session Log). Not changed: ctx 256000 in `lib/models.ts` (docs say 1M; free input limit unverified).
-- [ ] Are `gpt-6-luna` and `deepseek-v4.1-flash-1017` "Ready"? Verify exact ids against the live 320-model list of Experiential Labs.
+- [~] `mistral-large-4-0` id is VALID (Mistral docs list `mistral-large-4`, `mistral-large-4-0`, `mistral-large-latest`; status Public Preview, 1M context). Owner's recording confirms "Not in Mistral's current model list for your key": the key does not have this preview model, so it is skipped automatically (no fix needed). The cause is the free plan/key, not the id: needs the owner's /health screenshot. Retired ids removed (see Session Log). Not changed: ctx 256000 in `lib/models.ts` (docs say 1M; free input limit unverified).
+- [x] Owner's recording (2026-12-16): Health = 29 ready, 0 out of quota, 3 not available. `gpt-6-luna` test returned "Verify with a payment method (temporary $1 hold)" = needs a card, breaks the no-card rule: REMOVED from models and chains. `deepseek-v4.1-flash-1017` (Experiential Labs) listed Ready but NOT tested; the same account-verification message may hit it too: owner presses its Test button and tells the result.
 - [ ] Does SambaNova GLM-5.3 answer fast with `reasoning_effort: low` (`lib/failover.ts` fetch wrapper)?
-- [ ] DeepSeek stays last in chains (pay-as-you-go) until Q2 is decided.
+- [~] DeepSeek: the owner's test showed "DeepSeek V4 Pro: Insufficient Balance" (no credit). Health still lists it Ready. Stays last in chains until Q2 is decided; recommendation: remove it.
+- [x] Kilo `baidu/ernie-5.5-flash-preview:free` and `liquid/lfm-3-1.7b:free` were "Not available" in the live list: removed.
 - [ ] Confirm the "Local backup mode" banner is gone (Google Drive published).
 Done when: every model the owner uses shows Ready or a true reason.
 
@@ -176,7 +177,7 @@ Source: U 2.1 "P1 Kilo", U Phase 5, U part 5, D rule 3. Files: `lib/failover.ts`
 - [ ] Timeouts, bounded retries, circuit breakers; capability metadata routes coding / reasoning / vision / general.
 - [ ] If no eligible provider: queue/pause the task and tell the user why.
 - [ ] Decide DeepSeek policy with the owner (Q2).
-- [ ] Health status matches real routing eligibility.
+- [ ] Health status matches real routing eligibility. Seen live: a model shows "Ready" (it is only listed) but its Test fails (DeepSeek no balance, Luna needs card). After a failed Test the row must turn red with the reason, and a known-failing model must be skipped by routing.
 Done when: no paid model can be chosen by fallback and Health matches routing.
 
 ## T09 Durable storage adapter + free database decision
