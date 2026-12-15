@@ -6,7 +6,7 @@ Repo: `baddieangelasolos-bot/hybrid-ai-agent` (public, default branch `main`). V
 ## Read order (stop as soon as you have enough)
 1. This file.
 2. `ARCHITECTURE.md` - request flow, "where to edit for X" table, providers, design system, file map.
-3. `TODO.md` - only when asked to continue or fix work. Do ONE item at a time.
+3. `TODO.md` - only when asked to continue or fix work. Read ONLY its "PROGRESS BOARD" and the one task section you work on (`grep -n '^## T' TODO.md`, then `sed -n`). Do ONE item at a time. The full original plans are in `docs/plans/` (open them only when a task's `Source:` line sends you there).
 4. Only the specific source files the table names for the task.
 
 ## Reading cheaply (no clone)

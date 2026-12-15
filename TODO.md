@@ -1,0 +1,495 @@
+# EDITH UPGRADE TODO (the single list of everything left to build)
+
+Merged from the owner's three plan files (kept word for word in `docs/plans/`):
+- **D** = `docs/plans/D-draft-plan-11-tasks.md` (Draft Plan, 11 tasks)
+- **U** = `docs/plans/U-upgrade-plan-v3.md` (Upgrade Plan v3, phases 0-12 + acceptance checklist)
+- **C** = `docs/plans/C-cli-and-edith-code-master-plan.md` (EdithCLI + Edith Code master plan, 8 parts)
+
+Nothing from the plans was dropped. This file turns every requirement into a checkbox. If a line here is ever shorter than the plan, the plan wins: open the plan section named in the task's `Source:` line.
+
+## HOW TO USE THIS FILE (any AI assistant, any new chat)
+1. Read ONLY the "PROGRESS BOARD" below (cheap). Do NOT read the whole file or the whole repo.
+2. Take the first unchecked task. Read only that task's section: `grep -n '^## T' TODO.md` then `sed -n 'A,Bp' TODO.md`. Then the matching row of `ARCHITECTURE.md` section 2 ("Where to edit for X"). Open only the source files you need (`grep -n`, `sed -n`).
+3. Work on a branch `feat/<task-id>-<slug>` from the latest `main`. Never push to `main` directly without the flow in `CLAUDE.md` (tsc, build, E2E, Vercel preview READY, fast-forward, production READY).
+4. Tick boxes as parts are really done: `[x]` = built, tested, merged, production READY. `[~]` = partly done (write what is left in the same line). Never tick a box you did not verify. Things that need the owner's phone or accounts stay `[~]` until the owner confirms.
+5. After each task: tick the board row, tick the sub-boxes, add ONE line to "SESSION LOG" at the bottom (date, task id, commit sha, what was NOT tested), update "Known state" in `ARCHITECTURE.md` (2-3 lines), commit. Then report to the owner in 3 short lines and ask "next?" (if the owner says "keep going", continue with the next task without asking until told to stop).
+6. Handover to a new chat: attach the newest HANDOVER file + this `TODO.md` (and the repo's `CLAUDE.md`/`ARCHITECTURE.md`). The board + session log tell the next chat exactly what is done and what is not.
+
+Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified.
+
+## STANDING RULES (every task must obey; merged from D, U, C and the owner)
+- Free only, zero cost, no credit card. Never a paid fallback. Unknown pricing = provider disabled until verified. Never call a quota-limited free tier "unlimited". If all free routes fail: queue/pause and say why. (D rule 3, U 1.2 #9-11, U 1.3)
+- Do not rebuild EDITH. Extend what exists; map existing code first and do not create duplicate systems. Keep routes, data formats, user data, env-var names, agents, visual identity. Migrations need a rollback path. (U 1.2, U part D)
+- Vercel layer stays light (serverless, read-only filesystem, timeouts). Heavy work (terminal, CLI binaries, sandboxes, Python) goes to external workers/tunnels/MCP bridges. The Vercel server NEVER executes shell/code from model input. (D rule 2, C 2.x, CLAUDE.md)
+- Every external provider is optional behind an adapter; a provider failure never crashes the app. Timeouts, bounded retries, circuit breakers, error classes (quota, rate limit, auth, outage, invalid request, timeout, unknown).
+- Honest status always: never claim a save, push, deploy, notification, terminal connection, progress, ETA or completion that was not verified. Say what was NOT tested.
+- Secrets only in env vars/secret manager. Never in code, logs, commits, prompts, chat, exports, task logs or backups. Never ask the user to paste secrets into chat (the owner pasting a token for pushing is the owner's own choice; still never write it anywhere).
+- Do not weaken auth, approval gates or security. Protected files (`lib/security.ts` list: auth, security, settings, oauth, `.github`) need the owner's explicit yes.
+- Idempotency keys on every side effect; never retry a consequential action without checking whether it already happened.
+- Mobile-first (Android-sized screens), touch-friendly, accessible, `prefers-reduced-motion` honoured.
+- Tests for critical paths; keep changes small and reviewable; one commit per task batch (owner prefers one batch commit); pnpm lockfile committed whenever `package.json` changes.
+- Plain words for the owner, ONE question at a time, no jargon walls.
+
+## DECISIONS NEEDED FROM THE OWNER (ask one at a time, only when the task reaches it)
+- Q1 (before T26): CLAUDE.md says "No tool may run arbitrary code or build shell commands from model input". EdithCLI runs model-proposed commands, but only on the owner's own phone, only after approval, never on Vercel. Proposed: keep the rule for the server, add one line allowing the device-bound runner. Needs the owner's yes.
+- Q2 (T08): DeepSeek is pay-as-you-go, but D and U say "no paid fallback". Options: keep it last in chains (today), keep only while the account has free credit, or remove it. Needs the owner's choice.
+- Q3 (T09): which free durable database (decide after checking current free plans: Supabase, Neon, Cloudflare D1/KV, Upstash, etc.). I recommend, the owner approves.
+- Q4 (now): U says work on branch `edith-upgrade-v3`. The existing `main` is already the permanent state, so I use one branch per task off `main` and leave `edith-upgrade-v3` alone (never delete it). Assumed yes unless the owner objects.
+- Q5 (T05): rename Privacy/Terms pages from "Hybrid AI Agent" to EDITH? (must match the Google OAuth consent screen). Ask once.
+- Q6 (T05, T11, T13): edits to `.github` and auth files need a yes.
+- Q7 (T43): D asks for glassmorphism; the owner approved the "aperture" redesign (graphite + signal amber). Proposed: add glass layers, light-catcher borders, bento layout on top of aperture instead of replacing it.
+- Q8 (T20, T28, T41): owner-side steps I cannot do: Cloudflare account/domain/tunnel, Cloudflare Worker + KV, Ollama on a PC, Termux/Ubuntu setup on the phone. I give exact steps, never ask for secrets in chat.
+- Q9 (note): earlier the owner said "do not port old v3 features from `archive/main-before-restore`". These plans now ask for the same features. The plans are the latest instruction: build them fresh on current `main`. The archive branch may be read for ideas only. Never copy `lib/tools/code.ts` / `typescript.ts` (arbitrary code from model input).
+
+## PROGRESS BOARD (tick here AND in the task section)
+
+### Wave 0 - carry-over from handover v20 (small, first)
+- [ ] T01 Live Health check: fix red models (mistral-large-4-0, gpt-6-luna, deepseek-v4.1-flash-1017, GLM-5.3) + confirm Drive banner gone
+- [ ] T02 PWA install check on the live app
+- [ ] T03 Verify whiteboard notes are used in real chats
+- [ ] T04 Polish pass for pages not yet checked + light theme + phone checks
+- [ ] T05 Housekeeping (file splits, CI typecheck, Privacy/Terms question, unused env field)
+
+### Wave 1 - foundations (U phase 0-1, D rules)
+- [ ] T06 Baseline, rollback point, re-verify known issues, repair/trace the orchestrator tool loop
+- [ ] T07 Memory persistence returns success only after a verified write (P0)
+- [ ] T08 One shared provider policy for routing and Health (Kilo) + free-only allowlist, no paid fallback
+- [ ] T09 Durable storage adapter + free database decision
+- [ ] T10 Durable provider quota/cooldown state (P0)
+- [ ] T11 Pin dependencies, deterministic CI, lint, type-check, tests
+- [ ] T12 Shared safe-fetch / SSRF protection
+- [ ] T13 Shared auth rate limiting
+
+### Wave 2 - Connectors Mode (D1-D4)
+- [ ] T14 `@` trigger menu + automatic connector discovery (D1)
+- [ ] T15 Zapier registered as a built-in connector (D3)
+- [ ] T16 Zapier Mode and Built-In Connectors Mode toggles (D2)
+- [ ] T17 Per-connection on/off switch + Always/Ask/Blocked (D4)
+
+### Wave 3 - models and local brain (D9-D11)
+- [ ] T18 New provider connections: verify free models (Mistral, Supernova/SambaNova, Experimental Lab, DeepSeek) (D11)
+- [ ] T19 NVIDIA skills, blueprints, NIM free models (D10)
+- [ ] T20 Local Brain mode + local models in chains (D9)
+
+### Wave 4 - durable tasks and app screens (U phase 2-4, 10, 11)
+- [ ] T21 Durable task engine
+- [ ] T22 Taskbar in the sidebar
+- [ ] T23 Coding Sessions in the sidebar
+- [ ] T24 Notifications
+- [ ] T25 Storage, backup, restore, export
+
+### Wave 5 - EdithCLI + Edith Code (C) and the coding agent (D5)
+- [ ] T26 Local runner service + durable local job manager (C 2.5-2.7)
+- [ ] T27 Credentials, device pairing, approval model (C 2.3, 2.4, 2.8)
+- [ ] T28 Cloudflare Tunnel + supervisor + `start.sh` (C 2.9, 2.10)
+- [ ] T29 Vercel job API, callbacks, heartbeats, events (C 2.5)
+- [ ] T30 App flow: decide cloud vs phone, approval, connect, return result to the original chat (C 0, 2.2, 2.6, 6)
+- [ ] T31 `/api/cli` backend with server-enforced Plan/Build (C 3.1, 3.4)
+- [ ] T32 Edith Code terminal app (TUI) (C 3.2-3.5)
+- [ ] T33 Dispatcher, aliases, paths, bootstrap (C 3.6)
+- [ ] T34 Coding agent: run, read errors, fix, retry loop (D5)
+- [ ] T35 End-to-end verification of EdithCLI/Edith Code (C 7.3 phase 7)
+
+### Wave 6 - capabilities (U phase 5-9)
+- [ ] T36 Research: separate search and page-reader adapters
+- [ ] T37 Browser Agent
+- [ ] T38 Voice and image fallbacks
+- [ ] T39 Memory system categories, retrieval, controls
+
+### Wave 7 - architecture, skills, RAG, UI, docs (D6-D8)
+- [ ] T40 Hybrid SDK architecture (11 SDKs)
+- [ ] T41 `skills/` folder + Cloudflare Worker edge filtering + free CLIs (D7)
+- [ ] T42 Zero-cost RAG system (D8)
+- [ ] T43 Full UI upgrade: glassmorphism, bento, spring motion, contrast controls (D8)
+- [ ] T44 Docs and README for everything
+- [ ] T45 Final release gate (U part 7 checklist + C acceptance)
+
+---
+## WAVE 0 - carry-over from handover v20
+
+## T01 Live Health check and red models
+Source: HANDOVER v20 section 3 items 1-2.
+- [ ] Ask the owner for (a) a screenshot or recording of `/health` on the live app after the v20 deploy. (Token and app password are given by the owner in chat when needed; never stored.)
+- [ ] Is `mistral-large-4-0` still "Not available"? Fix the id to what the provider's live list shows (`lib/catalog.ts` decides, `lib/models.ts`).
+- [ ] Are `gpt-6-luna` and `deepseek-v4.1-flash-1017` "Ready"? Verify exact ids against the live 320-model list of Experiential Labs.
+- [ ] Does SambaNova GLM-5.3 answer fast with `reasoning_effort: low` (`lib/failover.ts` fetch wrapper)?
+- [ ] DeepSeek stays last in chains (pay-as-you-go) until Q2 is decided.
+- [ ] Confirm the "Local backup mode" banner is gone (Google Drive published).
+Done when: every model the owner uses shows Ready or a true reason.
+
+## T02 PWA install check
+Source: HANDOVER v20 item 3.
+- [ ] Owner tests install from https://hybrid-ai-agent.vercel.app in Chrome (Menu > Install app).
+- [ ] If "cannot be installed": check manifest (icons 192/512 any + maskable, `id`, `start_url`, SW fetch handler), test in headless Chrome with Playwright, Lighthouse-style installability.
+Done when: the owner confirms the app installs.
+
+## T03 Whiteboard notes really used
+Source: HANDOVER v20 item 5.
+- [ ] Owner writes a note ("answer in short Bangla") and chats; confirm the reply follows it. Incognito must skip notes.
+
+## T04 Polish pass (owner wants every page and tab upgraded)
+Source: HANDOVER v20 item 4.
+- [ ] Connectors drawer (`components/ConnectorsDrawer.tsx`).
+- [ ] Settings sub-pages: `env`, `commands`, `custom-agents`, `self-modifier`, `voice`, `profile`, `app`.
+- [ ] MessageView (assistant/user messages, tool cards, code blocks), Composer menus, approval modal, sheets, StudyCards.
+- [ ] Light theme after the redesign (switch in Settings > Appearance).
+- [ ] Health with real data on a phone (ModelCard layout); Agents page chain length (fold).
+- [ ] Animation performance on a real phone (blur on headers, many animations).
+Do not overlap with T43; T43 adds the new glass look on top.
+
+## T05 Housekeeping
+Source: HANDOVER v20 items 6-7.
+- [ ] Privacy and Terms still say "Hybrid AI Agent" on purpose (Google OAuth consent screen). Ask the owner once (Q5); rename only on a yes.
+- [ ] `CLAUDE.md` mention of `TODO.md` is valid again (this file). Keep it.
+- [ ] Split files over ~15 KB: AppProviders ~34K, ConnectorsDrawer ~30K, failover ~28K, github.ts, MessageView, settings pages, storage.ts.
+- [ ] CI `tsc --noEmit` (`.github` protected: owner's yes, Q6). Note: `typecheck` script already exists in `package.json`.
+- [ ] Remove unused `EXPERIMENTAL_LAB_MODEL` field from `lib/connectors/registry.ts` (optional).
+
+---
+## WAVE 1 - foundations
+
+## T06 Baseline, rollback, re-verify, orchestrator repair
+Source: U Phase 0, U part A, C 4.1-4.2, C 5.10.
+- [ ] Record baseline commit SHA and working-tree status; document a rollback point (tag or note in `ARCHITECTURE.md`); preserve env-var names and user data.
+- [ ] Run existing type-check, build, E2E (`e2e/smoke.py`); record existing failures separately from new ones.
+- [ ] Re-verify each known issue in U part 2 against current `main` (the audit was on `fef6476`): memory persistence, task engine, in-memory quota state, Kilo health, deps/CI, SSRF, auth throttle, research chain, Taskbar, Coding Sessions, Browser Agent, notifications. Write the result in the Session Log (still real / already fixed).
+- [ ] Map code that already satisfies a requirement (connectors permissions exist in `lib/connectors/permissions.ts`; slash "skills" exist in `lib/skills.ts`; MCP in `lib/mcp.ts`; whiteboard/memory in `lib/board.ts`) so nothing is duplicated.
+- [ ] Trace one normal request: route -> model -> tool selection -> tool execution -> tool result back to the model -> final answer. Fix the tool registry/agent loop if broken (C 4.2); do not build a second orchestrator.
+- [ ] Tests: tool calls execute, results re-enter the loop, max-step limit works, errors handled, existing agents still work.
+- [ ] File-by-file change plan for the big architectural tasks (T21, T26-T31, T40).
+Done when: baseline and rollback are written down and the tool loop is proven by tests.
+
+## T07 Memory persistence (P0)
+Source: U 2.1 "P0 Memory persistence", U Phase 6 (first part). Files: `lib/tools/core.ts`, `components/AppProviders.tsx`, `lib/board.ts`, `lib/memory.ts`.
+- [ ] `saveMemoryFact` returns success only after the durable write completed (awaitable).
+- [ ] Read-back verifies the saved record; clear failure if persistence fails.
+- [ ] No duplicate writes on retry (idempotency).
+- [ ] Tests: successful write, failed write, retry, reload/read-back.
+- [ ] Whiteboard = memory (same thing, owner's wording); keep it working.
+
+## T08 One provider policy for routing and Health + free-only allowlist
+Source: U 2.1 "P1 Kilo", U Phase 5, U part 5, D rule 3. Files: `lib/failover.ts`, `lib/models.ts`, `lib/catalog.ts`, `lib/agents.ts`, `lib/useHealth.ts`.
+- [ ] Shared availability policy used by BOTH routing and Health: "usable without key", "key configured", "temporarily unavailable", "not configured" (Kilo anonymous/free route vs `stateFor()`/`providerConfigured()`). Regression test.
+- [ ] Explicit allowlist of providers/models confirmed free for the use. A name containing "free" proves nothing. Unknown pricing = disabled until verified.
+- [ ] No automatic fallback to a paid model. No billing/upgrade.
+- [ ] Error classification (quota, rate limit, auth, outage, invalid request, timeout, unknown); do not retry invalid requests or permission failures as temporary.
+- [ ] Timeouts, bounded retries, circuit breakers; capability metadata routes coding / reasoning / vision / general.
+- [ ] If no eligible provider: queue/pause the task and tell the user why.
+- [ ] Decide DeepSeek policy with the owner (Q2).
+- [ ] Health status matches real routing eligibility.
+Done when: no paid model can be chosen by fallback and Health matches routing.
+
+## T09 Durable storage adapter + free database decision
+Source: U Phase 2 "Free-tier deployment behavior", U Phase 11, U part 5.
+- [ ] Check CURRENT free plans (limits, region, config) of candidate stores; recommend one; owner decides (Q3). Never call a free tier unlimited.
+- [ ] Storage adapter interface (replaceable); keep existing IndexedDB/device storage and Google Drive backup as fallback; clear limits.
+- [ ] If the durable store is down: degrade safely and say so.
+- [ ] Owner-side setup steps written without secret values; new env-var names documented.
+
+## T10 Durable provider quota/cooldown state (P0)
+Source: U 2.1 "P0 quota state". Files: `lib/failover.ts` (in-memory `Map`).
+- [ ] Persist cooldown/quota state in the durable adapter (T09); in-memory cache only as an optimization.
+- [ ] Multiple instances do not keep choosing a provider known to be unavailable.
+- [ ] If durable storage is down: degrade safely, do not claim global sync.
+- [ ] Tests.
+
+## T11 Dependencies, CI, tests
+Source: U 2.1 "P1 deps and CI", U Phase 12, C 5.10. (pnpm lockfile already exists.)
+- [ ] No `latest` ranges: pin compatible versions (check `package.json`); do not upgrade unrelated deps.
+- [ ] Pin/document the Node version verified against Next.js and AI SDK.
+- [ ] CI: deterministic install (the workflow still runs `npm install`; switch to the pnpm lockfile, owner's yes for `.github`, Q6), lint, type-check (`pnpm typecheck`), unit tests, build.
+- [ ] Add `lint` and `test` scripts. Bring the owner's earlier test suites (phase3, mcp, custom, selfmod, tools_github, router, voice; run with `npx tsx`) into the repo if the owner provides them.
+
+## T12 Shared safe-fetch / SSRF
+Source: U 2.1 "P1 SSRF", C 2.7. Files: `lib/security.ts` (protected, owner's yes), `lib/tools/webhook.ts`, `lib/tools/web.ts`, `lib/mcp.ts`.
+- [ ] One central URL validation + safe-fetch; only needed protocols.
+- [ ] Block localhost, private, link-local, loopback, reserved, cloud-metadata destinations.
+- [ ] Re-check redirects and every resolved address; defend against DNS rebinding by validating the real connection destination where the runtime allows.
+- [ ] Timeouts, response-size limit, content-type check, redirect limit.
+- [ ] Webhook tool and Jina Reader path use it; Browser Agent and reader later reuse it.
+- [ ] Tests.
+
+## T13 Shared auth rate limiting
+Source: U 2.1 "P1 Auth throttling". File: `lib/auth.ts` (protected, owner's yes).
+- [ ] Shared rate-limit store when available (T09); conservative in-memory fallback.
+- [ ] Trust forwarded-IP headers only from the platform's trusted proxy; arbitrary client headers cannot bypass.
+- [ ] Tests incl. missing shared storage.
+
+---
+## WAVE 2 - Connectors Mode (D1-D4). Registry file is `lib/connectors/registry.ts` (the plan says `lib/connect/registry.ts`; same thing). UI: `components/ConnectorsDrawer.tsx`; permissions: `lib/connectors/permissions.ts`; composer: `components/Composer.tsx`; tools: `lib/tools/index.ts`, `lib/orchestrator.ts`.
+
+## T14 `@` trigger + auto-discovery
+Source: D task 1.
+- [ ] Typing `@` in the chat box opens a selectable menu of built-in AND external connectors/integrations (mobile-friendly).
+- [ ] A connector picked with `@` passes explicit connector context so EDITH knows which one to invoke.
+- [ ] EDITH can also choose and use enabled connectors on its own when no `@` is typed.
+- [ ] Respects Mode toggles (T16) and per-connection switch/permissions (T17).
+- [ ] E2E test for the `@` menu.
+
+## T15 Zapier as a built-in connector
+Source: D task 3.
+- [ ] Zapier registered in `lib/connectors/registry.ts` as a first-class discoverable entry: standard metadata, auth/webhook configuration, tool schemas (Zapier exists today only as a placeholder example in the custom-connector form).
+- [ ] Zapier calls go through the shared safe-fetch (T12), secrets stay server-side.
+- [ ] Tests.
+
+## T16 Zapier Mode and Built-In Connectors Mode
+Source: D task 2.
+- [ ] Two independent on/off toggles inside Connectors UI/Settings.
+- [ ] Both on: both sets usable. One on: only that set usable, the other strictly blocked (server-enforced, not only the prompt). Both off: no connections at all.
+- [ ] Tests for all four combinations.
+
+## T17 Per-connection switch + permissions
+Source: D task 4.
+- [ ] On/off switch for every saved connection without deleting its credentials/config.
+- [ ] Permission mode per connection: `Always`, `Ask`, `Blocked` (extend the existing `lib/connectors/permissions.ts`; the client may only make it stricter than the server default).
+- [ ] Tests.
+
+---
+## WAVE 3 - models and local brain
+
+## T18 New provider connections: verify free models
+Source: D task 11 and D rule 4, U Phase 5. Status: providers are wired (Mistral, SambaNova = "Supernova Cloud" in the plan, Experiential Labs = "Experimental Lab", DeepSeek) from handover v20; the verification/completeness part is open.
+- [ ] Check each provider's official docs/endpoints online for which models are really free with the owner's key (use free-tier aggregators only if needed to stay zero-cost).
+- [ ] Add ALL verified free models to the chain/list via env vars; remove dead ids (`lib/catalog.ts` prunes).
+- [ ] Re-check pricing before enabling; unknown = disabled (T08 policy).
+- [ ] Document env-var names in README (T44).
+
+## T19 NVIDIA skills, blueprints, models
+Source: D task 10.
+- [ ] Inspect `nvidia.com` and `build.nvidia.com` for compatible free-tier skills, RAG/agent blueprints, NIM API models.
+- [ ] Integrate zero-cost compatible options (models via the failover chains; blueprints feed T42; CLI feeds T41).
+- [ ] Write what was checked and what was rejected (paid / needs card) in the Session Log.
+
+## T20 Local Brain
+Source: D task 9. (U excludes local WebGPU/WASM inference; this is a different thing: Ollama on the user's own hardware through a tunnel/endpoint.)
+- [ ] Support local models (e.g. Ollama) exposed via a secure tunnel/endpoint when EDITH runs on Vercel (can reuse the Cloudflare tunnel idea from T28; SSRF-safe, authenticated).
+- [ ] Settings toggle "Local Brain" ON/OFF.
+- [ ] User can add local models manually to any agent's fallback chain.
+- [ ] OFF: EDITH never checks the local endpoint and goes straight to cloud models. ON: checks local first, falls back to cloud automatically when offline.
+- [ ] Health shows local endpoint status honestly. Tests for both modes.
+- [ ] Owner-side steps (Q8): Ollama + tunnel setup, no secrets in chat.
+
+---
+## WAVE 4 - durable tasks and app screens
+
+## T21 Durable task engine
+Source: U 2.1 "P0 task engine", U Phase 2, C 2.5 (durable task record), C 7.1. Needs T09. Current chat route has `maxDuration = 300`, so tasks must not live in one request.
+- [ ] States: `queued`, `planning`, `running`, `waiting_approval`, `paused`, `retrying`, `completed`, `failed`, `cancelled` (plus C states: `awaiting_approval`, `waiting_for_terminal`, `connecting`, `accepted`, `waiting_for_user`, `cancelling`, `interrupted`, `unknown`). One well-defined state machine.
+- [ ] Task record: id, owner id, type, title, original request, plan/phase, status, progress (only if real), current step text, created/updated/started/completed times, last heartbeat, lease owner + expiry, retry count + next retry, checkpoint data, approval requirements + history, result summary + output refs, error category + safe message, idempotency key. C fields too: `conversationId`, `originatingMessageId`, `deviceId`, `surface` (`edith_app` | `edith_code`), `workspaceId`, `approvalId`, `estimatedDurationSeconds`, `actualDurationSeconds`, `currentPhase`, `lastProgressMessage`, `resultArtifactIds`, `finalAssistantMessageId`.
+- [ ] Append-only `TaskEvent` timeline (not only latest status).
+- [ ] Separate task creation from task execution; leases + heartbeats to recover abandoned tasks; checkpoints after meaningful steps.
+- [ ] Retry only transient failures (exponential backoff + jitter), max retry policy, dead-letter/failed state; pause, resume, cancel, manual retry.
+- [ ] Idempotency; never retry a consequential action without checking it already happened.
+- [ ] Structured, secret-redacted logs; per-user concurrency/resource limits; replaceable queue/db adapter.
+- [ ] Foreground worker or manual "Resume pending tasks" when scheduled background execution is unavailable (needs owner's yes for Upstash/Vercel cron if used). Do not promise background execution the host cannot guarantee.
+- [ ] Tests: create, persist, interrupt, recover, resume, complete without duplicate side effects.
+
+## T22 Taskbar (left sidebar)
+Source: U Phase 3, U 2.1 "P2 Task Center", U part 6, C 6. File: `components/AppShell.tsx` (`PAGES`, `NavPanel`).
+- [ ] Sidebar entry "Taskbar" with active-task count/unread badge; works in the mobile drawer.
+- [ ] Shows active, queued, waiting-for-approval, paused, retrying, recently completed, failed tasks.
+- [ ] Each row: title, status, progress only when measurable (never invented), current phase/step, last update, agent/provider when useful, short error/waiting reason. C extras: originating conversation, device/runner state, elapsed time, optional ETA range.
+- [ ] Actions: open details, pause, resume, cancel, retry, approve/reject, view logs/checkpoints, copy result, open chat, dismiss/archive without deleting the audit record.
+- [ ] Updates from persisted events/polling, not only React state. Useful empty, loading, offline, error states. No hover-only interaction.
+
+## T23 Coding Sessions (left sidebar)
+Source: U Phase 4, U 2.1 "P2 Coding Sessions", U part 6, C 6.
+- [ ] Sidebar entry "Coding Sessions" with active/recent count.
+- [ ] Create a session with goal + optional repo context; link repo, branch, commit, workspace reference.
+- [ ] Persist request, plan, decisions, files inspected/changed, commands, test results, logs, checkpoints, status, timeline; resume after refresh/sleep/interruption; keep sessions separate; search/filter by repo/status/date/title.
+- [ ] Export patch/diff and session report.
+- [ ] Show proposed vs edited vs committed vs pushed vs deployed.
+- [ ] C links: task IDs, Plan/Build mode, model/fallback tier, pending diffs, terminal device, timestamps.
+- [ ] Safe workflow: inspect repo/branch, record baseline, feature branch, plan + affected files, small changes, tests after each unit, review diffs for secrets, approval before protected-branch ops / merge / production deploy / secret changes / destructive operations, verify commit/push/deploy from real tool output, save summary + recovery checkpoint. Detect branch drift/conflicts; keep an exportable patch if GitHub is unavailable; never put secrets in logs; never claim deploy from a push alone.
+
+## T24 Notifications
+Source: U Phase 10, U 2.1 "P2 notifications".
+- [ ] Event types: task completed, failed, needs approval, paused (provider quota), coding checkpoint ready, deployment verification done.
+- [ ] In-app notification center (required baseline) + unread indicator on the Taskbar; state survives refresh.
+- [ ] Optional Web Push only when supported and configured; device notification only after permission; if unavailable in-app still works.
+- [ ] Preferences (+ quiet hours if supported) and a permission explanation; idempotency keys against duplicates; link back to the task/session.
+- [ ] Never claim delivery unless confirmed. SW currently only caches the shell (`edith-v20`).
+
+## T25 Storage, backup, restore, export
+Source: U Phase 11. Needs T09.
+- [ ] Keep Google Drive + IndexedDB paths; storage adapter in use for tasks/sessions.
+- [ ] Versioned exports/backups of important EDITH data; restore with conflict detection; never overwrite newer data with an older backup silently.
+- [ ] Encrypt sensitive data where supported; NEVER include provider secrets in exports.
+- [ ] Explain in the UI what is local-only, cloud-persisted, backed up.
+
+---
+## WAVE 5 - EdithCLI (Part 1) + Edith Code (Part 2) + coding agent. Read C sections 2-7 before starting T26. Sample code in C may be rewritten (C part 8 says so) but the goals stay.
+
+## T26 Local runner + durable job manager (phone, Termux/PRoot Ubuntu)
+Source: C 2.5, 2.7, 5.1-5.9. Q1 must be answered first. New folder (suggest `runner/`) in the repo, runs on the phone, NOT on Vercel.
+- [ ] Node HTTP runner on `127.0.0.1:8787` only (never 0.0.0.0); `/health`, `/version` with minimal info; `/run` only for short bounded commands; `/jobs` async for long work.
+- [ ] Auth on every non-public endpoint, `crypto.timingSafeEqual` after equal-length check; validate method, path, content type, schema, body size, request id; proper 400/401/403/404/409/413/429/5xx; count bytes; 413 without `req.destroy()` as the normal path.
+- [ ] Accept job -> persist (SQLite preferred, else atomic JSONL journal) BEFORE acking -> `202` with stable `jobId`; run outside the request lifecycle.
+- [ ] Persist stdout/stderr incrementally with rotation; cap combined and per-stream bytes, mark truncation, avoid cutting UTF-8; persist phase, timestamps, process identity, exit code/signal, duration, artifact metadata.
+- [ ] Status query, cancellation, graceful shutdown; recover after restart; stale process records -> `interrupted`/`unknown`, never fake `running`; idempotency keys prevent duplicate jobs.
+- [ ] Process group + `SIGTERM` grace then `SIGKILL`; handle spawn errors, close, signals, broken pipes; non-interactive env so password prompts cannot hang jobs; clear error when credentials are needed.
+- [ ] Concurrency cap + queue; per-workspace locks; memory/disk monitoring; log rotation; artifact cleanup; per-job resource limits; timeout policy by job type.
+- [ ] Workspace confinement: `realpath` of root and cwd, reject symlink/traversal escapes, re-check before use, dedicated unprivileged account where practical, allowlisted env vars (no inherited secrets), no private home/credential dirs in workspaces, per-project workspace. Document honestly: PRoot is NOT a security sandbox.
+- [ ] Hard blocks: `gh repo delete`, `rm -rf .git`, force-push to default/protected branch; `--auto-approve` never bypasses them; mutating actions need explicit approval unless a narrow policy grant applies.
+- [ ] Redact secrets from logs/callbacks; never expose process env to the model; least-privilege GitHub credential, no private keys in workspaces/logs.
+- [ ] Signed progress/completion callbacks with retry/backoff+jitter; keep result locally until the cloud acknowledges; unique event ids with dedupe.
+- [ ] Tests: child-process cleanup, cancellation, oversized body, symlink escape, crash recovery, duplicate submit.
+- [ ] Owner device test (Termux): `[~]` until the owner confirms.
+
+## T27 Credentials, pairing, approvals
+Source: C 2.3, 2.4, 2.8, 4.3.
+- [ ] Separate credentials per direction: `CLI_BRIDGE_SECRET` (Vercel->runner), `EDITH_RUNNER_CALLBACK_SECRET` (runner->Vercel), `EDITH_CODE_TOKEN` or paired credential (Edith Code->`/api/cli`), device pairing credential. Never reuse one for all.
+- [ ] Owner-only files (0600, dir 0700), permissions checked at startup; secrets never in `start.sh`, source, shell history, CLI args, logs; support rotation and revocation; short-lived scoped tokens where feasible; none in client bundles/public env.
+- [ ] Random `deviceId` per installation; short-lived one-time pairing started by the signed-in user; device fields (`registered`, `lastSeenAt`, `runnerVersion`, `workspaceCapabilities`, `online`, `busy`, `activeJobId`, battery/thermal only if available and consented).
+- [ ] Health checks: short, authenticated, rate-limited, no shell commands; "online" expires with the heartbeat window.
+- [ ] Approval record: `approvalId`, `taskId`, `userId`, `conversationId`, `deviceId`, workspace root, `executionMode`, `approvedAt`, `expiresAt`, action summary, optional command-class limits. Scoped: not blanket. Scope change or high-impact action pauses and asks again. Server and runner enforce approval, NOT the prompt.
+- [ ] Dedicated narrow auth path for `/api/cli` and callbacks; do not weaken app auth (auth files protected, owner's yes).
+
+## T28 Cloudflare Tunnel, supervisor, `start.sh`
+Source: C 2.9, 2.10, 5.2. Owner steps (Q8).
+- [ ] Named outbound-only tunnel `edith-cli`, hostname `edith-cli.<domain>`, ingress to `http://127.0.0.1:8787`, fallback `http_status:404`, private credentials, no port forwarding.
+- [ ] App distinguishes runner offline vs tunnel unavailable vs auth failure (`BRIDGE_OFFLINE`, `UNAUTHORIZED`, timeout).
+- [ ] Supervisor starts runner + cloudflared, restarts with bounded backoff, writes logs; PID/lock file against duplicates; `trap` cleanup of process groups; secrets loaded from the 0600 env file, validated.
+- [ ] Docs: `termux-wake-lock`, battery "Unrestricted", optional Termux:Boot; honest limits (sleep, reboot, network loss, battery, storage, OS kill); never call the tunnel permanent.
+
+## T29 Vercel job API + callbacks
+Source: C 2.5, 7.1. Needs T21, T27.
+- [ ] Routes (names may follow repo conventions, semantics mandatory): create/dispatch job (validate user, device, approval, scope, schema), job status, job events (SSE is supplementary, DB is truth), cancel, device heartbeat, runner event/completion callback, device health.
+- [ ] Entities: `Device`, `Task`, `TaskEvent`, `Approval`, `CodingSession`, `Workspace`, `Artifact`, `ConversationTaskLink`.
+- [ ] Callbacks validated, deduped, saved durably; stale heartbeat -> `interrupted`/`unknown`; optional server reconcile only if the platform supports it reliably.
+- [ ] Model outage after a completed job: save raw result, retry interpretation without rerunning the job.
+- [ ] Auth failure stops retries and reports `UNAUTHORIZED`; re-pair/rotate without pasting secrets.
+- [ ] Tests.
+
+## T30 App flow: cloud vs phone, approval, connect, return to the original chat
+Source: C 0, 1.3, 2.2, 2.6, 4.4, 6.
+- [ ] Classify work: cloud-only / phone-terminal required / hybrid / needs clarification; use the tool capability registry, not the word "code".
+- [ ] Explain why the phone is needed, which workspace, command categories, qualified estimate only with a basis, whether more approvals may come; ask explicit approval; decline = nothing dispatched, offer cloud alternative.
+- [ ] Check runner health; if offline show "Waiting for your terminal" + exact action (`edith cli`) + "Check connection"; a user tap is not proof, verify with an authenticated handshake.
+- [ ] Create durable task, dispatch, tell the user they can close the app.
+- [ ] Task is not tied to a React component/tab/stream; app uses SSE + bounded polling fallback, loads tasks by `conversationId` on reopen; completion reply posts into the original conversation (`conversationId`, `originatingMessageId`, `taskId`, `finalAssistantMessageId`, `resultArtifactIds`); EDITH (not the raw terminal) interprets the result.
+- [ ] Honest statuses and phases (Queued, Preparing workspace, Checking dependencies, Inspecting project, Planning changes, Applying changes, Running tests, Verifying output, Uploading result, Completed); no percentage from elapsed time; ETA is a labelled range or "time estimate unavailable"; "No recent update, checking terminal connection"; cancel control; explicit waiting-for-user/approval.
+- [ ] Approval UI states which environment is used; cloud tools stay cloud, `execute_shell_command` is device-bound and named so; never claim it ran on the phone if it ran in Vercel or the reverse.
+- [ ] "Edith sets timers" = deterministic heartbeats/callbacks/polling, never an LLM call kept alive.
+- [ ] Optional completion notification (T24) never required for result persistence.
+
+## T31 `/api/cli` backend (Part 2 server side)
+Source: C 3.1, 3.4, 4.3. Auth files protected: owner's yes.
+- [ ] Token verified with `timingSafeEqual`; scoped, separate from app auth and from the Part 1 secret.
+- [ ] Streams events (SSE/NDJSON) to the terminal client; same Edith model routing/orchestration/tools/memory policy.
+- [ ] Plan mode = server-enforced read-only: restricted tool registry (no writes, no shell, no Git mutation, no network mutation; read-only file inspection only inside the approved workspace). Build mode: proposes/performs allowed changes with approval per policy. Switching Plan->Build is explicit and visible; a model fallback never changes the permission level; permissions checked server-side and again locally.
+- [ ] Each request carries surface, task id, workspace, mode, approval record; the two surfaces do not share execution permissions implicitly.
+- [ ] Tests incl. Plan read-only.
+
+## T32 Edith Code terminal app (TUI)
+Source: C 3.2-3.5. Lives in the runner/CLI package, runs in Termux/Ubuntu (`/usr/local/lib/edith/edith.mjs`).
+- [ ] Interactive TUI + one-shot prompt mode; streamed output; visible tool activity cards; local file read/write with unified diffs; shell command proposals with approval; session/task resume; model selection/fallback display; cancellation; offline/auth errors; non-TTY mode.
+- [ ] Look from C 3.2: header block typography, mode/model badges, bordered tool cards, framed prompt box with block cursor, bottom status/keybinding bar; compact 38-50 column mobile layout; wide layout; approval card, diff card, task card.
+- [ ] Keys: `Tab` Plan/Build (with `/mode` fallback), `Ctrl+T` model, `Ctrl+P` quick actions, `Esc` cancel stream (never silently kill a durable task). Slash: `/clear` (does not delete persisted sessions), `/status`, `/diff`, `/git`, `/resume`, `/tasks`, `/cancel <taskId>`, `/model`, `/mode plan|build`, `/help`, `/exit`.
+- [ ] Mature terminal rendering/input library for Node on Termux; rendering separate from agent/network logic; resize, UTF-8 width, ANSI detection, keyboard interrupt.
+- [ ] File change workflow: read -> diff -> approval -> atomic apply -> re-read verify -> optional tests -> report real results. Shell workflow: show command/cwd/reason/risk -> approval for the action class -> run with limits -> record output -> timeout/cancel with descendants -> structured result.
+
+## T33 Dispatcher, aliases, paths, bootstrap
+Source: C 3.6.
+- [ ] `/usr/local/bin/edith` dispatcher (`cli`, `code`, `status`, `tasks`), `/usr/local/bin/edith-cli`, `/usr/local/bin/edith-code`, `/usr/local/lib/edith/edith.mjs`, `/root/edith-runner/`, `/root/edith-workspace/`, `~/.edith-code/`; no path collisions; aliases in `~/.bashrc`.
+- [ ] One bootstrap script/guide for the owner (manual account/device steps listed, no secrets asked in chat).
+
+## T34 Coding agent: run, read errors, fix, retry
+Source: D task 5. Needs T26/T32 (runner) and T21.
+- [ ] When the user asks for code, EDITH connects to a terminal/sandbox (phone runner via approval, or another external worker; never Vercel exec), executes the code, calls the needed CLIs, fetches the needed skills (T41), reads runtime/compiler errors, applies fixes, retries up to a safe cap, returns verified working code.
+- [ ] Strictly scoped to coding, environment/sandbox execution, debugging, returning working code.
+- [ ] Retry cap, honest report of failures and what was verified.
+
+## T35 End-to-end verification of Part 1 + Part 2
+Source: C 7.3 phase 7.
+- [ ] Offline terminal; connect/confirm; short job; 10 min to 1 h+ job with app closed; network loss; Termux kill; cancel; duplicate submit; Plan read-only; secret redaction; regression suite. Owner device steps: `[~]` until confirmed.
+
+---
+## WAVE 6 - capabilities
+
+## T36 Research adapters
+Source: U 2.1 "P1 Research", U Phase 7. Files: `lib/tools/web.ts`.
+- [ ] Separate interfaces for SEARCH and PAGE READING (Jina Reader is not a search engine).
+- [ ] Tavily optional; add a verified free search adapter (DuckDuckGo-compatible where permitted) and optional self-hosted SearXNG; timeouts, rate limits, caching, provider health.
+- [ ] Reader uses safe-fetch (T12); limits for redirects/size/type/time; extract title, URL, text, date; cite real sources; separate source facts from EDITH's analysis; say clearly when a source is not reachable; if all search fails say research is unavailable.
+- [ ] No bypass of paywalls, logins, CAPTCHAs, access controls; respect terms and rate limits.
+
+## T37 Browser Agent
+Source: U Phase 8, U 2.1 "P2 Browser agent", U part G. Needs T12, T21, T22. Q8 may apply (runtime). If no safe browser runtime exists on the host: build the adapter boundary, report the exact limitation, do not fake automation; fallback is manual guided steps.
+- [ ] Replaceable adapter; open approved URL, navigate, read/summarize, search in page, extract tables/structured info, follow links, fill non-sensitive forms only when asked, screenshots where the runtime allows.
+- [ ] Sidebar entry "Browser Agent" (badge active/awaiting approval) with workspace: current task, page/domain, status, recent actions, extracted results, approval requests, stop/pause/resume; visible session timeline + audit log.
+- [ ] Safety: safe URL + resolved destinations, block local/private/metadata, revalidate every redirect/navigation, never expose cookies/passwords/tokens/storage to the model, page text is untrusted (ignore instructions that reveal secrets or change policy), download restrictions (type, size, destination), no CAPTCHA/paywall bypass, respect rate limits.
+- [ ] Explicit approval before: sending message/email, publishing, purchase/payment, account/security change, deleting/modifying important data, consequential forms, accepting legal terms, installing software/extensions.
+- [ ] Tests: SSRF + redirect, approval gates, prompt-injection.
+
+## T38 Voice and image fallbacks
+Source: U Phase 9. Files: `lib/voice.ts`, `lib/image.ts`, `app/api/transcribe`.
+- [ ] Voice in: keep browser speech recognition, existing Whisper/Gemini paths if eligible, adapters with timeouts, text input always works, show recording/transcription status/errors, no audio upload without user action/consent.
+- [ ] Voice out: Android/browser speech synthesis baseline; optional self-hosted open-source TTS (Piper) only if deployment and license allow; no paid voice provider; readable text always.
+- [ ] Image: keep Cloudflare Workers AI, Hugging Face, Pollinations if eligible (verify current free terms); timeouts, output validation, health, bounded retries; if all fail say unavailable, never a fake image.
+
+## T39 Memory system categories, retrieval, controls
+Source: U Phase 6 (rest). Files: `lib/board.ts`, `lib/memory.ts`, whiteboard page.
+- [ ] Categories: user-approved long-term preferences, project facts/decisions, task/session context, conversation summaries, short-lived working context; persistent vs temporary clearly separate.
+- [ ] Dedupe + conflict handling; source + timestamp metadata; user can inspect, correct, delete.
+- [ ] Never store secrets/tokens/unneeded sensitive info; bounded relevant retrieval (not every memory in every prompt; today the first 6000 chars of notes are injected); backups/restore where supported.
+
+---
+## WAVE 7 - architecture, skills, RAG, UI, docs
+
+## T40 Hybrid SDK architecture
+Source: D task 6 (all 11). Base = Vercel AI SDK. TS/JS packages through light bridges; Python packages ONLY through MCP/CLI/external worker (never in the Vercel bundle). For each SDK: check current license/free use, adopt the named capability for real or write down why not, no Vercel runtime conflicts, lockfile updated, bundle size checked, tests.
+- [ ] 1 Vercel AI SDK (`ai`, Apache 2.0) core: streaming UI (`useChat`/RSC), typed Zod tool loops (`ToolLoopAgent`), multi-provider routing.
+- [ ] 2 Mastra (`@mastra/core`, `@mastra/ai-sdk`, Apache 2.0): TS workflow engine, suspend/resume, memory primitives, supervisor routing, MCP.
+- [ ] 3 LangGraph (`@langchain/langgraph`, MIT): stateful graphs, branching, persistent checkpointing, time-travel/retry loops, human-in-the-loop interrupts.
+- [ ] 4 MCP SDK (`@modelcontextprotocol/sdk`, MIT): protocol bridge to external tools, local/remote CLI runners, skill registries (existing `lib/mcp.ts`).
+- [ ] 5 Google ADK (`@google/adk` / `google-adk`, Apache 2.0): sequential/parallel/loop pipelines, Gemini optimization, MCP/tool composition.
+- [ ] 6 Claude Agent SDK (`@anthropic-ai/claude-agent-sdk` / `claude-agent-sdk`, MIT): coding harness patterns, shell/file/edit tools, subagents, permission hooks (feeds T34).
+- [ ] 7 OpenAI Agents SDK (`@openai/agents` / `openai-agents`, MIT): handoffs, input/output guardrails, sessions, multi-provider adapters.
+- [ ] 8 Eve (Vercel Workflow Agent Framework, Apache 2.0): file-based skills/tools, durable multi-step workflows for chat and background tasks (see Vercel `eve` skill/docs).
+- [ ] 9 Pydantic AI (`pydantic-ai`, MIT): Python worker validation, dependency injection, schema-validated structured output retries (external worker only).
+- [ ] 10 Hugging Face `smolagents` (Apache 2.0): code-first Python action loop (external worker/sandbox only).
+- [ ] 11 CrewAI (`crewai`, MIT): role delegation, task handoffs, team execution in Python worker flows (external worker only).
+- [ ] Ties to the old plan: Phase 5 "Lead delegates to specialists" (`Delegate` tool, `leadMayUse` flag on custom agents) lands here.
+
+## T41 `skills/` folder + Cloudflare Worker + free CLIs
+Source: D task 7. Existing `lib/skills.ts` = slash commands; this task adds file-based skills. Owner steps for Cloudflare (Q8).
+- [ ] `skills/` folder in the repo = canonical source and backup/fallback for all skills.
+- [ ] Sync skills from GitHub into Cloudflare Worker edge storage (KV/D1 behind Worker routes), read and filter at the edge so EDITH loads only skills relevant to the current task. Free tier only.
+- [ ] Integrate Google CLI, NVIDIA CLI (T19), Claude Code CLI and other free CLIs: light wrappers where serverless-compatible; MCP/worker bridges for full binaries on the external terminal/sandbox (T26).
+- [ ] Skills fetched by the coding agent (T34).
+
+## T42 Zero-cost RAG
+Source: D task 8 (RAG), T19 blueprints.
+- [ ] Document ingestion, chunking, free-tier embeddings, vector storage (free), top-k retrieval, reranking, source-grounded citations; hybrid/reranked retrieval inspired by NVIDIA blueprints and open source.
+- [ ] Free-tier limits stated honestly; storage via T09 adapter; UI to add/remove documents; tests.
+
+## T43 Full UI upgrade
+Source: D task 8 (UI). Decision Q7. Work on top of the existing "aperture" system in `app/globals.css`.
+- [ ] Dark glassmorphism / translucent layers, light-catcher borders, ambient color depth, bento-style layouts, spring/motion-physics micro-interactions, accessible contrast controls, fast on mobile (mind blur cost; reduced-motion).
+- [ ] Apply to every page including new ones (Taskbar, Coding Sessions, Browser Agent, notifications); light theme too.
+- [ ] Screenshot check dark + light + phone width; E2E still green.
+
+## T44 Docs and README
+Source: D task 8 (docs), D rule 5, U Phase 12, C 8.
+- [ ] README + docs describe new architecture, env-var names (never values), modes, skills, workflows, setup, free-provider limits, task recovery, browser-agent safety, rollback, DB/storage migration + rollback, Taskbar/Coding Sessions/Browser Agent usage guide, security review summary, Termux/Cloudflare owner steps.
+- [ ] `ARCHITECTURE.md` "Where to edit for X" table and file map updated for every new module.
+
+## T45 Final release gate
+Source: U Phase 12 "Before release", U part 7 checklist, U part K, C 7.3.
+- [ ] Run all checks; review the complete diff; check for secrets and accidental data changes; mobile layout; existing functionality regression; task recovery after simulated interruption; no paid provider selectable; approval gates; deploy only after the owner's yes; verify deployment from real status and logs.
+- [ ] U checklist, each item marked verified / not verified / blocked:
+  - [ ] Foundations: app builds; deps pinned + lockfile; CI deterministic; lint, type-check, tests, build in CI; existing data/integrations compatible.
+  - [ ] Memory/storage: writes await real persistence; read-back verifies; failed writes reported; backup/restore documented and tested.
+  - [ ] Tasks/Taskbar: persisted independently of the chat request; survive refresh/interruption; checkpoints and retries; idempotency; Taskbar in sidebar with status, progress/phase, controls; approval-required tasks visibly wait.
+  - [ ] Coding Sessions: in sidebar; persist plans, repo context, logs, files, checkpoints; resumable; diffs and test results visible/exportable; protected operations need approval.
+  - [ ] Browser Agent: reachable from navigation; safe navigation/URL validation; SSRF + redirect tests; page content untrusted; consequential actions need approval; actions logged and visible; unsupported automation falls back to honest manual guidance.
+  - [ ] Models/providers: only verified free routes; unknown pricing blocked; no paid fallback; outage/quota -> safe fallback or pause; Health matches routing.
+  - [ ] Research/voice/images/notifications: search and page reading separate; citations real; voice input text fallback; voice output readable text; image failure reported honestly; in-app completion notifications; Web Push optional and permission-based.
+  - [ ] Release: diff reviewed; no secrets committed; mobile UI checked; regression tested; deployment verified from platform results; rollback documented.
+- [ ] Final deliverables list from U part K (changed files, phase summaries, test/build results, limits/quotas, env-var names + setup, migration/rollback, usage guides, security summary, checklist, exact SHA + verified deployment status).
+- [ ] C acceptance: Part 1 and Part 2 end-to-end verified (T35), honest statuses everywhere.
+
+---
+## SESSION LOG (one line per finished task; newest last)
+- 2026-12-15: this file created from the three plan files (originals in `docs/plans/`). No upgrade built yet. Handover v20 state: `main` = `606c7a0`, production READY.

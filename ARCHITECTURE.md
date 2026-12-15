@@ -52,6 +52,8 @@ Browser keeps settings (`hya:settings`), cooldowns, profile, whiteboard and the 
 - The previous main (v3 task engine, taskbar, coding sessions, CLI bridge, research, RAG, Self-Modifier line) is kept on branch `archive/main-before-restore` (5319ea8). Port pieces from it only when the owner asks, one at a time.
 - Tests live in the owner's zip (`workpack/tests/unit`, run with `npx tsx`): phase3 95, mcp 71, custom 70, selfmod 30, tools_github 31, router 28, voice 22.
 
+- Upgrade plan: the owner's three plan files are merged into `TODO.md` (45 tasks, progress board at the top); originals in `docs/plans/`. No upgrade task is built yet (2026-12-15).
+
 ## 7. File map (generated from the tree; size shown when 8K or more)
 **app/**
 - `. placeholder` - 
