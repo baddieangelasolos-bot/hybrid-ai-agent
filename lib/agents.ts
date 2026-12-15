@@ -51,8 +51,8 @@ const OR = 'openrouter:openai/gpt-oss-120b:free';
 
 // Free-tier providers the owner added keys for. Models without a key (or no longer listed) are skipped automatically.
 const M = {
-  LARGE: 'mistral:mistral-large-4-0', MEDIUM: 'mistral:mistral-medium-latest', SMALL: 'mistral:mistral-small-latest', CODE: 'mistral:codestral-latest',
-  MAG: 'mistral:magistral-medium-latest', MAGS: 'mistral:magistral-small-latest', MIN8: 'mistral:ministral-8b-latest', MIN3: 'mistral:ministral-3b-latest',
+  LARGE: 'mistral:mistral-large-4-0', MEDIUM: 'mistral:mistral-medium-latest', SMALL: 'mistral:mistral-small-latest',
+  MIN8: 'mistral:ministral-8b-latest', MIN3: 'mistral:ministral-3b-latest',
 };
 const S = { OSS: 'sambanova:gpt-oss-120b', MM: 'sambanova:MiniMax-M3.1-Flash', GEM: 'sambanova:gemma-4-31B-it', GLM: 'sambanova:GLM-5.3' };
 const D = { FLASH: 'deepseek:deepseek-flash', PRO: 'deepseek:deepseek-v4-pro' };
@@ -88,7 +88,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     tagline: 'Writes and fixes code, reads your repo, pushes with your approval.',
     hue: '#34d3a0',
     icon: 'code',
-    chain: place([G.H, G.F38, G.GM31, Q.OSS120, G.F36, Q.QWEN, G.F3P, G.GM26, Q.OSS20, K.NV_ULTRA, K.NV_VL, K.NV_LIGHT, K.AUTO, K.OR_POOL, OR], [M.CODE, M.LARGE, S.GLM, S.OSS, M.MEDIUM, X, D.PRO, D.FLASH]),
+    chain: place([G.H, G.F38, G.GM31, Q.OSS120, G.F36, Q.QWEN, G.F3P, G.GM26, Q.OSS20, K.NV_ULTRA, K.NV_VL, K.NV_LIGHT, K.AUTO, K.OR_POOL, OR], [M.LARGE, S.GLM, S.OSS, M.MEDIUM, X, D.PRO, D.FLASH]),
     effort: 'medium',
     ttftMs: 45000,
     maxSteps: 8,
@@ -103,7 +103,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     tagline: 'Proposes changes to this app\'s own code. Nothing is pushed without your Approve.',
     hue: '#fb7185',
     icon: 'shield',
-    chain: place([G.H, G.F38, G.GM31, Q.OSS120, G.F36, Q.QWEN, G.F3P, G.GM26, Q.OSS20, K.NV_ULTRA, K.NV_VL, K.NV_LIGHT, K.AUTO, K.OR_POOL, OR], [M.CODE, M.LARGE, S.GLM, S.OSS, M.MEDIUM, X, D.PRO, D.FLASH]),
+    chain: place([G.H, G.F38, G.GM31, Q.OSS120, G.F36, Q.QWEN, G.F3P, G.GM26, Q.OSS20, K.NV_ULTRA, K.NV_VL, K.NV_LIGHT, K.AUTO, K.OR_POOL, OR], [M.LARGE, S.GLM, S.OSS, M.MEDIUM, X, D.PRO, D.FLASH]),
     effort: 'medium',
     ttftMs: 45000,
     maxSteps: 8,
@@ -133,7 +133,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     tagline: 'Math, logic, planning and step-by-step problem solving.',
     hue: '#f59e0b',
     icon: 'brain',
-    chain: place([G.H, G.GM31, Q.OSS120, G.F38, Q.QWEN, G.F36, G.GM26, Q.OSS20, K.NV_ULTRA, K.NV_NANO, K.NV_LIGHT, K.AUTO, K.OR_POOL, OR], [M.MAG, S.GLM, S.OSS, M.LARGE, M.MAGS, X, D.PRO, D.FLASH]),
+    chain: place([G.H, G.GM31, Q.OSS120, G.F38, Q.QWEN, G.F36, G.GM26, Q.OSS20, K.NV_ULTRA, K.NV_NANO, K.NV_LIGHT, K.AUTO, K.OR_POOL, OR], [M.LARGE, S.GLM, S.OSS, M.SMALL, X, D.PRO, D.FLASH]),
     effort: 'high',
     ttftMs: 60000,
     maxSteps: 3,

@@ -44,7 +44,7 @@ Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified.
 ## PROGRESS BOARD (tick here AND in the task section)
 
 ### Wave 0 - carry-over from handover v20 (small, first)
-- [ ] T01 Live Health check: fix red models (mistral-large-4-0, gpt-6-luna, deepseek-v4.1-flash-1017, GLM-5.3) + confirm Drive banner gone
+- [~] T01 Live Health check: fix red models (mistral-large-4-0, gpt-6-luna, deepseek-v4.1-flash-1017, GLM-5.3) + confirm Drive banner gone
 - [ ] T02 PWA install check on the live app
 - [ ] T03 Verify whiteboard notes are used in real chats
 - [ ] T04 Polish pass for pages not yet checked + light theme + phone checks
@@ -110,7 +110,7 @@ Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified.
 ## T01 Live Health check and red models
 Source: HANDOVER v20 section 3 items 1-2.
 - [ ] Ask the owner for (a) a screenshot or recording of `/health` on the live app after the v20 deploy. (Token and app password are given by the owner in chat when needed; never stored.)
-- [ ] Is `mistral-large-4-0` still "Not available"? Fix the id to what the provider's live list shows (`lib/catalog.ts` decides, `lib/models.ts`).
+- [~] `mistral-large-4-0` id is VALID (Mistral docs list `mistral-large-4`, `mistral-large-4-0`, `mistral-large-latest`; status Public Preview, 1M context). If Health still says "Not available" the cause is the free plan/key, not the id: needs the owner's /health screenshot. Retired ids removed (see Session Log). Not changed: ctx 256000 in `lib/models.ts` (docs say 1M; free input limit unverified).
 - [ ] Are `gpt-6-luna` and `deepseek-v4.1-flash-1017` "Ready"? Verify exact ids against the live 320-model list of Experiential Labs.
 - [ ] Does SambaNova GLM-5.3 answer fast with `reasoning_effort: low` (`lib/failover.ts` fetch wrapper)?
 - [ ] DeepSeek stays last in chains (pay-as-you-go) until Q2 is decided.
@@ -249,6 +249,7 @@ Source: D task 4.
 
 ## T18 New provider connections: verify free models
 Source: D task 11 and D rule 4, U Phase 5. Status: providers are wired (Mistral, SambaNova = "Supernova Cloud" in the plan, Experiential Labs = "Experimental Lab", DeepSeek) from handover v20; the verification/completeness part is open.
+- [ ] Mistral docs (checked 2026-12-15): `mistral-medium-latest` (Medium 3.5) is deprecated 2026-10-31, retires 2027-04-30 (alternative Large 4); `mistral-small-latest` = Small 4 OK; Mistral also hosts GLM 5.3/5.4 and DeepSeek V4.1 Flash 1017 on its own API (ids `zai-glm-5-3`, `zai-glm-5-4`, `deepseek-v4-1-flash-1017`): check if free on the Experiment plan. `ministral-14b-latest` exists too.
 - [ ] Check each provider's official docs/endpoints online for which models are really free with the owner's key (use free-tier aggregators only if needed to stay zero-cost).
 - [ ] Add ALL verified free models to the chain/list via env vars; remove dead ids (`lib/catalog.ts` prunes).
 - [ ] Re-check pricing before enabling; unknown = disabled (T08 policy).
@@ -492,4 +493,5 @@ Source: U Phase 12 "Before release", U part 7 checklist, U part K, C 7.3.
 
 ---
 ## SESSION LOG (one line per finished task; newest last)
+- 2026-12-15: T01 PARTLY done (branch fix/t01-mistral-retired-models): removed retired/retiring Mistral ids `magistral-medium-latest`, `magistral-small-latest` (retired 2026-07-31) and `codestral-latest` (retires 2026-12-31) from `lib/models.ts` + `lib/agents.ts` chains; tsc, build, E2E 42/42 pass locally. NOT tested: live Health (cannot log in to vercel.app from the sandbox; needs owner screenshot), gpt-6-luna / deepseek-v4.1-flash-1017 / GLM-5.3 live status.
 - 2026-12-15: this file created from the three plan files (originals in `docs/plans/`). No upgrade built yet. Handover v20 state: `main` = `606c7a0`, production READY.
