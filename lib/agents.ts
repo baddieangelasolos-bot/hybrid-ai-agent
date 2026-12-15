@@ -42,8 +42,6 @@ const K = {
   NV_VL: 'kilo:nvidia/nemotron-3.5-super-vl:free',
   NV_LIGHT: 'kilo:nvidia/nemotron-3.5-lightning:free',
   NV_NANO: 'kilo:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
-  ERNIE: 'kilo:baidu/ernie-5.5-flash-preview:free',
-  LFM: 'kilo:liquid/lfm-3-1.7b:free',
   AUTO: 'kilo:kilo-auto/free',
   OR_POOL: 'kilo:openrouter/free',
 };
@@ -56,7 +54,7 @@ const M = {
 };
 const S = { OSS: 'sambanova:gpt-oss-120b', MM: 'sambanova:MiniMax-M3.1-Flash', GEM: 'sambanova:gemma-4-31B-it', GLM: 'sambanova:GLM-5.3' };
 const D = { FLASH: 'deepseek:deepseek-flash', PRO: 'deepseek:deepseek-v4-pro' };
-const X = 'experimental:gpt-6-luna';
+const X = 'experimental:deepseek-v4.1-flash-1017';
 
 /** Inserts the extra models just before the community gateways (Kilo, OpenRouter), keeping the original order of the rest. */
 function place(base: string[], extra: string[]): string[] {
@@ -75,7 +73,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     tagline: 'Answers directly. Hands real work to the right specialist.',
     hue: '#ffb23e',
     icon: 'spark',
-    chain: place([Q.OSS120, Q.QWEN, Q.OSS20, G.L35, G.GM26, G.F38, G.F36, G.H, K.NV_LIGHT, K.ERNIE, K.AUTO, K.OR_POOL, K.NV_ULTRA, OR], [M.SMALL, S.OSS, M.MIN8, X, D.FLASH]),
+    chain: place([Q.OSS120, Q.QWEN, Q.OSS20, G.L35, G.GM26, G.F38, G.F36, G.H, K.NV_LIGHT, K.AUTO, K.OR_POOL, K.NV_ULTRA, OR], [M.SMALL, S.OSS, M.MIN8, X, D.FLASH]),
     effort: 'low',
     ttftMs: 12000,
     maxSteps: 1,
@@ -118,7 +116,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     tagline: 'Searches the web, reads pages, answers with sources.',
     hue: '#38bdf8',
     icon: 'search',
-    chain: place([G.H, G.F38, Q.OSS120, G.GM31, G.F36, Q.QWEN, G.L35, Q.OSS20, K.NV_ULTRA, K.NV_LIGHT, K.ERNIE, K.AUTO, K.OR_POOL, OR], [M.MEDIUM, S.OSS, S.MM, M.LARGE, X, D.FLASH, D.PRO]),
+    chain: place([G.H, G.F38, Q.OSS120, G.GM31, G.F36, Q.QWEN, G.L35, Q.OSS20, K.NV_ULTRA, K.NV_LIGHT, K.AUTO, K.OR_POOL, OR], [M.MEDIUM, S.OSS, S.MM, M.LARGE, X, D.FLASH, D.PRO]),
     effort: 'low',
     ttftMs: 30000,
     maxSteps: 6,
@@ -146,7 +144,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     tagline: 'Essays, emails, stories, rewrites and translations.',
     hue: '#f472b6',
     icon: 'pen',
-    chain: place([G.F38, G.H, G.GM31, Q.OSS120, G.F36, Q.QWEN, G.F3P, G.L35, K.NV_ULTRA, K.NV_LIGHT, K.ERNIE, K.AUTO, K.OR_POOL, OR], [M.LARGE, M.MEDIUM, S.MM, S.GLM, X, D.FLASH]),
+    chain: place([G.F38, G.H, G.GM31, Q.OSS120, G.F36, Q.QWEN, G.F3P, G.L35, K.NV_ULTRA, K.NV_LIGHT, K.AUTO, K.OR_POOL, OR], [M.LARGE, M.MEDIUM, S.MM, S.GLM, X, D.FLASH]),
     effort: 'low',
     ttftMs: 30000,
     maxSteps: 1,
@@ -172,7 +170,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     tagline: 'Explains, quizzes and builds flashcards. Teaches, not just answers.',
     hue: '#fb923c',
     icon: 'book',
-    chain: place([G.H, G.F38, G.GM31, Q.OSS120, G.F36, Q.QWEN, G.L35, K.NV_ULTRA, K.NV_LIGHT, K.ERNIE, K.AUTO, K.OR_POOL, OR], [M.MEDIUM, S.OSS, M.LARGE, S.GLM, X, D.FLASH]),
+    chain: place([G.H, G.F38, G.GM31, Q.OSS120, G.F36, Q.QWEN, G.L35, K.NV_ULTRA, K.NV_LIGHT, K.AUTO, K.OR_POOL, OR], [M.MEDIUM, S.OSS, M.LARGE, S.GLM, X, D.FLASH]),
     effort: 'low',
     ttftMs: 30000,
     maxSteps: 3,
@@ -202,7 +200,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     tagline: 'Instant short answers on the fastest models.',
     hue: '#facc15',
     icon: 'bolt',
-    chain: place([Q.OSS20, G.L35, G.GM26, Q.OSS120, G.L31, K.LFM, K.ERNIE, K.NV_LIGHT, K.AUTO, K.OR_POOL], [M.MIN8, M.SMALL, S.OSS, M.MIN3, X, D.FLASH]),
+    chain: place([Q.OSS20, G.L35, G.GM26, Q.OSS120, G.L31, K.NV_LIGHT, K.AUTO, K.OR_POOL], [M.MIN8, M.SMALL, S.OSS, M.MIN3, X, D.FLASH]),
     effort: 'minimal',
     ttftMs: 8000,
     maxSteps: 1,
