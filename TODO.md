@@ -58,7 +58,7 @@ Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified.
 - [ ] T09 Durable storage adapter + free database decision
 - [ ] T10 Durable provider quota/cooldown state (P0)
 - [ ] T11 Pin dependencies, deterministic CI, lint, type-check, tests
-- [ ] T12 Shared safe-fetch / SSRF protection
+- [x] T12 Shared safe-fetch / SSRF protection
 - [ ] T13 Shared auth rate limiting
 
 ### Wave 2 - Connectors Mode (D1-D4)
@@ -222,14 +222,15 @@ Source: U 2.1 "P1 deps and CI", U Phase 12, C 5.10. (pnpm lockfile already exist
 - [ ] CI: deterministic install (the workflow still runs `npm install`; switch to the pnpm lockfile, owner's yes for `.github`, Q6), lint, type-check (`pnpm typecheck`), unit tests, build.
 - [ ] Add `lint` and `test` scripts. Bring the owner's earlier test suites (phase3, mcp, custom, selfmod, tools_github, router, voice; run with `npx tsx`) into the repo if the owner provides them.
 
-## T12 Shared safe-fetch / SSRF
-Source: U 2.1 "P1 SSRF", C 2.7. Files: `lib/security.ts` (protected, owner's yes), `lib/tools/webhook.ts`, `lib/tools/web.ts`, `lib/mcp.ts`.
-- [ ] One central URL validation + safe-fetch; only needed protocols.
-- [ ] Block localhost, private, link-local, loopback, reserved, cloud-metadata destinations.
-- [ ] Re-check redirects and every resolved address; defend against DNS rebinding by validating the real connection destination where the runtime allows.
-- [ ] Timeouts, response-size limit, content-type check, redirect limit.
-- [ ] Webhook tool and Jina Reader path use it; Browser Agent and reader later reuse it.
-- [ ] Tests.
+## T12 Shared safe-fetch / SSRF  (DONE 2026-12-16)
+Source: U 2.1 "P1 SSRF", C 2.7. New file `lib/safe-fetch.ts` (`lib/security.ts` untouched: protected).
+- [x] One central `assertPublicUrl` + `safeFetch`: https only (http optional), no credentials in URL, blocks localhost/.local/.internal/metadata names, private/link-local/loopback/CGNAT/reserved literals (IPv4 + IPv6 incl. `::ffff:`).
+- [x] Address re-checked at CONNECTION time (`guardedLookup` on the socket) = defeats DNS rebinding; redirects followed by hand (max 3), every hop re-checked, https->http refused.
+- [x] Total timeout, response size limit (truncates), content-type allow list.
+- [x] Used by: webhook tool (no redirects, 200 KB cap) and the page reader (`readWebPage`: URL checked before it is sent to Jina; Jina reply capped at 400 KB). Previously the reader only checked the protocol.
+- [ ] Still on the old guard (`assertSafeWebhookUrl` + `redirect:'error'`, no connection-time check): `lib/mcp.ts` (streaming MCP calls). Move it over when T40 touches MCP.
+- [ ] Browser Agent (T37) and research reader (T36) must call `safeFetch`.
+- [x] Tests: `tests/safe-fetch.test.ts` (7: unsafe URLs, redirects, rebinding, local server never hit, real public call, size limit, content type).
 
 ## T13 Shared auth rate limiting
 Source: U 2.1 "P1 Auth throttling". File: `lib/auth.ts` (protected, owner's yes).
