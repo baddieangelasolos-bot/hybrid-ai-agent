@@ -12,7 +12,7 @@ import { redactSecrets } from '@/lib/security';
 import { detectSkill } from '@/lib/skills';
 import { REPLY_MARK, replyForModel } from '@/lib/markers';
 import { profileBlock } from '@/lib/profile';
-import { MODEL_BY_KEY } from '@/lib/models';
+import { MODEL_BY_KEY, PROVIDER_LABEL } from '@/lib/models';
 import { BOARD_MAX } from '@/lib/board';
 import { discoverMcp, listMcpServers, mcpEntries, mcpSummary } from '@/lib/mcp';
 import { FILE_MARK } from '@/lib/markers';
@@ -33,6 +33,8 @@ interface Body {
   cooldowns?: unknown;
   profile?: unknown;
   chains?: Record<string, unknown>;
+  /** Providers the user switched off in Health (ids). */
+  disabledProviders?: unknown;
   efforts?: Record<string, unknown>;
   /** Definition of the selected custom agent (the server has no settings store). */
   customAgent?: unknown;
@@ -161,8 +163,10 @@ export async function POST(req: Request): Promise<Response> {
   const history = prepareHistory(messages, { keepTools, maxMessages: tight ? 10 : 24, maxChars: tight ? 12000 : 120000 });
   const estTokens = plan.baseTokens + estimateTokens(historyChars(history));
 
+  const disabled = Array.isArray(body.disabledProviders) ? body.disabledProviders.filter((p): p is string => typeof p === 'string' && p in PROVIDER_LABEL) : [];
   const chain = getChain({
     agent: agentId,
+    disabled,
     vision: hasImage,
     docs: hasDoc,
     tools: keepTools,

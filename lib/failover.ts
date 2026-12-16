@@ -339,6 +339,8 @@ export interface ChainRequest {
   order?: string[];
   /** Use `order` exactly as given (custom agents): no built-in models appended, no AGENT_PRIMARY_* override. */
   exact?: boolean;
+  /** Provider ids the user switched off: their models are never used. */
+  disabled?: string[];
 }
 
 export interface Chain {
@@ -360,6 +362,10 @@ export function getChain(req: ChainRequest): Chain {
   for (const key of [...new Set(keys)]) {
     const def = MODEL_BY_KEY[key];
     if (!def) continue;
+    if (req.disabled?.includes(def.provider)) {
+      skipped.push({ key, why: 'provider switched off' });
+      continue;
+    }
     if (def.provider !== 'kilo' && !providerConfigured(def.provider)) {
       skipped.push({ key, why: 'no API key' });
       continue;

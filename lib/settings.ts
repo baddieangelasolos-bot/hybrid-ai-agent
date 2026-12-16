@@ -1,5 +1,6 @@
 import type { Effort } from './agents';
 import { defaultCommands, isBuiltinAgent, normalizeCommands, normalizeCustomAgents, type AgentKey, type CustomAgent, type SlashCommand } from './custom';
+import { PROVIDER_LABEL } from './models';
 import type { Persona } from './types';
 
 export type ThemePref = 'system' | 'dark' | 'light';
@@ -29,6 +30,8 @@ export interface Settings {
   commands: SlashCommand[];
   /** Agents the user created (instructions + models + tools). */
   customAgents: CustomAgent[];
+  /** Model providers the user switched OFF (provider ids such as 'groq'). EDITH never uses their models. */
+  disabledProviders: string[];
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -51,6 +54,7 @@ export const DEFAULT_SETTINGS: Settings = {
   efforts: {},
   commands: defaultCommands(),
   customAgents: [],
+  disabledProviders: [],
 };
 
 export const SETTINGS_KEY = 'hya:settings';
@@ -62,7 +66,8 @@ export function sanitizeSettings(s: Settings): Settings {
   const commands = normalizeCommands(s.commands);
   const agent: AgentKey = isBuiltinAgent(s.agent) || customAgents.some((c) => c.id === s.agent) ? s.agent : 'auto';
   const accent: AccentPref = s.accent === 'indigo' || s.accent === 'amber' || !s.accent ? 'signal' : s.accent;
-  return { ...s, accent, commands, customAgents, agent };
+  const disabledProviders = Array.isArray(s.disabledProviders) ? [...new Set(s.disabledProviders.filter((p) => typeof p === 'string' && p in PROVIDER_LABEL))] : [];
+  return { ...s, accent, commands, customAgents, agent, disabledProviders };
 }
 
 export function loadSettingsLocal(): Settings {
