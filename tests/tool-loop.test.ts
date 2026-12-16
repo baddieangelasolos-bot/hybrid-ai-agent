@@ -51,3 +51,11 @@ test('a tool that throws is reported to the model, not a crash', async () => {
   const res = await instantiateAgent({ ...plan(4), toolset: { tools: bad, toolApproval: undefined } } as unknown as AgentPlan, model).generate({ prompt: 'x' });
   assert.equal(res.text, 'recovered');
 });
+
+test('saveMemoryFact has no server execute (the browser must save it) and a secret-looking fact is rejected by the schema', async () => {
+  const { saveMemoryFact } = await import('@/lib/tools/core');
+  assert.equal((saveMemoryFact as { execute?: unknown }).execute, undefined);
+  const schema = (saveMemoryFact as unknown as { inputSchema: { safeParse: (v: unknown) => { success: boolean } } }).inputSchema;
+  assert.equal(schema.safeParse({ fact: 'Prefers dark mode', tag: 'preference' }).success, true);
+  assert.equal(schema.safeParse({ fact: 'my key is gsk_abcdefghijklmnopqrstuvwxyz0123456789', tag: 'other' }).success, false);
+});

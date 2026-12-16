@@ -52,7 +52,7 @@ Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified.
 
 ### Wave 1 - foundations (U phase 0-1, D rules)
 - [x] T06 Baseline, rollback point, re-verify known issues, repair/trace the orchestrator tool loop
-- [ ] T07 Memory persistence returns success only after a verified write (P0)
+- [x] T07 Memory persistence returns success only after a verified write (P0)
 - [ ] T08 One shared provider policy for routing and Health (Kilo) + free-only allowlist, no paid fallback
 - [x] T08b On/off switch for every model provider (owner request 2026-12-16)
 - [ ] T09 Durable storage adapter + free database decision
@@ -174,13 +174,14 @@ Source: U Phase 0, U part A, C 4.1-4.2, C 5.10.
   - T41: new `skills/` folder + `workers/skills/` (Cloudflare Worker) + `lib/skillstore.ts`.
 Done when: baseline and rollback are written down and the tool loop is proven by tests. (met)
 
-## T07 Memory persistence (P0)
-Source: U 2.1 "P0 Memory persistence", U Phase 6 (first part). Files: `lib/tools/core.ts`, `components/AppProviders.tsx`, `lib/board.ts`, `lib/memory.ts`.
-- [ ] `saveMemoryFact` returns success only after the durable write completed (awaitable).
-- [ ] Read-back verifies the saved record; clear failure if persistence fails.
-- [ ] No duplicate writes on retry (idempotency).
-- [ ] Tests: successful write, failed write, retry, reload/read-back.
-- [ ] Whiteboard = memory (same thing, owner's wording); keep it working.
+## T07 Memory persistence (P0)  (DONE 2026-12-16)
+Source: U 2.1 "P0 Memory persistence", U Phase 6 (first part). Files: `lib/tools/core.ts`, `lib/memory.ts`, `components/AppProviders.tsx`.
+- [x] `saveMemoryFact` no longer has a server `execute`. The browser runs it (`onToolCall` in `makeChat`): save -> read back -> only then `addToolOutput` with the real result (`saved`, `storedOn: drive|device`, `syncPending`, or an `error`). The chat continues by itself (`memoryToolStepDone`).
+- [x] Secret check kept on the server in the tool input schema (`redactSecrets` refine).
+- [x] Success only after write AND read-back (`saveFactVerified`, `lib/memory.ts`); failed write / failed read-back / storage error = `saved:false` with a reason; retry with same id or same text never duplicates.
+- [x] Tests: `tests/memory-verified.test.ts` (7), `tests/tool-loop.test.ts` (4), `e2e/memory-save.py` (faked chat stream: browser saves, 2nd request carries the real result, fact shows on Whiteboard > Facts).
+- [x] Whiteboard = memory kept working (E2E smoke 42/42).
+- [ ] Not tested with a real model on the live site (needs one real chat: "remember that I like short answers"). When Drive is connected, `storedOn` should say `drive`.
 
 ## T08 One provider policy for routing and Health + free-only allowlist
 Source: U 2.1 "P1 Kilo", U Phase 5, U part 5, D rule 3. Files: `lib/failover.ts`, `lib/models.ts`, `lib/catalog.ts`, `lib/agents.ts`, `lib/useHealth.ts`.

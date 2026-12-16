@@ -5,13 +5,11 @@ import { redactSecrets } from '../security';
 export const saveMemoryFact = tool({
   description: 'Save ONE durable fact or preference about the user to long-term memory (for example language, stack, goals). Never save secrets or one-off details.',
   inputSchema: z.object({
-    fact: z.string().min(3).max(300),
+    fact: z.string().min(3).max(300).refine((f) => redactSecrets(f) === f, { message: 'Refused: the text looks like a secret.' }),
     tag: z.enum(['preference', 'project', 'profile', 'other']).default('other'),
   }),
-  execute: async ({ fact, tag }) => {
-    if (redactSecrets(fact) !== fact) return { saved: false, error: 'Refused: the text looks like a secret.' };
-    return { saved: true, id: crypto.randomUUID(), fact, tag, ts: Date.now() };
-  },
+  // No execute on purpose: the server cannot write to the user's storage. The browser saves the fact, reads it back, and only then reports
+  // the real result to the model (see saveFactVerified in lib/memory.ts and onToolCall in components/AppProviders.tsx).
 });
 
 export const renderMultiFileWorkspace = tool({

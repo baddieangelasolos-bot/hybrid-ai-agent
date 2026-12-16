@@ -10,7 +10,7 @@ import { apiRequest } from '@/lib/api';
 import { applyCommands, expandLastUserMessage, parseCommand, type ChatCommand } from '@/lib/commands';
 import { fileTextPart, isMarkerText, replyTextPart, type Attachment } from '@/lib/files';
 import { MODEL_BY_KEY } from '@/lib/models';
-import { addFact, deleteFact, factsForPrompt, loadFacts, updateFact } from '@/lib/memory';
+import { addFact, deleteFact, factsForPrompt, loadFacts, saveFactVerified, updateFact, type VerifiedSave } from '@/lib/memory';
 import { applyBoardOp, BOARD_MAX, type BoardOp } from '@/lib/board';
 import { DEFAULT_PROFILE, PROFILE_KEY, PROFILE_LOCAL_KEY, learnFromMessage, type UserProfile } from '@/lib/profile';
 import { DEFAULT_SETTINGS, SETTINGS_STORE_KEY, applyTheme, haptic, loadCooldowns, loadSettingsLocal, mergeServerLedger, sanitizeSettings, saveSettingsLocal, type Settings } from '@/lib/settings';
@@ -147,6 +147,20 @@ export const useChatCtx = useChatMeta;
 /*                                   helpers                                  */
 /* -------------------------------------------------------------------------- */
 
+/** True when the newest step of the last assistant message is only finished tool calls and one of them is the browser-run saveMemoryFact: then the chat continues by itself. */
+function memoryToolStepDone(messages: UIMessage[]): boolean {
+  const m = messages[messages.length - 1];
+  if (!m || m.role !== 'assistant') return false;
+  const parts = m.parts as unknown as Array<{ type: string; state?: string }>;
+  let start = -1;
+  parts.forEach((p, i) => { if (p.type === 'step-start') start = i; });
+  const step = parts.slice(start + 1);
+  const calls = step.filter((p) => p.type.startsWith('tool-'));
+  if (calls.length === 0 || step.some((p) => p.type === 'text' && (p as { text?: string }).text)) return false;
+  const done = (p: { state?: string }) => p.state === 'output-available' || p.state === 'output-error';
+  return calls.every(done) && calls.some((p) => p.type === 'tool-saveMemoryFact');
+}
+
 interface PartLike {
   type: string;
   text?: string;
@@ -229,7 +243,7 @@ function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
 const ACTION_KEYS = ['send', 'edit', 'retry', 'branch', 'remove', 'stop', 'clearError', 'decide', 'newChat', 'openThread', 'deleteThread', 'renameThread', 'pinThread', 'deleteAllThreads', 'exportAll', 'setAgent', 'setReplyTo', 'resume', 'dismissInterrupt'] as const;
 const NETWORK_ERR = /network|failed to fetch|load failed|terminated|connection|abort|econnreset|socket|timed? ?out/i;
 
-function ChatEngine({ children, facts, addMemory }: { children: ReactNode; facts: MemoryFact[]; addMemory: (f: { id?: string; fact: string; tag?: string; ts?: number }) => void }) {
+function ChatEngine({ children, facts, saveMemory }: { children: ReactNode; facts: MemoryFact[]; saveMemory: (f: { fact: string; tag?: string }) => Promise<VerifiedSave> }) {
   const app = useApp();
   const router = useRouter();
   const { settings, profile } = app;
@@ -293,10 +307,25 @@ function ChatEngine({ children, facts, addMemory }: { children: ReactNode; facts
     [],
   );
 
-  const makeChat = useCallback(
-    (id: string, initial: UIMessage[]) => new Chat<UIMessage>({ id, messages: initial, transport, sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses }),
-    [transport],
-  );
+  const saveMemoryRef = useRef(saveMemory);
+  saveMemoryRef.current = saveMemory;
+  const makeChat = useCallback((id: string, initial: UIMessage[]) => {
+    const c: Chat<UIMessage> = new Chat<UIMessage>({
+      id,
+      messages: initial,
+      transport,
+      sendAutomaticallyWhen: (o) => lastAssistantMessageIsCompleteWithApprovalResponses(o) || memoryToolStepDone(o.messages),
+      // saveMemoryFact runs HERE (the server cannot write to your storage): save, read back, then tell the model the real result.
+      onToolCall: ({ toolCall }) => {
+        if (toolCall.dynamic || toolCall.toolName !== 'saveMemoryFact') return;
+        const input = (toolCall.input ?? {}) as { fact?: unknown; tag?: unknown };
+        void saveMemoryRef.current({ fact: typeof input.fact === 'string' ? input.fact : '', tag: typeof input.tag === 'string' ? input.tag : undefined }).then((output) => {
+          void c.addToolOutput({ tool: 'saveMemoryFact', toolCallId: toolCall.toolCallId, output });
+        });
+      },
+    });
+    return c;
+  }, [transport]);
   const [chat, setChat] = useState<Chat<UIMessage>>(() => makeChat(newId(), []));
   const { messages, status, error, sendMessage, regenerate, setMessages, stop, clearError, addToolApprovalResponse } = useChat({ chat, experimental_throttle: 90 });
   const busy = status === 'submitted' || status === 'streaming';
@@ -401,22 +430,6 @@ function ChatEngine({ children, facts, addMemory }: { children: ReactNode; facts
     }
     prevBusy.current = busy;
   }, [busy, messages, settings.autoSpeak, settings.voiceLang, settings.haptics]);
-
-  useEffect(() => {
-    if (incognito || !settings.memoryEnabled) return;
-    for (const m of messages) {
-      if (m.role !== 'assistant') continue;
-      for (const p of m.parts as unknown as PartLike[]) {
-        if (p.type !== 'tool-saveMemoryFact' || p.state !== 'output-available') continue;
-        const id = String(p.toolCallId ?? '');
-        const out = p.output as { saved?: boolean; id?: string; fact?: string; tag?: string; ts?: number } | undefined;
-        if (!id || handled.current.has(id) || !out?.saved || !out.fact) continue;
-        handled.current.add(id);
-        addMemory({ id: out.id, fact: out.fact, tag: out.tag, ts: out.ts });
-        app.notify('Saved to memory: ' + out.fact);
-      }
-    }
-  }, [messages, incognito, settings.memoryEnabled, addMemory, app]);
 
   useEffect(() => {
     if (incognito) return;
@@ -893,7 +906,11 @@ export default function AppProviders({ children }: { children: ReactNode }) {
     window.clearTimeout(boardTimer.current);
     boardTimer.current = window.setTimeout(() => void storage.save(BOARD_KEY, next), 1200);
   }, []);
-  const addMemory = useCallback((f: { id?: string; fact: string; tag?: string; ts?: number }) => void addFact(f).then(setFacts), []);
+  const saveMemory = useCallback(async (f: { fact: string; tag?: string }) => {
+    const r = await saveFactVerified(f);
+    if (r.facts) setFacts(r.facts);
+    return r.result;
+  }, []);
   const logout = useCallback(async () => {
     await apiRequest('/api/auth', { method: 'DELETE' });
     window.location.href = '/';
@@ -915,7 +932,7 @@ export default function AppProviders({ children }: { children: ReactNode }) {
 
   return (
     <AppContext.Provider value={app}>
-      <ChatEngine facts={facts} addMemory={addMemory}>
+      <ChatEngine facts={facts} saveMemory={saveMemory}>
         {children}
       </ChatEngine>
       <ConnectorsDrawer open={drawer.open} onClose={() => setDrawer({ open: false, notice: null })} permissions={permissions} onPermissionsChange={onPermissions} initialNotice={drawer.notice ?? undefined} />
