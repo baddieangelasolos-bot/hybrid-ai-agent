@@ -32,7 +32,7 @@ Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified.
 
 ## DECISIONS NEEDED FROM THE OWNER (ask one at a time, only when the task reaches it)
 - Q1 (before T26): CLAUDE.md says "No tool may run arbitrary code or build shell commands from model input". EdithCLI runs model-proposed commands, but only on the owner's own phone, only after approval, never on Vercel. Proposed: keep the rule for the server, add one line allowing the device-bound runner. Needs the owner's yes.
-- Q2 (T08): DeepSeek is pay-as-you-go, but D and U say "no paid fallback". Options: keep it last in chains (today), keep only while the account has free credit, or remove it. Needs the owner's choice.
+- Q2 (T08): DECIDED 2026-12-16 by the owner: keep ALL model providers (DeepSeek included) in EDITH and give each provider an on/off switch (T08b). DeepSeek currently has no balance ("Insufficient Balance"), so it fails and the chain moves on; the owner can switch it off. T08 must still never ADD a paid model by automatic fallback.
 - Q3 (T09): which free durable database (decide after checking current free plans: Supabase, Neon, Cloudflare D1/KV, Upstash, etc.). I recommend, the owner approves.
 - Q4 (now): U says work on branch `edith-upgrade-v3`. The existing `main` is already the permanent state, so I use one branch per task off `main` and leave `edith-upgrade-v3` alone (never delete it). Assumed yes unless the owner objects.
 - Q5 (T05): rename Privacy/Terms pages from "Hybrid AI Agent" to EDITH? (must match the Google OAuth consent screen). Ask once.
@@ -54,6 +54,7 @@ Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified.
 - [ ] T06 Baseline, rollback point, re-verify known issues, repair/trace the orchestrator tool loop
 - [ ] T07 Memory persistence returns success only after a verified write (P0)
 - [ ] T08 One shared provider policy for routing and Health (Kilo) + free-only allowlist, no paid fallback
+- [x] T08b On/off switch for every model provider (owner request 2026-12-16)
 - [ ] T09 Durable storage adapter + free database decision
 - [ ] T10 Durable provider quota/cooldown state (P0)
 - [ ] T11 Pin dependencies, deterministic CI, lint, type-check, tests
@@ -175,9 +176,17 @@ Source: U 2.1 "P1 Kilo", U Phase 5, U part 5, D rule 3. Files: `lib/failover.ts`
 - [ ] Error classification (quota, rate limit, auth, outage, invalid request, timeout, unknown); do not retry invalid requests or permission failures as temporary.
 - [ ] Timeouts, bounded retries, circuit breakers; capability metadata routes coding / reasoning / vision / general.
 - [ ] If no eligible provider: queue/pause the task and tell the user why.
-- [ ] Decide DeepSeek policy with the owner (Q2).
+- [x] DeepSeek policy decided (Q2): keep, with switch.
 - [ ] Health status matches real routing eligibility.
 Done when: no paid model can be chosen by fallback and Health matches routing.
+
+## T08b On/off switch for every model provider
+Source: owner request 2026-12-16 (not in the plans). DONE in `feat/t08b-provider-switches`.
+- [x] `Settings.disabledProviders` (`lib/settings.ts`, sanitized to known provider ids, saved with the other settings).
+- [x] Switch on every provider row of `/health` (Gemini, Groq, Mistral, SambaNova, DeepSeek, Kilo, OpenRouter, Experiential Labs); off = grey dot, "Switched off", counts and "who answers right now" ignore it.
+- [x] Chat request sends `disabledProviders`; `/api/chat` validates it; `getChain({ disabled })` skips those models with reason "provider switched off" (also for custom agents). Tested: 13 -> 5 nodes with groq+gemini off.
+- [x] E2E `e2e/provider-switch.py` (8 switches, off survives reload, chat request carries it).
+- [ ] NOT covered yet: `/api/transcribe` (audio) and the Health "Test" POST do not read the switch (server has no settings store); image generators/helper models have no switch. Add if the owner wants.
 
 ## T09 Durable storage adapter + free database decision
 Source: U Phase 2 "Free-tier deployment behavior", U Phase 11, U part 5.

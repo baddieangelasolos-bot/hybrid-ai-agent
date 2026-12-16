@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '@/components/AppProviders';
 import { PageScroll } from '@/components/AppShell';
+import { Toggle } from '@/components/SettingsUI';
 import { Icon } from '@/components/Icons';
 import { Chevron, Collapse } from '@/components/Collapse';
 import { apiRequest } from '@/lib/api';
@@ -73,7 +74,9 @@ const PROVIDERS: Provider[] = ['gemini', 'groq', 'mistral', 'sambanova', 'deepse
 const OPTIONAL = new Set<string>(['openrouter', 'kilo', 'mistral', 'sambanova', 'deepseek', 'experimental']);
 
 export default function HealthPage() {
-  const { notify } = useApp();
+  const { notify, settings, setSetting } = useApp();
+  const off = new Set<string>(settings.disabledProviders);
+  const setProviderOn = (id: string, on: boolean) => setSetting('disabledProviders', on ? settings.disabledProviders.filter((x) => x !== id) : [...new Set([...settings.disabledProviders, id])]);
   const { data, services, loading, error, refresh } = useModelHealth();
   const [, tick] = useState(0);
   const [testing, setTesting] = useState<string | null>(null);
@@ -97,7 +100,7 @@ export default function HealthPage() {
     void refresh(false);
   }
 
-  const states = data ? Object.values(data.models) : [];
+  const states = data ? Object.entries(data.models).filter(([k]) => !off.has(k.split(':')[0])).map(([, v]) => v) : [];
   const ready = states.filter((s) => s.state === 'ready').length;
   const out = states.filter((s) => s.state === 'exhausted' || s.state === 'busy').length;
   const attention = states.filter((s) => ['missing', 'bad-key', 'unknown'].includes(s.state)).length;
@@ -148,23 +151,31 @@ export default function HealthPage() {
               const list = MODELS.filter((m) => m.provider === id && data.models[m.key]);
               if (!p || list.length === 0) return null;
               const isOpen = prov === id;
+              const isOff = off.has(id);
               const nReady = list.filter((m) => data.models[m.key].state === 'ready').length;
-              const dot = !p.configured ? (OPTIONAL.has(p.id) ? 'var(--muted)' : 'var(--bad)') : p.status === 'ok' ? 'var(--good)' : p.status === 'error' ? 'var(--warn)' : 'var(--bad)';
+              const dot = isOff ? 'var(--muted)' : !p.configured ? (OPTIONAL.has(p.id) ? 'var(--muted)' : 'var(--bad)') : p.status === 'ok' ? 'var(--good)' : p.status === 'error' ? 'var(--warn)' : 'var(--bad)';
               return (
                 <div key={id} style={{ ['--i' as string]: i }}>
-                  <button className='prov-row' onClick={() => setProv(isOpen ? null : id)} aria-expanded={isOpen}>
-                    <span className='h-2.5 w-2.5 flex-none rounded-full' style={{ background: dot, boxShadow: p.configured && p.status === 'ok' ? '0 0 10px ' + dot : undefined }} />
+                  <div className='flex items-center'>
+                  <button className='prov-row min-w-0 flex-1' onClick={() => setProv(isOpen ? null : id)} aria-expanded={isOpen}>
+                    <span className='h-2.5 w-2.5 flex-none rounded-full' style={{ background: dot, boxShadow: !isOff && p.configured && p.status === 'ok' ? '0 0 10px ' + dot : undefined }} />
                     <span className='min-w-0 flex-1 text-left'>
                       <span className='block text-[15px] font-medium'>{PROVIDER_LABEL[id]}</span>
                       <span className='block truncate text-xs text-[color:var(--muted)]'>
-                        {!p.configured ? (OPTIONAL.has(p.id) ? 'Not switched on · add ' + p.env : p.env + ' is not set in Vercel') : p.status === 'ok' ? nReady + ' of ' + list.length + ' models ready' : p.detail}
+                        {isOff ? 'Switched off · EDITH will not use it' : !p.configured ? (OPTIONAL.has(p.id) ? 'Not switched on · add ' + p.env : p.env + ' is not set in Vercel') : p.status === 'ok' ? nReady + ' of ' + list.length + ' models ready' : p.detail}
                       </span>
                     </span>
                     <span className='chip'>{list.length} models</span>
                     <span className='text-[color:var(--muted)]'><Chevron open={isOpen} /></span>
                   </button>
+                  <div className='flex-none pr-3.5'><Toggle on={!isOff} onChange={(v) => setProviderOn(id, v)} label={(isOff ? 'Switch on ' : 'Switch off ') + PROVIDER_LABEL[id]} /></div>
+                  </div>
                   <Collapse open={isOpen}>
-                    {!p.configured ? (
+                    {isOff ? (
+                      <div className='border-t border-[color:var(--line)] bg-[color:var(--bg-2)]'>
+                        <p className='px-3.5 py-3 text-[13px] leading-snug text-[color:var(--muted)]'>{PROVIDER_LABEL[id]} is switched off, so chats never use its {list.length} models. Turn it on with the switch to use them again.</p>
+                      </div>
+                    ) : !p.configured ? (
                       <div className='border-t border-[color:var(--line)] bg-[color:var(--bg-2)]'>
                         <p className='px-3.5 pt-3 text-[13px] leading-snug text-[color:var(--muted)]'>Add <code>{p.env}</code> in Vercel to use these models.</p>
                         <ul className='px-3.5 pb-3 pt-1'>
@@ -191,7 +202,7 @@ export default function HealthPage() {
           <div className='card divide-y divide-[color:var(--line)]'>
             {AGENT_ORDER.map((id) => {
               const a = AGENTS[id];
-              const first = a.chain.find((k) => ['ready', 'unknown'].includes(data.models[k]?.state ?? 'missing'));
+              const first = a.chain.find((k) => !off.has(k.split(':')[0]) && ['ready', 'unknown'].includes(data.models[k]?.state ?? 'missing'));
               const expanded = open === id;
               return (
                 <div key={id}>

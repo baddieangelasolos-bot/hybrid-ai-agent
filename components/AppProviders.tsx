@@ -267,6 +267,7 @@ function ChatEngine({ children, facts, addMemory }: { children: ReactNode; facts
             memory: s.settings.memoryEnabled && !s.incognito ? factsForPrompt(s.facts, 10) : [],
             profile: s.settings.memoryEnabled && !s.incognito ? s.profile : undefined,
             chains: s.settings.chains,
+            disabledProviders: s.settings.disabledProviders,
             efforts: s.settings.efforts,
             agent: wanted,
             customAgent: customs.find((c) => c.id === wanted),
