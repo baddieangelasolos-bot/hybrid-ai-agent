@@ -51,7 +51,7 @@ Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified.
 - [ ] T05 Housekeeping (file splits, CI typecheck, Privacy/Terms question, unused env field)
 
 ### Wave 1 - foundations (U phase 0-1, D rules)
-- [ ] T06 Baseline, rollback point, re-verify known issues, repair/trace the orchestrator tool loop
+- [x] T06 Baseline, rollback point, re-verify known issues, repair/trace the orchestrator tool loop
 - [ ] T07 Memory persistence returns success only after a verified write (P0)
 - [ ] T08 One shared provider policy for routing and Health (Kilo) + free-only allowlist, no paid fallback
 - [x] T08b On/off switch for every model provider (owner request 2026-12-16)
@@ -150,16 +150,29 @@ Source: HANDOVER v20 items 6-7.
 ---
 ## WAVE 1 - foundations
 
-## T06 Baseline, rollback, re-verify, orchestrator repair
+## T06 Baseline, rollback, re-verify, orchestrator repair  (DONE 2026-12-16)
 Source: U Phase 0, U part A, C 4.1-4.2, C 5.10.
-- [ ] Record baseline commit SHA and working-tree status; document a rollback point (tag or note in `ARCHITECTURE.md`); preserve env-var names and user data.
-- [ ] Run existing type-check, build, E2E (`e2e/smoke.py`); record existing failures separately from new ones.
-- [ ] Re-verify each known issue in U part 2 against current `main` (the audit was on `fef6476`): memory persistence, task engine, in-memory quota state, Kilo health, deps/CI, SSRF, auth throttle, research chain, Taskbar, Coding Sessions, Browser Agent, notifications. Write the result in the Session Log (still real / already fixed).
-- [ ] Map code that already satisfies a requirement (connectors permissions exist in `lib/connectors/permissions.ts`; slash "skills" exist in `lib/skills.ts`; MCP in `lib/mcp.ts`; whiteboard/memory in `lib/board.ts`) so nothing is duplicated.
-- [ ] Trace one normal request: route -> model -> tool selection -> tool execution -> tool result back to the model -> final answer. Fix the tool registry/agent loop if broken (C 4.2); do not build a second orchestrator.
-- [ ] Tests: tool calls execute, results re-enter the loop, max-step limit works, errors handled, existing agents still work.
-- [ ] File-by-file change plan for the big architectural tasks (T21, T26-T31, T40).
-Done when: baseline and rollback are written down and the tool loop is proven by tests.
+- [x] Baseline: v20 state `606c7a0` (tag `pre-upgrade-v20`, roll back with `git revert`/redeploy that tag; no data format changed by any task so far). Env-var names unchanged.
+- [x] Type-check, build, E2E (`e2e/smoke.py` 42/42, `e2e/provider-switch.py` 6/6) all green at `7425043`. No existing failures.
+- [x] Re-verified known issues on `7425043` (result: STILL REAL unless noted):
+  - Memory persistence: REAL. `lib/tools/core.ts` `saveMemoryFact.execute` returns `saved:true` before anything is stored; the client saves afterwards (`components/AppProviders.tsx` ~line 410). -> T07.
+  - Task engine: REAL, none exists. -> T21.
+  - Quota/cooldown state: REAL, in-memory `Map` (`lib/failover.ts` `ledger`). -> T10.
+  - Kilo health vs routing: looks FIXED (live Health shows Kilo ready without a key), but no regression test. -> T08 adds one.
+  - Dependencies: no `latest` ranges; `^` ranges + pnpm lockfile; engines node >=22. CI still runs `npm install` (not the lockfile), no lint/test step. -> T11.
+  - SSRF: PARTLY there: `lib/security.ts` `isPrivateIp`, `assertSafeWebhookUrl` used by webhook + MCP. Not verified: redirect re-checks, DNS rebinding, Jina reader path. -> T12.
+  - Auth throttle: REAL: in-memory `Map`, trusts `x-forwarded-for` (`lib/auth.ts`). -> T13.
+  - Research: REAL: Tavily only + Jina reader (`lib/tools/web.ts`). -> T36.
+  - Taskbar, Coding Sessions, Browser Agent, notifications: REAL, not in `PAGES` (`components/AppShell.tsx`). -> T22, T23, T37, T24.
+- [x] Already satisfied (do not duplicate): connector permissions `lib/connectors/permissions.ts`; slash commands `lib/skills.ts`; MCP `lib/mcp.ts`; whiteboard/memory `lib/board.ts`; provider switches (T08b); approval flow `toolApproval` in `lib/tools/index.ts`.
+- [x] Orchestrator tool loop PROVEN by `tests/tool-loop.test.ts` (3 tests, run `pnpm test`): tool executes, result is sent back to the model, final answer returned; `maxSteps` stops a runaway loop; a throwing tool does not crash the run. Loop = `ToolLoopAgent` + `isStepCount` in `lib/orchestrator.ts`; no second orchestrator needed.
+- [x] Change plan (files each big task will touch; read ARCHITECTURE.md for the rest):
+  - T21 task engine: new `lib/tasks/` (types, state machine, store adapter), `app/api/tasks/*`, hooks into `app/api/chat/route.ts`.
+  - T22/T23: `components/AppShell.tsx` PAGES, new `app/(app)/tasks`, `app/(app)/coding`.
+  - T26-T33: new top-level `runner/` (phone side) + `app/api/cli/*`, `app/api/devices/*`; reuse `lib/tasks`.
+  - T40: new `lib/agents-sdk/` bridge modules; keep `lib/orchestrator.ts` as the entry.
+  - T41: new `skills/` folder + `workers/skills/` (Cloudflare Worker) + `lib/skillstore.ts`.
+Done when: baseline and rollback are written down and the tool loop is proven by tests. (met)
 
 ## T07 Memory persistence (P0)
 Source: U 2.1 "P0 Memory persistence", U Phase 6 (first part). Files: `lib/tools/core.ts`, `components/AppProviders.tsx`, `lib/board.ts`, `lib/memory.ts`.
