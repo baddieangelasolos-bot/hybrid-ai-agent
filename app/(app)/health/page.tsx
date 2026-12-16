@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '@/components/AppProviders';
 import { PageScroll } from '@/components/AppShell';
 import { Toggle } from '@/components/SettingsUI';
@@ -77,7 +77,10 @@ export default function HealthPage() {
   const { notify, settings, setSetting } = useApp();
   const off = new Set<string>(settings.disabledProviders);
   const setProviderOn = (id: string, on: boolean) => setSetting('disabledProviders', on ? settings.disabledProviders.filter((x) => x !== id) : [...new Set([...settings.disabledProviders, id])]);
-  const { data, services, loading, error, refresh } = useModelHealth();
+  const { data: fetched, services, loading, error, refresh } = useModelHealth();
+  // Result of a failed Test, kept here because the next refresh may be answered by another server that has not learned the failure yet.
+  const [failed, setFailed] = useState<Record<string, ModelStatus>>({});
+  const data = useMemo(() => (fetched ? { ...fetched, models: { ...fetched.models, ...failed } } : fetched), [fetched, failed]);
   const [, tick] = useState(0);
   const [testing, setTesting] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -94,16 +97,23 @@ export default function HealthPage() {
     const m = MODEL_BY_KEY[key];
     if (!window.confirm('Send one tiny test request to ' + m.label + '? It uses 1 request of its free quota.')) return;
     setTesting(key);
-    const r = await apiRequest<{ message?: string }>('/api/health/models', { method: 'POST', body: { probe: key } });
+    const r = await apiRequest<{ ok?: boolean; kind?: string; until?: number; message?: string }>('/api/health/models', { method: 'POST', body: { probe: key } });
     setTesting(null);
+    const probeOk = r.ok && r.data?.ok !== false;
     notify(r.ok ? m.label + ': ' + (r.data?.message ?? 'ok') : m.label + ': ' + r.message);
+    if (probeOk) setFailed((f) => { const n = { ...f }; delete n[key]; return n; });
+    else if (r.ok && r.data) {
+      const kind = r.data.kind;
+      const state: ModelStatus['state'] = kind === 'billing' ? 'no-credit' : kind === 'auth' ? 'bad-key' : kind === 'model' ? 'missing' : kind === 'quota' ? 'busy' : 'busy';
+      setFailed((f) => ({ ...f, [key]: { state, detail: r.data?.message ?? 'The test failed.', until: r.data?.until ?? 0 } }));
+    }
     void refresh(false);
   }
 
   const states = data ? Object.entries(data.models).filter(([k]) => !off.has(k.split(':')[0])).map(([, v]) => v) : [];
   const ready = states.filter((s) => s.state === 'ready').length;
   const out = states.filter((s) => s.state === 'exhausted' || s.state === 'busy').length;
-  const attention = states.filter((s) => ['missing', 'bad-key', 'unknown'].includes(s.state)).length;
+  const attention = states.filter((s) => ['missing', 'bad-key', 'no-credit', 'unknown'].includes(s.state)).length;
 
   return (
     <PageScroll

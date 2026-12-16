@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiRequest } from './api';
 import { loadCooldowns, mergeServerLedger } from './settings';
 
-export type ModelState = 'ready' | 'exhausted' | 'busy' | 'missing' | 'no-key' | 'bad-key' | 'unknown';
+export type ModelState = 'ready' | 'exhausted' | 'busy' | 'missing' | 'no-key' | 'bad-key' | 'no-credit' | 'unknown';
 
 export interface ModelStatus {
   state: ModelState;
@@ -106,6 +106,7 @@ export const STATE_LABEL: Record<ModelState, string> = {
   missing: 'Not available',
   'no-key': 'No key',
   'bad-key': 'Key rejected',
+  'no-credit': 'Needs credit',
   unknown: 'Unknown',
 };
 
@@ -116,5 +117,6 @@ export const STATE_COLOR: Record<ModelState, string> = {
   missing: 'var(--muted)',
   'no-key': 'var(--muted)',
   'bad-key': 'var(--bad)',
+  'no-credit': 'var(--bad)',
   unknown: 'var(--warn)',
 };

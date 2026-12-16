@@ -10,7 +10,7 @@ import { redactSecrets } from '@/lib/security';
 export const runtime = 'nodejs';
 export const maxDuration = 30;
 
-export type ModelState = 'ready' | 'exhausted' | 'busy' | 'missing' | 'no-key' | 'bad-key' | 'unknown';
+export type ModelState = 'ready' | 'exhausted' | 'busy' | 'missing' | 'no-key' | 'bad-key' | 'no-credit' | 'unknown';
 
 interface ModelStatus {
   state: ModelState;
@@ -31,6 +31,7 @@ function stateFor(provider: Provider, id: string, key: string, catalog: Catalog 
   if (remaining > 0 && e) {
     const until = Date.now() + remaining;
     if (e.kind === 'quota') return { ...base, until, state: e.window === 'day' ? 'exhausted' : 'busy', detail: e.window === 'day' ? 'Daily free quota used up.' : 'Per-minute limit hit, clears shortly.' };
+    if (e.kind === 'billing') return { ...base, until, state: 'no-credit', detail: 'The provider wants credit or a payment method for this key. EDITH skips it until that is fixed.' };
     if (e.kind === 'auth') return { ...base, until, state: 'bad-key', detail: 'Provider refused this model for your key.' };
     if (e.kind === 'model') return { ...base, until, state: 'missing', detail: 'Provider said this model does not exist.' };
     return { ...base, until, state: 'busy', detail: e.kind === 'timeout' ? 'Was too slow to start; skipped for a few minutes.' : 'Provider had a temporary problem.' };
@@ -104,6 +105,6 @@ export async function POST(req: Request): Promise<Response> {
   } catch (e) {
     const info = classifyModelError(e);
     markFailure(key, info);
-    return json({ ok: false, key, kind: info.kind, message: redactSecrets(errMsg(e)).slice(0, 240) });
+    return json({ ok: false, key, kind: info.kind, until: Date.now() + cooldownRemaining(key), message: redactSecrets(errMsg(e)).slice(0, 240) });
   }
 }

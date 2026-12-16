@@ -53,7 +53,7 @@ Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified.
 ### Wave 1 - foundations (U phase 0-1, D rules)
 - [x] T06 Baseline, rollback point, re-verify known issues, repair/trace the orchestrator tool loop
 - [x] T07 Memory persistence returns success only after a verified write (P0)
-- [ ] T08 One shared provider policy for routing and Health (Kilo) + free-only allowlist, no paid fallback
+- [x] T08 One shared provider policy for routing and Health (Kilo) + free-only allowlist, no paid fallback
 - [x] T08b On/off switch for every model provider (owner request 2026-12-16)
 - [ ] T09 Durable storage adapter + free database decision
 - [ ] T10 Durable provider quota/cooldown state (P0)
@@ -183,17 +183,15 @@ Source: U 2.1 "P0 Memory persistence", U Phase 6 (first part). Files: `lib/tools
 - [x] Whiteboard = memory kept working (E2E smoke 42/42).
 - [ ] Not tested with a real model on the live site (needs one real chat: "remember that I like short answers"). When Drive is connected, `storedOn` should say `drive`.
 
-## T08 One provider policy for routing and Health + free-only allowlist
-Source: U 2.1 "P1 Kilo", U Phase 5, U part 5, D rule 3. Files: `lib/failover.ts`, `lib/models.ts`, `lib/catalog.ts`, `lib/agents.ts`, `lib/useHealth.ts`.
-- [ ] Shared availability policy used by BOTH routing and Health: "usable without key", "key configured", "temporarily unavailable", "not configured" (Kilo anonymous/free route vs `stateFor()`/`providerConfigured()`). Regression test.
-- [ ] Explicit allowlist of providers/models confirmed free for the use. A name containing "free" proves nothing. Unknown pricing = disabled until verified.
-- [ ] No automatic fallback to a paid model. No billing/upgrade.
-- [ ] Error classification (quota, rate limit, auth, outage, invalid request, timeout, unknown); do not retry invalid requests or permission failures as temporary.
-- [ ] Timeouts, bounded retries, circuit breakers; capability metadata routes coding / reasoning / vision / general.
-- [ ] If no eligible provider: queue/pause the task and tell the user why.
-- [ ] Health status matches real routing eligibility. Seen live: a model shows "Ready" (it is only listed) but its Test fails (DeepSeek no balance, Luna needs card). After a failed Test the row must turn red with the reason, and a known-failing model must be skipped by routing.
-- [x] DeepSeek policy decided (Q2): keep, with switch.
-Done when: no paid model can be chosen by fallback and Health matches routing.
+## T08 One provider policy for routing and Health + free-only allowlist  (DONE except the queue/pause item, 2026-12-16)
+Source: U 2.1 "P1 Kilo", U Phase 5, U part 5, D rule 3. Files: `lib/failover.ts`, `lib/models.ts`, `lib/catalog.ts`, `lib/agents.ts`, `lib/useHealth.ts`, `app/api/health/models/route.ts`, `app/(app)/health/page.tsx`.
+- [x] Routing and Health agree on who is usable (Kilo = usable without key; others need a key; switched-off providers skipped). Regression tests in `tests/provider-policy.test.ts`.
+- [x] Pricing note required on every model (`ModelDef.free`); test fails if one is missing; only DeepSeek is "pay-as-you-go" (owner kept it, Q2). No billing/upgrade code anywhere. No fallback ever ADDS a paid model.
+- [x] Error classes: quota, rate limit (quota/minute), auth, model gone, overloaded, timeout, network, NEW `billing` (402 / "insufficient balance" / "add a card": benched 6 h, Health shows "Needs credit"), NEW `invalid` (400/422: not benched, not treated as temporary), other.
+- [x] Timeouts + cooldown ledger act as circuit breaker; capability metadata (vision/docs/tools/ctx) routes by need.
+- [x] Health: a failed Test now turns the row red at once and stays red (kept on the page, because the next refresh can be answered by another server instance; durable fix = T10).
+- [ ] If no eligible provider: queue/pause the task and tell the user why. Needs the task engine (T21); today the chat shows the FailoverError list.
+- [x] DeepSeek policy decided (Q2): keep, with switch (T08b).
 
 ## T08b On/off switch for every model provider
 Source: owner request 2026-12-16 (not in the plans). DONE in `feat/t08b-provider-switches`.

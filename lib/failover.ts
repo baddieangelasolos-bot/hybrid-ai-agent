@@ -7,7 +7,8 @@ import { catalogHas, kickCatalogRefresh } from './catalog';
 import { MODEL_BY_KEY, providerConfigured, type ModelDef, PROVIDER_ENV } from './models';
 import { redactSecrets } from './security';
 
-export type ErrorKind = 'quota' | 'auth' | 'model' | 'overloaded' | 'network' | 'timeout' | 'other';
+/** billing = the provider wants credit or a payment method (never free for this key); invalid = the provider rejected the request itself (do not retry the same thing). */
+export type ErrorKind = 'quota' | 'auth' | 'model' | 'overloaded' | 'network' | 'timeout' | 'billing' | 'invalid' | 'other';
 
 export interface ModelErrorInfo {
   kind: ErrorKind;
@@ -158,6 +159,8 @@ function cooldownMs(def: ModelDef, info: ModelErrorInfo): number {
     case 'quota':
       if (info.window === 'day' && info.retryAfterMs === 0) return def.provider === 'gemini' ? msUntilPacificMidnight() : 6 * 3600_000;
       return Math.min(info.retryAfterMs > 0 ? info.retryAfterMs + 1500 : 60_000, 24 * 3600_000);
+    case 'billing':
+      return 6 * 3600_000; // needs the owner to add credit; do not keep trying a model that cannot answer for free
     case 'auth':
     case 'model':
       return 30 * 60_000;
@@ -273,11 +276,13 @@ export function classifyModelError(e: unknown): ModelErrorInfo {
   let kind: ErrorKind = 'other';
   if (e instanceof Error && e.name === 'AttemptTimeout') kind = 'timeout';
   else if (e instanceof Error && e.name === 'EmptyResponse') kind = 'overloaded';
+  else if (status === 402 || /insufficient (balance|funds|credit)|payment (method|required)|add (a )?(card|payment)|verify with a payment|out of credits?|credit balance|billing (details|account)/i.test(text)) kind = 'billing';
   else if (status === 413 && /tokens per minute|request too large/i.test(text)) kind = 'quota';
   else if (status === 429 || /quota|rate.?limit|resource_exhausted|too many requests/i.test(text)) kind = 'quota';
   else if (status === 401 || status === 403 || /api key|unauthori[sz]ed|forbidden|permission denied|invalid.{0,20}credential/i.test(text)) kind = 'auth';
   else if (status === 404 || /not found|no longer available|decommission|does not exist/i.test(text)) kind = 'model';
   else if ((status !== null && status >= 500) || /overload|unavailable|capacity/i.test(text)) kind = 'overloaded';
+  else if (status === 400 || status === 422) kind = 'invalid';
   else if (/fetch failed|econn|enotfound|etimedout|timed out|network/i.test(text)) kind = 'network';
   const retryAfterMs = parseRetryAfterMs(text);
   let window: ModelErrorInfo['window'] = null;
@@ -299,6 +304,10 @@ export function describeShort(info: ModelErrorInfo): string {
   switch (info.kind) {
     case 'quota':
       return info.window === 'day' ? 'daily free quota used up' : 'rate limit hit' + (info.retryAfterMs > 0 ? ' (retry in ' + formatDuration(info.retryAfterMs) + ')' : '');
+    case 'billing':
+      return 'needs credit or a payment method (not free for this key)';
+    case 'invalid':
+      return 'provider rejected the request';
     case 'auth':
       return 'API key rejected';
     case 'model':
