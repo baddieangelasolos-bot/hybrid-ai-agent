@@ -51,7 +51,6 @@ export const CONNECTORS: ConnectorDef[] = [
       { env: 'NVIDIA_API_KEY', label: 'NVIDIA key (optional)', secret: true, placeholder: 'nvapi-...', help: 'build.nvidia.com > your profile > API keys. Free developer key, no card (about 40 requests per minute). Which models work is checked live.', optional: true },
       { env: 'EXPERIMENTAL_LAB_API_KEY', label: 'Experiential Labs key (optional)', secret: true, placeholder: '...', help: 'Needs the two fields below as well.', optional: true },
       { env: 'EXPERIMENTAL_LAB_BASE_URL', label: 'Experiential Labs address', secret: false, placeholder: 'https://.../v1', help: 'The OpenAI-compatible base address of that provider.', optional: true },
-      { env: 'EXPERIMENTAL_LAB_MODEL', label: 'Experiential Labs model name', secret: false, placeholder: 'model-name', help: 'The exact model id to call.', optional: true },
       { env: 'KILO_API_KEY', label: 'Kilo Gateway key (optional)', secret: true, placeholder: 'eyJ...', help: 'app.kilo.ai/profile (scroll to bottom) — uses free :free models only.', optional: true },
       { env: 'OPENROUTER_API_KEY', label: 'OpenRouter key (optional)', secret: true, placeholder: 'sk-or-...', help: 'Optional fourth provider with free models.', optional: true },
     ],

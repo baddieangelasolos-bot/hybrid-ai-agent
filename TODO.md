@@ -41,6 +41,17 @@ Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified.
 - Q8 (T20, T28, T41): owner-side steps I cannot do: Cloudflare account/domain/tunnel, Cloudflare Worker + KV, Ollama on a PC, Termux/Ubuntu setup on the phone. I give exact steps, never ask for secrets in chat.
 - Q9 (note): earlier the owner said "do not port old v3 features from `archive/main-before-restore`". These plans now ask for the same features. The plans are the latest instruction: build them fresh on current `main`. The archive branch may be read for ideas only. Never copy `lib/tools/code.ts` / `typescript.ts` (arbitrary code from model input).
 
+## STATUS FOR THE NEXT CHAT (updated 2026-12-16; read this first)
+DONE and live (`main`): T01, T06, T07, T08, T08b, T12, T14, T15, T16, T17. BUILT, waiting for the owner to test with real accounts: T19 (NVIDIA key), T20 (Ollama + tunnel). Tests: `pnpm test` (37 unit), `e2e/*.py` (smoke 42, provider-switch, memory-save, connectors, local-brain), all green locally.
+Needs the OWNER before I can continue (ask ONE at a time, plain words):
+- T02/T03: owner tests install + a real chat that uses a whiteboard note / "remember ..." (live checks I cannot do from the sandbox).
+- T05: yes/no to rename Privacy/Terms to EDITH (Q5); yes to edit `.github` (CI, Q6).
+- T09/T10: choose the free durable database (Q3). Blocks T10, T21-T25, T29.
+- T13 and T12-follow-ups in `lib/security.ts`/`lib/auth.ts`: protected files, need the owner's yes (Q6).
+- T26-T35: first Q1 (allow the phone runner to run model-proposed commands after approval) and the owner's Cloudflare/Termux steps (Q8).
+FREE to start without the owner (pick in this order): T36 research adapters, T39 memory categories, T38 voice/image fallbacks check, T40 SDK bridges (TS ones), T41 `skills/` folder (the Cloudflare Worker part needs the owner's account), T42 RAG (needs T09 for storage; can start with the in-browser store), T43 UI glass pass, T44 docs.
+Lessons for any assistant: after every merge run `git checkout -B <branch> origin/main` (a stale local `main` caused 3 rebases); push to a NEW branch name instead of force-pushing; the Playwright E2E scripts fake the chat stream with `route.fulfill` (see `e2e/memory-save.py`), so no real model key is needed.
+
 ## PROGRESS BOARD (tick here AND in the task section)
 
 ### Wave 0 - carry-over from handover v20 (small, first)
@@ -145,7 +156,7 @@ Source: HANDOVER v20 items 6-7.
 - [ ] `CLAUDE.md` mention of `TODO.md` is valid again (this file). Keep it.
 - [ ] Split files over ~15 KB: AppProviders ~34K, ConnectorsDrawer ~30K, failover ~28K, github.ts, MessageView, settings pages, storage.ts.
 - [ ] CI `tsc --noEmit` (`.github` protected: owner's yes, Q6). Note: `typecheck` script already exists in `package.json`.
-- [ ] Remove unused `EXPERIMENTAL_LAB_MODEL` field from `lib/connectors/registry.ts` (optional).
+- [x] Removed the unused `EXPERIMENTAL_LAB_MODEL` field from the Connectors form (the env name stays allowed).
 
 ---
 ## WAVE 1 - foundations
