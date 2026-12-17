@@ -10,6 +10,7 @@ import { apiRequest } from '@/lib/api';
 import { applyCommands, expandLastUserMessage, parseCommand, type ChatCommand } from '@/lib/commands';
 import { fileTextPart, isMarkerText, replyTextPart, type Attachment } from '@/lib/files';
 import { MODEL_BY_KEY } from '@/lib/models';
+import { extractMentions } from '@/lib/connectors/modes';
 import { addFact, deleteFact, factsForPrompt, loadFacts, saveFactVerified, updateFact, type VerifiedSave } from '@/lib/memory';
 import { applyBoardOp, BOARD_MAX, type BoardOp } from '@/lib/board';
 import { DEFAULT_PROFILE, PROFILE_KEY, PROFILE_LOCAL_KEY, learnFromMessage, type UserProfile } from '@/lib/profile';
@@ -148,6 +149,15 @@ export const useChatCtx = useChatMeta;
 /* -------------------------------------------------------------------------- */
 
 /** True when the newest step of the last assistant message is only finished tool calls and one of them is the browser-run saveMemoryFact: then the chat continues by itself. */
+/** Text of the newest user message, for @ mentions. */
+function lastUserText(messages: UIMessage[]): string {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i].role !== 'user') continue;
+    return (messages[i].parts as Array<{ type: string; text?: string }>).filter((p) => p.type === 'text').map((p) => p.text ?? '').join(' ');
+  }
+  return '';
+}
+
 function memoryToolStepDone(messages: UIMessage[]): boolean {
   const m = messages[messages.length - 1];
   if (!m || m.role !== 'assistant') return false;
@@ -282,6 +292,8 @@ function ChatEngine({ children, facts, saveMemory }: { children: ReactNode; fact
             profile: s.settings.memoryEnabled && !s.incognito ? s.profile : undefined,
             chains: s.settings.chains,
             disabledProviders: s.settings.disabledProviders,
+            connectorControls: s.settings.connectors,
+            mentions: extractMentions(lastUserText(exp.messages)),
             efforts: s.settings.efforts,
             agent: wanted,
             customAgent: customs.find((c) => c.id === wanted),

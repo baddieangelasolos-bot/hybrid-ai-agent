@@ -7,9 +7,9 @@ import { safeFetch } from '../safe-fetch';
 
 export const callWebhookConnector = tool({
   description:
-    'POST a JSON payload to a configured automation webhook. connectorId is "make", "n8n" or "custom:<id>". Use only when the user asked for the automation.',
+    'POST a JSON payload to a configured automation webhook. connectorId is "make", "n8n", "zapier" or "custom:<id>". Use only when the user asked for the automation.',
   inputSchema: z.object({
-    connectorId: z.string().regex(/^(make|n8n|custom:[a-z0-9_]{1,30})$/),
+    connectorId: z.string().regex(/^(make|n8n|zapier|custom:[a-z0-9_]{1,30})$/),
     payload: z.record(z.string(), z.unknown()),
   }),
   execute: async ({ connectorId, payload }) => {

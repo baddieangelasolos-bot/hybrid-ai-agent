@@ -5,7 +5,9 @@ import { apiRequest } from '@/lib/api';
 import type { ConnectorDef } from '@/lib/connectors/registry';
 import { MCP_ID_RE, mcpEnvNames, mcpIdFrom } from '@/lib/mcpNames';
 import type { Permission } from '@/lib/types';
+import { useApp } from './AppProviders';
 import { Icon } from './Icons';
+import { Toggle } from './SettingsUI';
 
 type Perms = Record<string, Permission>;
 
@@ -65,6 +67,7 @@ interface TestResult {
 
 /** The user's own MCP servers: add, test, per-tool permissions, disconnect. Addresses and tokens go to Vercel env vars and are never shown back. */
 export function McpServers({ permissions, onChange, redeploy }: { permissions: Perms; onChange: (p: Perms) => void; redeploy: boolean }) {
+  const { settings, setSetting } = useApp();
   const [servers, setServers] = useState<Saved[] | null>(null);
   const [pending, setPending] = useState<string[]>([]);
   const [tests, setTests] = useState<Record<string, TestResult>>({});
@@ -156,6 +159,7 @@ export function McpServers({ permissions, onChange, redeploy }: { permissions: P
                   <div className='truncate text-[11px] text-[color:var(--muted)]'>{s.host}{s.hasToken ? ' · token set' : ''}</div>
                 </div>
                 <div className='flex items-center gap-1.5'>
+                  <Toggle on={!settings.connectors.off.includes('mcp:' + s.id)} onChange={(v) => setSetting('connectors', { ...settings.connectors, off: v ? settings.connectors.off.filter((x) => x !== 'mcp:' + s.id) : [...new Set([...settings.connectors.off, 'mcp:' + s.id])] })} label={'Switch ' + (settings.connectors.off.includes('mcp:' + s.id) ? 'on ' : 'off ') + s.id} />
                   <select aria-label={'Permission for server ' + s.id} className='field !w-auto !py-1 text-xs' value={serverPerm} onChange={(e) => onChange({ ...permissions, ['mcp:' + s.id]: e.target.value as Permission })}>
                     <option value='ask'>Ask first</option>
                     <option value='always'>Allow read-only tools</option>

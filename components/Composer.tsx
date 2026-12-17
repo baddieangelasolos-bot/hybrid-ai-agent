@@ -8,6 +8,9 @@ import { ACCEPT, formatBytes, processFile, type Attachment } from '@/lib/files';
 import { useVoice } from '@/lib/voice';
 import { useApp, useChatActions, useChatMeta } from './AppProviders';
 import { Icon } from './Icons';
+import { apiRequest } from '@/lib/api';
+import { connectorAllowed } from '@/lib/connectors/modes';
+import { CONNECTORS, requiredEnv } from '@/lib/connectors/registry';
 
 const PLACEHOLDER: Partial<Record<AgentId, string>> = {
   auto: 'Ask anything',
@@ -72,7 +75,8 @@ export function AgentSheet({ onClose }: { onClose: () => void }) {
 const DRAFT_KEY = 'hya:draft';
 
 function Composer() {
-  const { settings, notify } = useApp();
+  const { settings, notify, permissions, openConnectors } = useApp();
+  const [envRuntime, setEnvRuntime] = useState<Record<string, boolean> | null>(null);
   const { busy, agent, incognito, status, replyTo } = useChatMeta();
   const actions = useChatActions();
   const [input, setInput] = useState('');
@@ -143,6 +147,19 @@ function Composer() {
     return settings.commands.filter((c) => c.enabled).map((c) => ({ command: '/' + c.name, hint: c.description })).filter((c) => c.command.startsWith(q));
   }, [input, settings.commands]);
 
+  // `@` at the start of a word opens the connection picker (D1). Only connections that are connected, switched on, allowed by the two modes and not blocked are offered.
+  const atQuery = useMemo(() => input.match(/(?:^|\s)@([a-z0-9:_-]*)$/i)?.[1]?.toLowerCase() ?? null, [input]);
+  useEffect(() => {
+    if (atQuery === null || envRuntime) return;
+    void apiRequest<{ runtime?: Record<string, boolean> }>('/api/settings').then((r) => setEnvRuntime(r.ok && r.data?.runtime ? r.data.runtime : {}));
+  }, [atQuery, envRuntime]);
+  const atOptions = useMemo(() => {
+    if (atQuery === null) return [];
+    const base = CONNECTORS.filter((c) => c.status === 'active' && c.tools.length > 0).map((c) => ({ id: c.id, name: c.name, hint: c.description, ready: requiredEnv(c).every((n) => envRuntime?.[n]), perm: permissions[c.id] ?? c.defaultPermission }));
+    const customs = Object.keys(permissions).filter((k) => /^custom:[a-z0-9_]{1,30}$/.test(k)).map((k) => ({ id: k, name: k.slice(7), hint: 'Your custom webhook', ready: true, perm: permissions[k] }));
+    return [...base, ...customs].filter((o) => o.ready && o.perm !== 'blocked' && connectorAllowed(o.id, settings.connectors) && (o.id.includes(atQuery) || o.name.toLowerCase().includes(atQuery)));
+  }, [atQuery, envRuntime, permissions, settings.connectors]);
+
   async function addFiles(list: FileList | File[] | null) {
     if (!list) return;
     const picked = Array.from(list);
@@ -199,6 +216,24 @@ function Composer() {
                 <span className='truncate text-xs text-[color:var(--muted)]'>{c.hint}</span>
               </button>
             ))}
+          </div>
+        )}
+        {atQuery !== null && (
+          <div className='glass-strong pop-in scroll-thin mb-2 max-h-[42dvh] overflow-y-auto rounded-2xl' style={{ boxShadow: 'var(--shadow)' }} role='listbox' aria-label='Connections'>
+            {envRuntime === null ? (
+              <p className='px-4 py-3 text-xs text-[color:var(--muted)]'>Looking for your connections...</p>
+            ) : atOptions.length === 0 ? (
+              <button {...keepFocus} className='block w-full px-4 py-3 text-left text-xs text-[color:var(--muted)] hover:bg-[color:var(--hover)]' onClick={() => openConnectors()}>
+                No connection is ready to use. Tap here to add one or switch one on in Connectors.
+              </button>
+            ) : (
+              atOptions.map((o) => (
+                <button key={o.id} {...keepFocus} role='option' aria-selected='false' className='flex w-full items-baseline gap-3 px-4 py-2.5 text-left hover:bg-[color:var(--hover)]' onClick={() => { setInput(input.replace(/(^|\s)@[a-z0-9:_-]*$/i, (_m, pre: string) => pre + '@' + o.id + ' ')); taRef.current?.focus(); }}>
+                  <span className='font-mono text-sm' style={{ color: 'var(--accent)' }}>@{o.id}</span>
+                  <span className='truncate text-xs text-[color:var(--muted)]'>{o.name}{o.perm === 'ask' ? ' · asks first' : ''}</span>
+                </button>
+              ))
+            )}
           </div>
         )}
         {replyTo && (

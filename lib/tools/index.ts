@@ -1,5 +1,6 @@
 import type { Tool, UIMessage } from 'ai';
 import type { ToolGroup } from '../agents';
+import { connectorAllowed, DEFAULT_CONTROLS, type ConnectorControls } from '../connectors/modes';
 import { strictest } from '../connectors/permissions';
 import { CONNECTORS, type ToolRisk } from '../connectors/registry';
 import type { McpEntry } from '../mcp';
@@ -86,15 +87,20 @@ export interface Toolset {
   tools: Record<string, Tool>;
   toolApproval: Record<string, (input: Record<string, unknown>) => Approval>;
   activeNames: string[];
+  /** Connections whose tools are in this toolset (for the prompt: what EDITH may use on its own). */
+  connectors: { id: string; name: string; tools: string[] }[];
 }
 
 /**
  * Builds only the tools one agent needs. Small toolsets keep prompts short, which matters on
  * free tiers with tight per-minute token limits.
  */
-export function buildToolsFor(groups: ToolGroup[], permissions: Record<string, Permission>, opts: { memory: boolean; whiteboard?: string; tz?: string; messages?: UIMessage[]; mcp?: McpEntry[] }): Toolset {
+export function buildToolsFor(groups: ToolGroup[], permissions: Record<string, Permission>, opts: { controls?: ConnectorControls; mentions?: string[]; memory: boolean; whiteboard?: string; tz?: string; messages?: UIMessage[]; mcp?: McpEntry[] }): Toolset {
   const tools: Record<string, Tool> = {};
   const toolApproval: Toolset['toolApproval'] = {};
+  const controls = opts.controls ?? DEFAULT_CONTROLS;
+  const mentioned = new Set(opts.mentions ?? []);
+  const connectors: Toolset['connectors'] = [];
 
   if (opts.memory) tools.saveMemoryFact = saveMemoryFact as unknown as Tool;
   if (groups.includes('workspace')) tools.renderMultiFileWorkspace = renderMultiFileWorkspace as unknown as Tool;
@@ -112,9 +118,11 @@ export function buildToolsFor(groups: ToolGroup[], permissions: Record<string, P
   const wanted = new Set<string>();
   if (groups.includes('repo')) for (const id of ['github', 'vercel']) wanted.add(id);
   if (groups.includes('web')) wanted.add('web');
+  // An @ mention brings that connection in even when this agent would not normally hold it (still subject to the modes, the switches and the permissions below).
+  for (const id of ['github', 'vercel', 'web']) if (mentioned.has(id)) wanted.add(id);
 
   for (const c of CONNECTORS) {
-    if (c.status !== 'active' || !wanted.has(c.id)) continue;
+    if (c.status !== 'active' || !wanted.has(c.id) || !connectorAllowed(c.id, controls)) continue;
     const permission = permissions[c.id] ?? c.defaultPermission;
     if (permission === 'blocked') continue;
     for (const t of c.tools) {
@@ -124,6 +132,8 @@ export function buildToolsFor(groups: ToolGroup[], permissions: Record<string, P
       const toolPermission = permissions[c.id + '/' + t.name] ?? permission;
       if (toolPermission === 'blocked') continue;
       tools[t.name] = impl;
+      const entry = connectors.find((x) => x.id === c.id) ?? (connectors.push({ id: c.id, name: c.name, tools: [] }), connectors[connectors.length - 1]);
+      entry.tools.push(t.name);
       const rule = approvalFor(t.name, t.risk, toolPermission);
       if (t.name === 'manageGitHubPullRequest') {
         // Merging is as impactful as a push, so it asks every time, even when the connector is set to "always allow".
@@ -134,6 +144,7 @@ export function buildToolsFor(groups: ToolGroup[], permissions: Record<string, P
 
   // The user's own MCP servers. Unknown servers default to "ask"; each tool can be blocked or set to always allow.
   for (const e of groups.includes('mcp') ? (opts.mcp ?? []) : []) {
+    if (!connectorAllowed('mcp:' + e.serverId, controls)) continue;
     const serverPermission = permissions['mcp:' + e.serverId] ?? 'ask';
     const chosen = permissions['mcp:' + e.serverId + '/' + e.toolName] ?? serverPermission;
     if (serverPermission === 'blocked' || chosen === 'blocked') continue;
@@ -155,10 +166,17 @@ export function buildToolsFor(groups: ToolGroup[], permissions: Record<string, P
     toolApproval.triggerRedeploy = () => ({ type: 'user-approval', reason: 'The Self-Modifier wants to redeploy this app\'s own Vercel project.' });
   }
 
-  if (groups.includes('repo')) {
-    const webhookIds = ['make', 'n8n', ...Object.keys(permissions).filter((k) => k.startsWith('custom:'))];
-    if (webhookIds.some((id) => (permissions[id] ?? 'ask') !== 'blocked')) {
-      tools.callWebhookConnector = IMPLEMENTATIONS.callWebhookConnector;
+  {
+    const webhookIds = ['make', 'n8n', 'zapier', ...Object.keys(permissions).filter((k) => k.startsWith('custom:'))];
+    const usable = webhookIds.filter((id) => (permissions[id] ?? 'ask') !== 'blocked' && connectorAllowed(id, controls));
+    if (usable.length > 0 && (groups.includes('repo') || webhookIds.some((id) => mentioned.has(id)))) {
+      // The tool itself refuses connections that are switched off, in case the model names one anyway.
+      const base = IMPLEMENTATIONS.callWebhookConnector as unknown as { execute: (i: { connectorId?: string }, o: unknown) => unknown };
+      tools.callWebhookConnector = {
+        ...IMPLEMENTATIONS.callWebhookConnector,
+        execute: (input: { connectorId?: string }, o: unknown) => (usable.includes(String(input?.connectorId)) ? base.execute(input, o) : { ok: false, error: 'That connection is switched off or blocked.' }),
+      } as unknown as Tool;
+      for (const id of usable) connectors.push({ id, name: CONNECTORS.find((c) => c.id === id)?.name ?? id, tools: ['callWebhookConnector'] });
       toolApproval.callWebhookConnector = (input) => {
         const id = typeof input.connectorId === 'string' ? input.connectorId : '';
         const permission = permissions[id] ?? 'blocked';
@@ -168,5 +186,5 @@ export function buildToolsFor(groups: ToolGroup[], permissions: Record<string, P
     }
   }
 
-  return { tools, toolApproval, activeNames: Object.keys(tools) };
+  return { tools, toolApproval, activeNames: Object.keys(tools), connectors };
 }

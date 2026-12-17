@@ -7,6 +7,7 @@ import { getPersonaOverlay } from './personas';
 import type { AgentSkill } from './skills';
 import { buildToolsFor, type Toolset } from './tools';
 import type { Permission, Persona } from './types';
+import type { ConnectorControls } from './connectors/modes';
 
 export interface PlanInput {
   agent: AgentId;
@@ -32,6 +33,10 @@ export interface PlanInput {
   mcpSummary?: McpSummary[];
   /** Pre-sanitised user profile block (empty in incognito). */
   profile?: string;
+  /** Connectors Mode: the two mode switches and the connections switched off. */
+  controls?: ConnectorControls;
+  /** Connections the user tagged with @ in this message. */
+  mentions?: string[];
 }
 
 export interface AgentPlan {
@@ -54,9 +59,17 @@ export function planAgent(input: PlanInput): AgentPlan {
   for (const g of input.extraGroups ?? []) if (!all.includes(g) && g !== 'repo' && g !== 'selfrepo') all.push(g);
   // An incognito chat must not write anything that outlives it.
   if (input.incognito) all = all.filter((g) => g !== 'board');
-  const toolset = buildToolsFor(all, input.permissions, { memory: input.wantMemoryTool && !input.incognito, whiteboard: input.whiteboard, tz: input.tz, messages: input.messages, mcp: input.mcp });
+  const toolset = buildToolsFor(all, input.permissions, { memory: input.wantMemoryTool && !input.incognito, whiteboard: input.whiteboard, tz: input.tz, messages: input.messages, mcp: input.mcp, controls: input.controls, mentions: input.mentions });
   const parts = [def.prompt, 'Today is ' + new Date().toISOString().slice(0, 10) + '.', 'Style: ' + getPersonaOverlay(input.persona)];
   parts.push(capabilityBlock(input.agent, toolset, input.permissions, input.extraSpecialists, input.mcpSummary ?? []));
+  if (toolset.connectors.length > 0) parts.push('Connections you may use on your own when the request needs them (nothing else is connected): ' + toolset.connectors.map((c) => c.name + ' [' + c.id + ']').join('; ') + '.');
+  if ((input.mentions ?? []).length > 0) {
+    const have = new Set(toolset.connectors.map((c) => c.id));
+    const ok = (input.mentions ?? []).filter((id) => have.has(id));
+    const no = (input.mentions ?? []).filter((id) => !have.has(id));
+    if (ok.length) parts.push('The user tagged these connections with @ in this message, so use them for this request: ' + ok.join(', ') + '.');
+    if (no.length) parts.push('The user tagged ' + no.map((x) => '@' + x).join(', ') + ' but it is not available (switched off, blocked, not connected, or not allowed for this agent). Say so and tell them where to turn it on (Connectors); do not pretend to use it.');
+  }
   if (toolset.activeNames.includes('whiteboardRead')) parts.push('The user has a whiteboard (a shared note). It holds ' + (input.whiteboard ? input.whiteboard.length + ' characters' : 'nothing yet') + '. Read it with whiteboardRead when the user mentions it or when their standing instructions could matter. Write to it only when asked or when the user says to remember a plan or preference there.');
   if (toolset.activeNames.includes('fsList')) parts.push('The user attached files or a zip. Use fsList, fsGrep and fsRead to look inside before answering; do not guess file contents.');
   if (toolset.activeNames.length > 0) parts.push(SAFETY, 'Tools this turn: ' + toolset.activeNames.join(', ') + '. Use saveMemoryFact only for durable user facts.');

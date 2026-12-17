@@ -1,6 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useApp } from './AppProviders';
+import { Toggle } from './SettingsUI';
+import { whyBlocked, type ConnectorControls } from '@/lib/connectors/modes';
 import { strictest } from '@/lib/connectors/permissions';
 import { BuiltinToolPermissions, McpServers } from './ToolPermissions';
 import { CATEGORIES, CONNECTORS, requiredEnv, type Category, type ConnectorDef } from '@/lib/connectors/registry';
@@ -110,6 +113,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
 }
 
 export default function ConnectorsDrawer({ open, onClose, permissions, onPermissionsChange, initialNotice = null }: Props) {
+  const { settings, setSetting } = useApp();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<Category | 'All'>('All');
   const [env, setEnv] = useState<EnvStatus | null>(null);
@@ -327,6 +331,21 @@ export default function ConnectorsDrawer({ open, onClose, permissions, onPermiss
 
   if (!open) return null;
 
+  const ctl = settings.connectors;
+  const setCtl = (patch: Partial<ConnectorControls>) => setSetting('connectors', { ...ctl, ...patch });
+  // One on/off switch per saved connection: off keeps the keys and settings, EDITH just stops using it.
+  const connSwitch = (id: string, name: string) => {
+    const mode = whyBlocked(id, { ...ctl, off: [] });
+    const on = !ctl.off.includes(id);
+    return (
+      <div className='flex items-center gap-2'>
+        {mode && <span className='text-[11px] text-[color:var(--muted)]'>{mode}</span>}
+        <span className='text-[11px] text-[color:var(--muted)]'>{on ? 'On' : 'Off'}</span>
+        <Toggle on={on} onChange={(v) => setCtl({ off: v ? ctl.off.filter((x) => x !== id) : [...new Set([...ctl.off, id])] })} label={(on ? 'Switch off ' : 'Switch on ') + name} />
+      </div>
+    );
+  };
+
   const permissionSelect = (id: string, fallback: Permission) => (
     <select
       aria-label='Permission'
@@ -396,6 +415,28 @@ export default function ConnectorsDrawer({ open, onClose, permissions, onPermiss
               </button>
             ))}
           </div>
+          <div className='surface rounded-xl border border-[color:var(--line)] p-3' aria-label='Connection modes'>
+            <p className='text-[11px] font-semibold uppercase tracking-wider text-[color:var(--muted)]'>Connection modes</p>
+            <div className='mt-2 space-y-2.5'>
+              <div className='flex items-center justify-between gap-3'>
+                <div className='min-w-0'>
+                  <p className='text-sm font-medium'>Built-In Connectors Mode</p>
+                  <p className='text-xs text-[color:var(--muted)]'>GitHub, Vercel, Web, Make, n8n, your custom webhooks and MCP servers.</p>
+                </div>
+                <Toggle on={ctl.builtin} onChange={(v) => setCtl({ builtin: v })} label='Built-In Connectors Mode' />
+              </div>
+              <div className='flex items-center justify-between gap-3'>
+                <div className='min-w-0'>
+                  <p className='text-sm font-medium'>Zapier Mode</p>
+                  <p className='text-xs text-[color:var(--muted)]'>Everything you run through Zapier.</p>
+                </div>
+                <Toggle on={ctl.zapier} onChange={(v) => setCtl({ zapier: v })} label='Zapier Mode' />
+              </div>
+            </div>
+            <p className='mt-2 text-[11px] leading-snug text-[color:var(--muted)]'>
+              {ctl.builtin && ctl.zapier ? 'Both on: EDITH can use built-in connectors and Zapier.' : ctl.builtin ? 'Zapier is blocked. EDITH can use only the built-in connectors.' : ctl.zapier ? 'Built-in connectors are blocked. EDITH can use only Zapier.' : 'Both off: EDITH cannot use any connection. Type @ in the chat to pick one once a mode is on.'}
+            </p>
+          </div>
           {notice && (
             <div
               className='flex items-start gap-2 rounded-xl px-3 py-2 text-sm'
@@ -435,6 +476,7 @@ export default function ConnectorsDrawer({ open, onClose, permissions, onPermiss
                   </div>
                 </div>
                 <div className='mt-3 flex flex-wrap items-center justify-end gap-2'>
+                  {state === 'connected' && c.tools.length > 0 && connSwitch(c.id, c.name)}
                   {state === 'connected' && c.tools.length > 0 && permissionSelect(c.id, c.defaultPermission)}
                   {c.status === 'planned' ? (
                     <button type='button' disabled className='ghost-btn rounded-lg px-3.5 py-1.5 text-xs'>
@@ -466,6 +508,7 @@ export default function ConnectorsDrawer({ open, onClose, permissions, onPermiss
                   </div>
                 </div>
                 <div className='mt-3 flex flex-wrap items-center justify-end gap-2'>
+                  {connSwitch('custom:' + custom.id, custom.name)}
                   {permissionSelect('custom:' + custom.id, 'ask')}
                   <button type='button' onClick={() => openConnect({ kind: 'custom', custom })} className='ghost-btn rounded-lg px-3.5 py-1.5 text-xs'>
                     Update

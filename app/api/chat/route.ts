@@ -1,6 +1,7 @@
 import { createAgentUIStreamResponse, type UIMessage } from 'ai';
 import { AGENTS, effectiveEffort, normalizeAgent, type AgentId, type Effort } from '@/lib/agents';
 import { requireAuth } from '@/lib/auth';
+import { cleanMentions, connectorAllowed, normalizeControls } from '@/lib/connectors/modes';
 import { resolvePermissions } from '@/lib/connectors/permissions';
 import { FailoverError, absorbClientCooldowns, classifyModelError, createFailoverModel, describeShort, getChain, type ModelNode } from '@/lib/failover';
 import { estimateTokens, historyChars, prepareHistory } from '@/lib/history';
@@ -25,6 +26,9 @@ export const maxDuration = 300;
 interface Body {
   messages?: unknown;
   permissions?: Record<string, unknown>;
+  /** Connectors Mode switches and the connections tagged with @ in the last message. */
+  connectorControls?: unknown;
+  mentions?: unknown;
   persona?: string;
   memory?: unknown;
   agent?: string;
@@ -131,12 +135,14 @@ export async function POST(req: Request): Promise<Response> {
 
   // MCP servers are only contacted for agents that can use them (and only when some are configured).
   const permissionsResolved = resolvePermissions(body.permissions);
-  const mcpServers = (customDef ?? AGENTS[agentId]).tools.includes('mcp') ? listMcpServers().filter((s) => (permissionsResolved['mcp:' + s.id] ?? 'ask') !== 'blocked') : [];
+  const mcpServers = (customDef ?? AGENTS[agentId]).tools.includes('mcp') ? listMcpServers().filter((s) => (permissionsResolved['mcp:' + s.id] ?? 'ask') !== 'blocked' && connectorAllowed('mcp:' + s.id, normalizeControls(body.connectorControls))) : [];
   const mcpFound = mcpServers.length > 0 ? await discoverMcp(mcpServers) : [];
   const mcpTools = mcpEntries(mcpFound);
   const plan = planAgent({
     agent: agentId,
     mcp: mcpTools,
+    controls: normalizeControls(body.connectorControls),
+    mentions: cleanMentions(body.mentions),
     mcpSummary: mcpSummary(mcpFound, mcpTools),
     def: customDef,
     extraGroups: archiveInChat && !custom && ['coder', 'researcher', 'study'].includes(agentId) ? ['files'] : [],

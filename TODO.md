@@ -62,10 +62,10 @@ Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified.
 - [ ] T13 Shared auth rate limiting
 
 ### Wave 2 - Connectors Mode (D1-D4)
-- [ ] T14 `@` trigger menu + automatic connector discovery (D1)
-- [ ] T15 Zapier registered as a built-in connector (D3)
-- [ ] T16 Zapier Mode and Built-In Connectors Mode toggles (D2)
-- [ ] T17 Per-connection on/off switch + Always/Ask/Blocked (D4)
+- [x] T14 `@` trigger menu + automatic connector discovery (D1)
+- [x] T15 Zapier registered as a built-in connector (D3)
+- [x] T16 Zapier Mode and Built-In Connectors Mode toggles (D2)
+- [x] T17 Per-connection on/off switch + Always/Ask/Blocked (D4)
 
 ### Wave 3 - models and local brain (D9-D11)
 - [ ] T18 New provider connections: verify free models (Mistral, Supernova/SambaNova, Experimental Lab, DeepSeek) (D11)
@@ -241,31 +241,32 @@ Source: U 2.1 "P1 Auth throttling". File: `lib/auth.ts` (protected, owner's yes)
 ---
 ## WAVE 2 - Connectors Mode (D1-D4). Registry file is `lib/connectors/registry.ts` (the plan says `lib/connect/registry.ts`; same thing). UI: `components/ConnectorsDrawer.tsx`; permissions: `lib/connectors/permissions.ts`; composer: `components/Composer.tsx`; tools: `lib/tools/index.ts`, `lib/orchestrator.ts`.
 
-## T14 `@` trigger + auto-discovery
-Source: D task 1.
-- [ ] Typing `@` in the chat box opens a selectable menu of built-in AND external connectors/integrations (mobile-friendly).
-- [ ] A connector picked with `@` passes explicit connector context so EDITH knows which one to invoke.
-- [ ] EDITH can also choose and use enabled connectors on its own when no `@` is typed.
-- [ ] Respects Mode toggles (T16) and per-connection switch/permissions (T17).
-- [ ] E2E test for the `@` menu.
+## T14 `@` trigger + auto-discovery  (DONE 2026-12-16)
+Source: D task 1. Files: `components/Composer.tsx` (picker), `lib/connectors/modes.ts` (`extractMentions`, `connectorAllowed`), `lib/tools/index.ts`, `lib/orchestrator.ts`, `app/api/chat/route.ts`.
+How: `@` at a word start opens a menu of connections that are connected, switched on, allowed by both modes and not blocked. The chat request carries `mentions`; the server brings that connection's tools in even for an agent that would not hold them (never past a mode, a switch or a block) and tells the model "the user tagged X, use it" (or "X is not available"). Without `@`, the prompt lists the enabled connections EDITH may use on its own.
+- [x] Typing `@` in the chat box opens a selectable menu of built-in AND external connectors/integrations (mobile-friendly).
+- [x] A connector picked with `@` passes explicit connector context so EDITH knows which one to invoke.
+- [x] EDITH can also choose and use enabled connectors on its own when no `@` is typed.
+- [x] Respects Mode toggles (T16) and per-connection switch/permissions (T17).
+- [x] E2E test for the `@` menu.
 
-## T15 Zapier as a built-in connector
-Source: D task 3.
-- [ ] Zapier registered in `lib/connectors/registry.ts` as a first-class discoverable entry: standard metadata, auth/webhook configuration, tool schemas (Zapier exists today only as a placeholder example in the custom-connector form).
-- [ ] Zapier calls go through the shared safe-fetch (T12), secrets stay server-side.
-- [ ] Tests.
+## T15 Zapier as a built-in connector  (DONE 2026-12-16)
+Source: D task 3. Registry id `zapier`, env `ZAPIER_WEBHOOK_URL` (Zapier "Catch Hook" URL), tool `callWebhookConnector`, default permission ask. Note: the plan says `lib/connect/registry.ts`; the real file is `lib/connectors/registry.ts`.
+- [x] Zapier registered in `lib/connectors/registry.ts` as a first-class discoverable entry: standard metadata, auth/webhook configuration, tool schemas (Zapier exists today only as a placeholder example in the custom-connector form).
+- [x] Zapier calls go through the shared safe-fetch (T12), secrets stay server-side.
+- [x] Tests.
 
-## T16 Zapier Mode and Built-In Connectors Mode
-Source: D task 2.
-- [ ] Two independent on/off toggles inside Connectors UI/Settings.
-- [ ] Both on: both sets usable. One on: only that set usable, the other strictly blocked (server-enforced, not only the prompt). Both off: no connections at all.
-- [ ] Tests for all four combinations.
+## T16 Zapier Mode and Built-In Connectors Mode  (DONE 2026-12-16)
+Source: D task 2. Built-In Mode covers GitHub, Vercel, Web, Make, n8n, custom webhooks and MCP servers; Zapier Mode covers Zapier only. Enforced on the server (`connectorAllowed`, the webhook tool itself refuses switched-off ids). UI: top of the Connectors drawer.
+- [x] Two independent on/off toggles inside Connectors UI/Settings.
+- [x] Both on: both sets usable. One on: only that set usable, the other strictly blocked (server-enforced, not only the prompt). Both off: no connections at all.
+- [x] Tests for all four combinations.
 
-## T17 Per-connection switch + permissions
-Source: D task 4.
-- [ ] On/off switch for every saved connection without deleting its credentials/config.
-- [ ] Permission mode per connection: `Always`, `Ask`, `Blocked` (extend the existing `lib/connectors/permissions.ts`; the client may only make it stricter than the server default).
-- [ ] Tests.
+## T17 Per-connection switch + permissions  (DONE 2026-12-16)
+Source: D task 4. Switch beside every connected built-in, custom webhook and MCP server (list `settings.connectors.off`; keys stay saved). Permissions Always/Ask/Blocked already existed (`lib/connectors/permissions.ts`) and still win over everything.
+- [x] On/off switch for every saved connection without deleting its credentials/config.
+- [x] Permission mode per connection: `Always`, `Ask`, `Blocked` (extend the existing `lib/connectors/permissions.ts`; the client may only make it stricter than the server default).
+- [x] Tests.
 
 ---
 ## WAVE 3 - models and local brain
