@@ -293,6 +293,7 @@ function ChatEngine({ children, facts, saveMemory }: { children: ReactNode; fact
             chains: s.settings.chains,
             disabledProviders: s.settings.disabledProviders,
             connectorControls: s.settings.connectors,
+            localBrain: s.settings.localBrain,
             mentions: extractMentions(lastUserText(exp.messages)),
             efforts: s.settings.efforts,
             agent: wanted,

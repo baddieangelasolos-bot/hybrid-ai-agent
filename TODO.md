@@ -70,7 +70,7 @@ Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified.
 ### Wave 3 - models and local brain (D9-D11)
 - [ ] T18 New provider connections: verify free models (Mistral, Supernova/SambaNova, Experimental Lab, DeepSeek) (D11)
 - [ ] T19 NVIDIA skills, blueprints, NIM free models (D10)
-- [ ] T20 Local Brain mode + local models in chains (D9)
+- [~] T20 Local Brain mode + local models in chains (D9)
 
 ### Wave 4 - durable tasks and app screens (U phase 2-4, 10, 11)
 - [ ] T21 Durable task engine
@@ -285,16 +285,16 @@ Source: D task 10.
 - [ ] Integrate zero-cost compatible options (models via the failover chains; blueprints feed T42; CLI feeds T41).
 - [ ] Write what was checked and what was rejected (paid / needs card) in the Session Log.
 
-## T20 Local Brain
-Source: D task 9. (U excludes local WebGPU/WASM inference; this is a different thing: Ollama on the user's own hardware through a tunnel/endpoint.)
-- [ ] Support local models (e.g. Ollama) exposed via a secure tunnel/endpoint when EDITH runs on Vercel (can reuse the Cloudflare tunnel idea from T28; SSRF-safe, authenticated).
-- [ ] Settings toggle "Local Brain" ON/OFF.
-- [ ] User can add local models manually to any agent's fallback chain.
-- [ ] OFF: EDITH never checks the local endpoint and goes straight to cloud models. ON: checks local first, falls back to cloud automatically when offline.
-- [ ] Health shows local endpoint status honestly. Tests for both modes.
-- [ ] Owner-side steps (Q8): Ollama + tunnel setup, no secrets in chat.
+## T20 Local Brain  (BUILT 2026-12-16; waits for the owner's real computer test)
+Source: D task 9. (U excludes local WebGPU/WASM inference; this is Ollama on the user's own hardware through a tunnel.)
+- [x] Provider `local` (`lib/models.ts` `localModelDef`, `lib/failover.ts` `createLocalNode`): OpenAI-compatible endpoint from env `LOCAL_BRAIN_URL` (public https tunnel address ending `/v1`; checked with `assertPublicUrl`, never taken from chat input) + optional `LOCAL_BRAIN_KEY`. Connector card "Local Brain" in Connectors sets both env vars.
+- [x] Settings `localBrain: { enabled, models[] }` (`lib/localbrain.ts`), sent with every chat request, cleaned on the server.
+- [x] OFF (default): the local endpoint is never contacted and never even looked at. ON: the local models are asked FIRST for every agent (also custom agents, also with rotation); cloud models follow.
+- [x] Offline: 8 s connect limit, failure benches the local model for 20 s (network) / 120 s (timeout) so messages do not wait for it, cloud answers automatically. (Fixed on the way: `markFailure` ignored `local:` keys.)
+- [x] UI: Local Brain card at the top of `/health` (switch, live status, models found on the computer as one-tap chips, add/remove by name, max 5) + `GET /api/health/local` (one tiny `/models` call through safe-fetch; never returns the address or key).
+- [x] Tests: `tests/local-brain.test.ts` (5), `e2e/local-brain.py` (11, local endpoint and chat reply faked).
+- [ ] Not tested against a real Ollama. Owner steps (Q8, no secrets in chat): 1) install Ollama on the PC, `ollama pull llama3.2:3b`; 2) run `cloudflared tunnel --url http://localhost:11434 --http-host-header="localhost:11434"` (free, no account; the address changes each run; a fixed address needs the named tunnel from T28); 3) EDITH > Connectors > Local Brain > address `https://<that-address>/v1`; 4) Health > Local Brain ON > tap the model chip. Not supported: Local Brain models inside a custom agent's own explicit list (they are asked first anyway when ON).
 
----
 ## WAVE 4 - durable tasks and app screens
 
 ## T21 Durable task engine

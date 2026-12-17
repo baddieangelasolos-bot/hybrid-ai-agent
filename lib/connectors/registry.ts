@@ -60,6 +60,22 @@ export const CONNECTORS: ConnectorDef[] = [
     accent: '#7c8cff',
   },
   {
+    id: 'local_brain',
+    name: 'Local Brain (your own computer)',
+    category: 'AI Models',
+    description: 'An AI model running on your own computer (for example Ollama). Turn Local Brain on in Health to ask it first; if the computer is off, EDITH uses the cloud models by itself.',
+    status: 'active',
+    method: 'token',
+    fields: [
+      { env: 'LOCAL_BRAIN_URL', label: 'Tunnel address', secret: false, placeholder: 'https://brain.example.com/v1', help: 'The public https address of your Ollama (or any OpenAI-compatible server) through a Cloudflare Tunnel. It must end with /v1. Not localhost.' },
+      { env: 'LOCAL_BRAIN_KEY', label: 'Access key (optional)', secret: true, placeholder: '...', help: 'Only if your tunnel or server asks for a bearer key.', optional: true },
+    ],
+    defaultPermission: 'always',
+    tools: [],
+    docsUrl: 'https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/',
+    accent: '#34d399',
+  },
+  {
     id: 'image_gen',
     name: 'Image Generation',
     category: 'Media',

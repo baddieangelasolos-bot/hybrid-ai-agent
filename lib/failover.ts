@@ -4,7 +4,9 @@ import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import type { LanguageModel } from 'ai';
 import { AGENTS, effectiveChain, type AgentId, type Effort } from './agents';
 import { catalogHas, kickCatalogRefresh } from './catalog';
-import { MODEL_BY_KEY, providerConfigured, type ModelDef, PROVIDER_ENV } from './models';
+import { assertPublicUrl } from './safe-fetch';
+import type { LocalBrain } from './localbrain';
+import { MODEL_BY_KEY, localModelDef, providerConfigured, type ModelDef, PROVIDER_ENV } from './models';
 import { redactSecrets } from './security';
 
 /** billing = the provider wants credit or a payment method (never free for this key); invalid = the provider rejected the request itself (do not retry the same thing). */
@@ -69,6 +71,33 @@ const sambaFetch: typeof fetch = async (input, init) => {
   }
   return fetch(input, init);
 };
+
+/** Quick give-up when the local computer is off or asleep (only the connection phase; a running answer is not cut). */
+const localFetch: typeof fetch = async (input, init) => {
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), 8000);
+  const signal = init?.signal ? AbortSignal.any([init.signal, ac.signal]) : ac.signal;
+  try {
+    return await fetch(input, { ...init, signal });
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+/** Local Brain model node. The address comes from the LOCAL_BRAIN_URL setting (never from chat input) and must be a public https address (your tunnel). */
+function createLocalNode(name: string): ModelNode | null {
+  const raw = process.env.LOCAL_BRAIN_URL?.trim();
+  if (!raw) return null;
+  let base: string;
+  try {
+    base = assertPublicUrl(raw).toString().replace(/\/+$/, '');
+  } catch {
+    return null;
+  }
+  const def = localModelDef(name);
+  const key = process.env.LOCAL_BRAIN_KEY?.trim() || 'local';
+  return { def, key: def.key, label: 'Local / ' + name, create: () => createOpenAICompatible({ name: 'local', apiKey: key, baseURL: base, fetch: localFetch }).chatModel(name) };
+}
 
 function createNode(def: ModelDef): ModelNode | null {
   if (def.provider !== 'kilo' && !providerConfigured(def.provider)) return null;
@@ -176,7 +205,7 @@ function cooldownMs(def: ModelDef, info: ModelErrorInfo): number {
 }
 
 export function markFailure(key: string, info: ModelErrorInfo): void {
-  const def = MODEL_BY_KEY[key];
+  const def = MODEL_BY_KEY[key] ?? (key.startsWith('local:') ? localModelDef(key.slice(6)) : undefined);
   const e = entry(key);
   e.lastFailAt = Date.now();
   e.message = info.message.slice(0, 300);
@@ -350,6 +379,8 @@ export interface ChainRequest {
   exact?: boolean;
   /** Provider ids the user switched off: their models are never used. */
   disabled?: string[];
+  /** Local Brain: when enabled these models are asked FIRST; when off the local endpoint is never contacted. */
+  local?: LocalBrain;
 }
 
 export interface Chain {
@@ -368,6 +399,14 @@ export function getChain(req: ChainRequest): Chain {
   if (override && MODEL_BY_KEY[override]) keys.unshift(override);
 
   const nodes: ModelNode[] = [];
+  // Local Brain OFF = nothing below ever touches the local endpoint. ON = the local models go first.
+  if (req.local?.enabled) {
+    for (const name of req.local.models) {
+      const n = createLocalNode(name);
+      if (n) nodes.push(n);
+      else skipped.push({ key: 'local:' + name, why: 'Local Brain address (LOCAL_BRAIN_URL) is not set or is not a public https address' });
+    }
+  }
   for (const key of [...new Set(keys)]) {
     const def = MODEL_BY_KEY[key];
     if (!def) continue;
@@ -405,8 +444,11 @@ export function getChain(req: ChainRequest): Chain {
 
   const healthy = nodes.filter((n) => cooldownRemaining(n.key) === 0);
   const cooled = nodes.filter((n) => cooldownRemaining(n.key) > 0);
-  const r = Number.isFinite(req.rotation) && healthy.length > 1 ? Math.abs(Math.floor(req.rotation as number)) % healthy.length : 0;
-  return { nodes: [...healthy.slice(r), ...healthy.slice(0, r), ...cooled], skipped };
+  // Local models always stay at the front while they answer; the rotation only shuffles the cloud models behind them.
+  const localHealthy = healthy.filter((n) => n.def.provider === 'local');
+  const cloudHealthy = healthy.filter((n) => n.def.provider !== 'local');
+  const r = Number.isFinite(req.rotation) && cloudHealthy.length > 1 ? Math.abs(Math.floor(req.rotation as number)) % cloudHealthy.length : 0;
+  return { nodes: [...localHealthy, ...cloudHealthy.slice(r), ...cloudHealthy.slice(0, r), ...cooled], skipped };
 }
 
 /* ------------------------------ call-time options ------------------------------ */

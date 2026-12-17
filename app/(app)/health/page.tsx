@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '@/components/AppProviders';
 import { PageScroll } from '@/components/AppShell';
 import { Toggle } from '@/components/SettingsUI';
+import LocalBrainCard from '@/components/LocalBrainCard';
 import { Icon } from '@/components/Icons';
 import { Chevron, Collapse } from '@/components/Collapse';
 import { apiRequest } from '@/lib/api';
@@ -154,6 +155,7 @@ export default function HealthPage() {
             ))}
           </div>
 
+          <LocalBrainCard />
           <h2 className='mb-2 mt-6 px-1 text-xs font-medium uppercase tracking-wide text-[color:var(--muted)]'>Providers and their models</h2>
           <div className='card stagger divide-y divide-[color:var(--line)]'>
             {PROVIDERS.map((id, i) => {

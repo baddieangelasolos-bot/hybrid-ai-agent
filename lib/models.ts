@@ -5,7 +5,7 @@
  * (a free call that uses no tokens), so a retired or misspelled id is skipped, never fatal.
  */
 
-export type Provider = 'groq' | 'gemini' | 'openrouter' | 'kilo' | 'mistral' | 'deepseek' | 'sambanova' | 'experimental';
+export type Provider = 'groq' | 'gemini' | 'openrouter' | 'kilo' | 'mistral' | 'deepseek' | 'sambanova' | 'experimental' | 'local';
 export type Tier = 'frontier' | 'strong' | 'fast' | 'tiny';
 export type ReasoningKind = 'gemini' | 'gpt-oss' | 'qwen' | 'none';
 
@@ -99,8 +99,13 @@ export const SPECIAL_MODELS: SpecialModel[] = [
   { id: 'canopylabs/orpheus-arabic-saudi', provider: 'groq', label: 'Orpheus Arabic', role: 'Text-to-speech (reserved)', note: 'Needs one-time terms acceptance in the Groq console' },
 ];
 
-export const PROVIDER_LABEL: Record<Provider, string> = { groq: 'Groq', gemini: 'Google AI Studio', kilo: 'Kilo Gateway', openrouter: 'OpenRouter', mistral: 'Mistral', deepseek: 'DeepSeek', sambanova: 'SambaNova', experimental: 'Experiential Labs' };
-export const PROVIDER_ENV: Record<Provider, string> = { groq: 'GROQ_API_KEY', gemini: 'GEMINI_API_KEY', kilo: 'KILO_API_KEY', openrouter: 'OPENROUTER_API_KEY', mistral: 'MISTRAL_API_KEY', deepseek: 'DEEPSEEK_API_KEY', sambanova: 'SAMBANOVA_API_KEY', experimental: 'EXPERIMENTAL_LAB_API_KEY' };
+export const PROVIDER_LABEL: Record<Provider, string> = { groq: 'Groq', gemini: 'Google AI Studio', kilo: 'Kilo Gateway', openrouter: 'OpenRouter', mistral: 'Mistral', deepseek: 'DeepSeek', sambanova: 'SambaNova', experimental: 'Experiential Labs', local: 'Local Brain' };
+export const PROVIDER_ENV: Record<Provider, string> = { groq: 'GROQ_API_KEY', gemini: 'GEMINI_API_KEY', kilo: 'KILO_API_KEY', openrouter: 'OPENROUTER_API_KEY', mistral: 'MISTRAL_API_KEY', deepseek: 'DEEPSEEK_API_KEY', sambanova: 'SAMBANOVA_API_KEY', experimental: 'EXPERIMENTAL_LAB_API_KEY', local: 'LOCAL_BRAIN_URL' };
+
+/** A model on the user's own computer. Not in the static list: the user names it in Local Brain settings. */
+export function localModelDef(name: string): ModelDef {
+  return { key: 'local:' + name, provider: 'local', id: name, label: name + ' (local)', tier: 'strong', vision: false, docs: false, tools: true, ctx: 32000, maxOut: 4096, reasoning: 'none', free: 'Runs on your own computer (Local Brain): no cost.', best: 'Private, runs on your hardware' };
+}
 
 export function providerConfigured(p: Provider): boolean {
   return Boolean(process.env[PROVIDER_ENV[p]]?.trim());

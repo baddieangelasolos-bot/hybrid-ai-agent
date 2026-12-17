@@ -1,6 +1,7 @@
 import type { Effort } from './agents';
 import { defaultCommands, isBuiltinAgent, normalizeCommands, normalizeCustomAgents, type AgentKey, type CustomAgent, type SlashCommand } from './custom';
 import { PROVIDER_LABEL } from './models';
+import { DEFAULT_LOCAL_BRAIN, normalizeLocalBrain, type LocalBrain } from './localbrain';
 import { DEFAULT_CONTROLS, normalizeControls, type ConnectorControls } from './connectors/modes';
 import type { Persona } from './types';
 
@@ -35,6 +36,8 @@ export interface Settings {
   disabledProviders: string[];
   /** Connectors Mode: Built-In and Zapier switches plus connections switched off one by one. */
   connectors: ConnectorControls;
+  /** Local Brain: your own computer first, cloud as automatic backup. */
+  localBrain: LocalBrain;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -59,6 +62,7 @@ export const DEFAULT_SETTINGS: Settings = {
   customAgents: [],
   disabledProviders: [],
   connectors: DEFAULT_CONTROLS,
+  localBrain: DEFAULT_LOCAL_BRAIN,
 };
 
 export const SETTINGS_KEY = 'hya:settings';
@@ -71,7 +75,7 @@ export function sanitizeSettings(s: Settings): Settings {
   const agent: AgentKey = isBuiltinAgent(s.agent) || customAgents.some((c) => c.id === s.agent) ? s.agent : 'auto';
   const accent: AccentPref = s.accent === 'indigo' || s.accent === 'amber' || !s.accent ? 'signal' : s.accent;
   const disabledProviders = Array.isArray(s.disabledProviders) ? [...new Set(s.disabledProviders.filter((p) => typeof p === 'string' && p in PROVIDER_LABEL))] : [];
-  return { ...s, accent, commands, customAgents, agent, disabledProviders, connectors: normalizeControls(s.connectors) };
+  return { ...s, accent, commands, customAgents, agent, disabledProviders, connectors: normalizeControls(s.connectors), localBrain: normalizeLocalBrain(s.localBrain) };
 }
 
 export function loadSettingsLocal(): Settings {

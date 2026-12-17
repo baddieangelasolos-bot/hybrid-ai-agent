@@ -1,6 +1,7 @@
 import { createAgentUIStreamResponse, type UIMessage } from 'ai';
 import { AGENTS, effectiveEffort, normalizeAgent, type AgentId, type Effort } from '@/lib/agents';
 import { requireAuth } from '@/lib/auth';
+import { normalizeLocalBrain } from '@/lib/localbrain';
 import { cleanMentions, connectorAllowed, normalizeControls } from '@/lib/connectors/modes';
 import { resolvePermissions } from '@/lib/connectors/permissions';
 import { FailoverError, absorbClientCooldowns, classifyModelError, createFailoverModel, describeShort, getChain, type ModelNode } from '@/lib/failover';
@@ -28,6 +29,7 @@ interface Body {
   permissions?: Record<string, unknown>;
   /** Connectors Mode switches and the connections tagged with @ in the last message. */
   connectorControls?: unknown;
+  localBrain?: unknown;
   mentions?: unknown;
   persona?: string;
   memory?: unknown;
@@ -173,6 +175,7 @@ export async function POST(req: Request): Promise<Response> {
   const chain = getChain({
     agent: agentId,
     disabled,
+    local: normalizeLocalBrain(body.localBrain),
     vision: hasImage,
     docs: hasDoc,
     tools: keepTools,
