@@ -69,7 +69,7 @@ Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified.
 
 ### Wave 3 - models and local brain (D9-D11)
 - [ ] T18 New provider connections: verify free models (Mistral, Supernova/SambaNova, Experimental Lab, DeepSeek) (D11)
-- [ ] T19 NVIDIA skills, blueprints, NIM free models (D10)
+- [~] T19 NVIDIA skills, blueprints, NIM free models (D10)
 - [~] T20 Local Brain mode + local models in chains (D9)
 
 ### Wave 4 - durable tasks and app screens (U phase 2-4, 10, 11)
@@ -279,11 +279,12 @@ Source: D task 11 and D rule 4, U Phase 5. Status: providers are wired (Mistral,
 - [ ] Re-check pricing before enabling; unknown = disabled (T08 policy).
 - [ ] Document env-var names in README (T44).
 
-## T19 NVIDIA skills, blueprints, models
+## T19 NVIDIA skills, blueprints, models  (models BUILT 2026-12-16; skills/blueprints/CLI still open)
 Source: D task 10.
-- [ ] Inspect `nvidia.com` and `build.nvidia.com` for compatible free-tier skills, RAG/agent blueprints, NIM API models.
-- [ ] Integrate zero-cost compatible options (models via the failover chains; blueprints feed T42; CLI feeds T41).
-- [ ] Write what was checked and what was rejected (paid / needs card) in the Session Log.
+- [x] Researched (third-party package docs, 2026-12-16; nvidia.com / build.nvidia.com pages themselves NOT retrieved): free NVIDIA API Catalog key from build.nvidia.com, no card, about 40 requests/min per model, OpenAI-compatible at `https://integrate.api.nvidia.com/v1` (+ `/models` for the live list). Some video models are enterprise-gated.
+- [x] Provider `nvidia` added (env `NVIDIA_API_KEY`, optional, connector field in "AI Models"): Nemotron Super 49B, Nemotron Ultra 253B, Llama 3.3 70B, Llama 4 Maverick (vision). They sit just before the community gateways in every agent chain (`place()` in `lib/agents.ts`). Live catalog check (`lib/catalog.ts`) prunes ids the key cannot use, so a wrong guess shows "Not available" instead of failing chats. Health shows an NVIDIA row with its own switch.
+- [ ] Owner: create a free key at build.nvidia.com, add it in Connectors > AI Models > NVIDIA key. Then check Health: which of the 4 models show Ready (fix ids to the live list). Not tested with a real key.
+- [ ] Official NVIDIA pages still to inspect: free-tier skills, RAG/agent blueprints (feed T42), NVIDIA CLI (feeds T41). Reject anything that needs a card or paid plan and write it here.
 
 ## T20 Local Brain  (BUILT 2026-12-16; waits for the owner's real computer test)
 Source: D task 9. (U excludes local WebGPU/WASM inference; this is Ollama on the user's own hardware through a tunnel.)

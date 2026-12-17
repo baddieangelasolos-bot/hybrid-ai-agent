@@ -5,7 +5,7 @@
  * (a free call that uses no tokens), so a retired or misspelled id is skipped, never fatal.
  */
 
-export type Provider = 'groq' | 'gemini' | 'openrouter' | 'kilo' | 'mistral' | 'deepseek' | 'sambanova' | 'experimental' | 'local';
+export type Provider = 'groq' | 'gemini' | 'openrouter' | 'kilo' | 'mistral' | 'deepseek' | 'sambanova' | 'experimental' | 'local' | 'nvidia';
 export type Tier = 'frontier' | 'strong' | 'fast' | 'tiny';
 export type ReasoningKind = 'gemini' | 'gpt-oss' | 'qwen' | 'none';
 
@@ -75,6 +75,10 @@ export const MODELS: ModelDef[] = [
   def({ provider: 'deepseek', id: 'deepseek-flash', label: 'DeepSeek V4.1 Flash', tier: 'strong', vision: true, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Pay-as-you-go: uses your DeepSeek balance', best: 'Fast and capable' }),
   def({ provider: 'deepseek', id: 'deepseek-v4-pro', label: 'DeepSeek V4 Pro', tier: 'frontier', vision: false, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Pay-as-you-go: uses your DeepSeek balance', best: 'Deep reasoning and code' }),
   /* ---- Experiential Labs (set EXPERIMENTAL_LAB_BASE_URL and EXPERIMENTAL_LAB_API_KEY to switch it on) ---- */
+  def({ provider: 'nvidia', id: 'nvidia/llama-3.3-nemotron-super-49b-v1', label: 'Nemotron Super 49B', tier: 'strong', vision: false, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Free NVIDIA API Catalog key (about 40 requests/min, no card)', best: 'Balanced, good with tools' }),
+  def({ provider: 'nvidia', id: 'nvidia/llama-3.1-nemotron-ultra-253b-v1', label: 'Nemotron Ultra 253B', tier: 'frontier', vision: false, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Free NVIDIA API Catalog key (about 40 requests/min, no card)', best: 'Deep reasoning, slower' }),
+  def({ provider: 'nvidia', id: 'meta/llama-3.3-70b-instruct', label: 'Llama 3.3 70B (NVIDIA)', tier: 'strong', vision: false, docs: false, tools: true, ctx: 128000, maxOut: 4096, reasoning: 'none', free: 'Free NVIDIA API Catalog key (about 40 requests/min, no card)', best: 'Reliable all-rounder' }),
+  def({ provider: 'nvidia', id: 'meta/llama-4-maverick-17b-128e-instruct', label: 'Llama 4 Maverick (NVIDIA)', tier: 'strong', vision: true, docs: false, tools: true, ctx: 128000, maxOut: 4096, reasoning: 'none', free: 'Free NVIDIA API Catalog key (about 40 requests/min, no card)', best: 'Understands images' }),
   def({ provider: 'experimental', id: 'deepseek-v4.1-flash-1017', label: 'DeepSeek V4.1 Flash (Experiential Labs)', tier: 'strong', vision: false, docs: false, tools: true, ctx: 128000, maxOut: 8192, reasoning: 'none', free: 'Experiential Labs: included free on every plan (10 requests a minute per model)', best: 'Fast second model on the Experiential Labs gateway' }),
 ];
 
@@ -99,8 +103,8 @@ export const SPECIAL_MODELS: SpecialModel[] = [
   { id: 'canopylabs/orpheus-arabic-saudi', provider: 'groq', label: 'Orpheus Arabic', role: 'Text-to-speech (reserved)', note: 'Needs one-time terms acceptance in the Groq console' },
 ];
 
-export const PROVIDER_LABEL: Record<Provider, string> = { groq: 'Groq', gemini: 'Google AI Studio', kilo: 'Kilo Gateway', openrouter: 'OpenRouter', mistral: 'Mistral', deepseek: 'DeepSeek', sambanova: 'SambaNova', experimental: 'Experiential Labs', local: 'Local Brain' };
-export const PROVIDER_ENV: Record<Provider, string> = { groq: 'GROQ_API_KEY', gemini: 'GEMINI_API_KEY', kilo: 'KILO_API_KEY', openrouter: 'OPENROUTER_API_KEY', mistral: 'MISTRAL_API_KEY', deepseek: 'DEEPSEEK_API_KEY', sambanova: 'SAMBANOVA_API_KEY', experimental: 'EXPERIMENTAL_LAB_API_KEY', local: 'LOCAL_BRAIN_URL' };
+export const PROVIDER_LABEL: Record<Provider, string> = { groq: 'Groq', gemini: 'Google AI Studio', kilo: 'Kilo Gateway', openrouter: 'OpenRouter', mistral: 'Mistral', deepseek: 'DeepSeek', sambanova: 'SambaNova', experimental: 'Experiential Labs', local: 'Local Brain', nvidia: 'NVIDIA NIM' };
+export const PROVIDER_ENV: Record<Provider, string> = { groq: 'GROQ_API_KEY', gemini: 'GEMINI_API_KEY', kilo: 'KILO_API_KEY', openrouter: 'OPENROUTER_API_KEY', mistral: 'MISTRAL_API_KEY', deepseek: 'DEEPSEEK_API_KEY', sambanova: 'SAMBANOVA_API_KEY', experimental: 'EXPERIMENTAL_LAB_API_KEY', local: 'LOCAL_BRAIN_URL', nvidia: 'NVIDIA_API_KEY' };
 
 /** A model on the user's own computer. Not in the static list: the user names it in Local Brain settings. */
 export function localModelDef(name: string): ModelDef {

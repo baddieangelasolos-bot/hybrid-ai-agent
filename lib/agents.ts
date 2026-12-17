@@ -55,12 +55,15 @@ const M = {
 const S = { OSS: 'sambanova:gpt-oss-120b', MM: 'sambanova:MiniMax-M3.1-Flash', GEM: 'sambanova:gemma-4-31B-it', GLM: 'sambanova:GLM-5.3' };
 const D = { FLASH: 'deepseek:deepseek-flash', PRO: 'deepseek:deepseek-v4-pro' };
 const X = 'experimental:deepseek-v4.1-flash-1017';
+// NVIDIA free developer key (build.nvidia.com). Ids are checked against NVIDIA's live model list; a model that is not there is skipped.
+const N = { SUPER: 'nvidia:nvidia/llama-3.3-nemotron-super-49b-v1', ULTRA: 'nvidia:nvidia/llama-3.1-nemotron-ultra-253b-v1', L70: 'nvidia:meta/llama-3.3-70b-instruct', MAV: 'nvidia:meta/llama-4-maverick-17b-128e-instruct' };
 
 /** Inserts the extra models just before the community gateways (Kilo, OpenRouter), keeping the original order of the rest. */
 function place(base: string[], extra: string[]): string[] {
   const i = base.findIndex((k) => k.startsWith('kilo:') || k.startsWith('openrouter:'));
   const at = i < 0 ? base.length : i;
-  return [...base.slice(0, at), ...extra.filter((k) => !base.includes(k)), ...base.slice(at)];
+  const withNvidia = [...extra, N.SUPER, N.L70, N.MAV, N.ULTRA];
+  return [...base.slice(0, at), ...withNvidia.filter((k) => !base.includes(k)), ...base.slice(at)];
 }
 
 export const BASE =

@@ -49,6 +49,9 @@ async function fetchCatalog(provider: Provider): Promise<Catalog> {
     } else if (provider === 'sambanova') {
       url = 'https://api.sambanova.ai/v1/models';
       headers.Authorization = 'Bearer ' + key;
+    } else if (provider === 'nvidia') {
+      url = 'https://integrate.api.nvidia.com/v1/models';
+      headers.Authorization = 'Bearer ' + key;
     } else if (provider === 'experimental') {
       const base = process.env.EXPERIMENTAL_LAB_BASE_URL?.trim().replace(/\/+$/, '');
       if (!base) return { provider, status: 'no-key', ids: null, detail: 'EXPERIMENTAL_LAB_BASE_URL is not set.', at };
@@ -124,7 +127,7 @@ export function cachedCatalog(provider: Provider): Catalog | undefined {
 
 /** Fire-and-forget refresh for chat requests: never delays an answer. */
 export function kickCatalogRefresh(): void {
-  for (const p of ['groq', 'gemini', 'kilo', 'mistral', 'deepseek', 'sambanova', 'experimental'] as Provider[]) {
+  for (const p of ['groq', 'gemini', 'kilo', 'mistral', 'deepseek', 'sambanova', 'experimental', 'nvidia'] as Provider[]) {
     const c = cache.get(p);
     if (!c || Date.now() - c.at > TTL_MS) void loadCatalog(p).catch(() => undefined);
   }

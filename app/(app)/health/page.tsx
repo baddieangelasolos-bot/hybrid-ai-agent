@@ -71,8 +71,8 @@ function Fold({ title, hint, open, onToggle, children }: { title: string; hint?:
   );
 }
 
-const PROVIDERS: Provider[] = ['gemini', 'groq', 'mistral', 'sambanova', 'deepseek', 'kilo', 'openrouter', 'experimental'];
-const OPTIONAL = new Set<string>(['openrouter', 'kilo', 'mistral', 'sambanova', 'deepseek', 'experimental']);
+const PROVIDERS: Provider[] = ['gemini', 'groq', 'mistral', 'sambanova', 'deepseek', 'kilo', 'openrouter', 'experimental', 'nvidia'];
+const OPTIONAL = new Set<string>(['openrouter', 'kilo', 'mistral', 'sambanova', 'deepseek', 'experimental', 'nvidia']);
 
 export default function HealthPage() {
   const { notify, settings, setSetting } = useApp();

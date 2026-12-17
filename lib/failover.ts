@@ -111,6 +111,7 @@ function createNode(def: ModelDef): ModelNode | null {
     def.provider === 'mistral' ? 'Mistral' :
     def.provider === 'deepseek' ? 'DeepSeek' :
     def.provider === 'sambanova' ? 'SambaNova' :
+    def.provider === 'nvidia' ? 'NVIDIA' :
     def.provider === 'experimental' ? 'Lab' : 'OpenRouter';
   const label = providerName + ' / ' + def.label;
 
@@ -119,11 +120,12 @@ function createNode(def: ModelDef): ModelNode | null {
     create = () => createGroq({ apiKey: process.env.GROQ_API_KEY as string })(def.id);
   } else if (def.provider === 'gemini') {
     create = () => createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY as string })(def.id);
-  } else if (def.provider === 'mistral' || def.provider === 'deepseek' || def.provider === 'sambanova' || def.provider === 'experimental') {
+  } else if (def.provider === 'mistral' || def.provider === 'deepseek' || def.provider === 'sambanova' || def.provider === 'experimental' || def.provider === 'nvidia') {
     const base =
       def.provider === 'mistral' ? 'https://api.mistral.ai/v1' :
       def.provider === 'deepseek' ? 'https://api.deepseek.com' :
       def.provider === 'sambanova' ? 'https://api.sambanova.ai/v1' :
+      def.provider === 'nvidia' ? 'https://integrate.api.nvidia.com/v1' :
       (process.env.EXPERIMENTAL_LAB_BASE_URL as string).trim().replace(/\/+$/, '');
     const modelId = def.id;
     create = () => createOpenAICompatible({ name: def.provider, apiKey: process.env[PROVIDER_ENV[def.provider]] as string, baseURL: base, ...(def.provider === 'sambanova' ? { fetch: sambaFetch } : {}) }).chatModel(modelId);

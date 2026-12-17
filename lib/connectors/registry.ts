@@ -37,7 +37,7 @@ export const CATEGORIES: Category[] = ['AI Models', 'Productivity', 'Development
 export const CONNECTORS: ConnectorDef[] = [
   {
     id: 'ai_models',
-    name: 'AI Models (Google, Groq, Mistral, SambaNova, DeepSeek, Kilo)',
+    name: 'AI Models (Google, Groq, Mistral, SambaNova, NVIDIA, DeepSeek, Kilo)',
     category: 'AI Models',
     description: 'The brains. Google AI Studio powers the specialist agents, Groq powers the lead orchestrator, and Kilo Gateway adds free :free fallback models. Add multiple for automatic failover.',
     status: 'active',
@@ -48,6 +48,7 @@ export const CONNECTORS: ConnectorDef[] = [
       { env: 'MISTRAL_API_KEY', label: 'Mistral key (optional)', secret: true, placeholder: '...', help: 'console.mistral.ai > API keys. The free Experiment plan covers Large, Medium, Small, Codestral and more.', optional: true },
       { env: 'SAMBANOVA_API_KEY', label: 'SambaNova key (optional)', secret: true, placeholder: '...', help: 'cloud.sambanova.ai > API keys (free tier: GPT-OSS 120B, MiniMax, Gemma 4, GLM 5.3).', optional: true },
       { env: 'DEEPSEEK_API_KEY', label: 'DeepSeek key (optional)', secret: true, placeholder: 'sk-...', help: 'platform.deepseek.com. Pay-as-you-go: it only spends your own balance, and only after the free models.', optional: true },
+      { env: 'NVIDIA_API_KEY', label: 'NVIDIA key (optional)', secret: true, placeholder: 'nvapi-...', help: 'build.nvidia.com > your profile > API keys. Free developer key, no card (about 40 requests per minute). Which models work is checked live.', optional: true },
       { env: 'EXPERIMENTAL_LAB_API_KEY', label: 'Experiential Labs key (optional)', secret: true, placeholder: '...', help: 'Needs the two fields below as well.', optional: true },
       { env: 'EXPERIMENTAL_LAB_BASE_URL', label: 'Experiential Labs address', secret: false, placeholder: 'https://.../v1', help: 'The OpenAI-compatible base address of that provider.', optional: true },
       { env: 'EXPERIMENTAL_LAB_MODEL', label: 'Experiential Labs model name', secret: false, placeholder: 'model-name', help: 'The exact model id to call.', optional: true },
