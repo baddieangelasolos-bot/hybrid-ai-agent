@@ -42,14 +42,14 @@ Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified.
 - Q9 (note): earlier the owner said "do not port old v3 features from `archive/main-before-restore`". These plans now ask for the same features. The plans are the latest instruction: build them fresh on current `main`. The archive branch may be read for ideas only. Never copy `lib/tools/code.ts` / `typescript.ts` (arbitrary code from model input).
 
 ## STATUS FOR THE NEXT CHAT (updated 2026-12-16; read this first)
-DONE and live (`main`): T01, T06, T07, T08, T08b, T12, T14, T15, T16, T17. BUILT, waiting for the owner to test with real accounts: T19 (NVIDIA key), T20 (Ollama + tunnel). Tests: `pnpm test` (37 unit), `e2e/*.py` (smoke 42, provider-switch, memory-save, connectors, local-brain), all green locally.
+DONE and live (`main`): T01, T06, T07, T08, T08b, T12, T14, T15, T16, T17, T36 (after merge). BUILT, waiting for the owner to test with real accounts: T19 (NVIDIA key), T20 (Ollama + tunnel). Tests: `pnpm test` (37 unit), `e2e/*.py` (smoke 42, provider-switch, memory-save, connectors, local-brain), all green locally.
 Needs the OWNER before I can continue (ask ONE at a time, plain words):
 - T02/T03: owner tests install + a real chat that uses a whiteboard note / "remember ..." (live checks I cannot do from the sandbox).
 - T05: yes/no to rename Privacy/Terms to EDITH (Q5); yes to edit `.github` (CI, Q6).
 - T09/T10: choose the free durable database (Q3). Blocks T10, T21-T25, T29.
 - T13 and T12-follow-ups in `lib/security.ts`/`lib/auth.ts`: protected files, need the owner's yes (Q6).
 - T26-T35: first Q1 (allow the phone runner to run model-proposed commands after approval) and the owner's Cloudflare/Termux steps (Q8).
-FREE to start without the owner (pick in this order): T36 research adapters, T39 memory categories, T38 voice/image fallbacks check, T40 SDK bridges (TS ones), T41 `skills/` folder (the Cloudflare Worker part needs the owner's account), T42 RAG (needs T09 for storage; can start with the in-browser store), T43 UI glass pass, T44 docs.
+FREE to start without the owner (pick in this order): T39 memory categories, T38 voice/image fallbacks check, T40 SDK bridges (TS ones), T41 `skills/` folder (the Cloudflare Worker part needs the owner's account), T42 RAG (needs T09 for storage; can start with the in-browser store), T43 UI glass pass, T44 docs.
 Lessons for any assistant: after every merge run `git checkout -B <branch> origin/main` (a stale local `main` caused 3 rebases); push to a NEW branch name instead of force-pushing; the Playwright E2E scripts fake the chat stream with `route.fulfill` (see `e2e/memory-save.py`), so no real model key is needed.
 
 ## PROGRESS BOARD (tick here AND in the task section)
@@ -103,7 +103,7 @@ Lessons for any assistant: after every merge run `git checkout -B <branch> origi
 - [ ] T35 End-to-end verification of EdithCLI/Edith Code (C 7.3 phase 7)
 
 ### Wave 6 - capabilities (U phase 5-9)
-- [ ] T36 Research: separate search and page-reader adapters
+- [x] T36 Research: separate search and page-reader adapters
 - [ ] T37 Browser Agent
 - [ ] T38 Voice and image fallbacks
 - [ ] T39 Memory system categories, retrieval, controls
@@ -444,12 +444,16 @@ Source: C 7.3 phase 7.
 ---
 ## WAVE 6 - capabilities
 
-## T36 Research adapters
-Source: U 2.1 "P1 Research", U Phase 7. Files: `lib/tools/web.ts`.
-- [ ] Separate interfaces for SEARCH and PAGE READING (Jina Reader is not a search engine).
-- [ ] Tavily optional; add a verified free search adapter (DuckDuckGo-compatible where permitted) and optional self-hosted SearXNG; timeouts, rate limits, caching, provider health.
-- [ ] Reader uses safe-fetch (T12); limits for redirects/size/type/time; extract title, URL, text, date; cite real sources; separate source facts from EDITH's analysis; say clearly when a source is not reachable; if all search fails say research is unavailable.
-- [ ] No bypass of paywalls, logins, CAPTCHAs, access controls; respect terms and rate limits.
+## T36 Research adapters  (DONE 2026-12-16; real endpoints not yet tried live)
+Source: U 2.1 "P1 Research", U Phase 7. Files: `lib/research/search.ts`, `lib/research/reader.ts`, `lib/tools/web.ts`.
+- [x] SEARCH and PAGE READING are separate interfaces (Jina Reader is not a search engine).
+- [x] Search providers tried in order, each optional: Tavily (key), SearXNG (`SEARXNG_URL`, your own instance or one that allows JSON), Wikipedia (no key, encyclopedia only = the free last resort). A DuckDuckGo adapter was NOT added: scraping its HTML page is not clearly permitted. Rate pacing (0.4 s), 10-minute cache, a failing provider is paused 5 minutes, 15 s timeouts.
+- [x] Reader: Jina first, then a direct read through `safeFetch` (public https/http only, 600 KB cap, content-type check, redirect limit); extracts title, date and readable text; truncation flagged; page text still goes through Prompt Guard and is marked untrusted.
+- [x] Honest failures: all providers failing returns "Live research is unavailable ... do not answer as if you had checked"; a login/paywall page (401/402/403) is reported and never bypassed (no CAPTCHA/paywall tricks, no mirrors).
+- [x] Tool output carries `provider`, `cite` (cite real URLs, keep sources apart from analysis), `date`, `via`.
+- [x] Web connector now works without any key (Tavily key and SearXNG address are optional fields).
+- [x] Tests: `tests/research.test.ts` (14, no network).
+- [ ] Not verified live: Wikipedia/SearXNG/Tavily replies against the real services (the sandbox cannot reach them). First real chat with a web question should show the provider name.
 
 ## T37 Browser Agent
 Source: U Phase 8, U 2.1 "P2 Browser agent", U part G. Needs T12, T21, T22. Q8 may apply (runtime). If no safe browser runtime exists on the host: build the adapter boundary, report the exact limitation, do not fake automation; fallback is manual guided steps.

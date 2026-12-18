@@ -112,11 +112,12 @@ export const CONNECTORS: ConnectorDef[] = [
     id: 'web',
     name: 'Web Search & Reader',
     category: 'Productivity',
-    description: 'Live search through Tavily and clean page reading through Jina Reader (free).',
+    description: 'Live web search (Tavily, your SearXNG, or Wikipedia as a free fallback) and clean page reading (Jina Reader, then a direct read). Works without any key.',
     status: 'active',
     method: 'token',
     fields: [
-      { env: 'TAVILY_API_KEY', label: 'Tavily API key', secret: true, placeholder: 'tvly-...', help: 'app.tavily.com > API Keys (free plan). Page reading works without a key, search needs it.' },
+      { env: 'TAVILY_API_KEY', label: 'Tavily API key', secret: true, placeholder: 'tvly-...', help: 'app.tavily.com > API Keys (free plan). Page reading works without a key, search needs it.', optional: true },
+      { env: 'SEARXNG_URL', label: 'SearXNG address (optional)', secret: false, placeholder: 'https://search.example.com', help: 'Your own SearXNG with JSON enabled, or an instance that allows JSON. Used when Tavily is not set or fails.', optional: true },
     ],
     defaultPermission: 'always',
     tools: [
