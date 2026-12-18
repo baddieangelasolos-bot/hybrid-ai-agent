@@ -36,6 +36,7 @@ Private, installable (PWA) multi-agent AI assistant on Vercel's free tier. Next.
 | Local Brain | lib/localbrain.ts, lib/failover.ts (`createLocalNode`), components/LocalBrainCard.tsx, app/api/health/local/route.ts |
 | Web search and page reading | lib/research/search.ts, lib/research/reader.ts, lib/tools/web.ts |
 | Error classes, provider policy | lib/failover.ts (`classifyModelError`: quota, auth, model, overloaded, network, timeout, billing, invalid) |
+| Skills (file-based, edge filtering) | skills/*.md, lib/skillstore.ts, lib/tools/skills.ts, workers/skills/ (Cloudflare Worker) |
 | Tests | tests/*.test.ts (`pnpm test`), e2e/*.py (Playwright, chat reply faked) |
 | Look and feel | app/globals.css (tokens and classes), components/Icons.tsx, components/Logo.tsx, PageScroll in components/AppShell.tsx |
 | PWA | app/manifest.ts, public/sw.js, components/PwaRegister.tsx, lib/png.ts, lib/logo.ts, app/icons/[name]/route.ts |

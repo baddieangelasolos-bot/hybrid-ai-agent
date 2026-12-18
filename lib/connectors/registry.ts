@@ -60,6 +60,22 @@ export const CONNECTORS: ConnectorDef[] = [
     accent: '#7c8cff',
   },
   {
+    id: 'skills_edge',
+    name: 'Skills at the edge (Cloudflare Worker)',
+    category: 'Productivity',
+    description: 'Optional. A free Cloudflare Worker keeps a copy of the repo skills folder and sends EDITH only the skills that fit the task. Without it EDITH reads the skills straight from GitHub.',
+    status: 'active',
+    method: 'token',
+    fields: [
+      { env: 'SKILLS_WORKER_URL', label: 'Worker address', secret: false, placeholder: 'https://edith-skills.yourname.workers.dev', help: 'Steps are in workers/skills/README.md in the repo.', optional: true },
+      { env: 'SKILLS_WORKER_KEY', label: 'Worker key', secret: true, placeholder: '...', help: 'The same long random key you set with wrangler secret put SKILLS_WORKER_KEY.', optional: true },
+    ],
+    defaultPermission: 'always',
+    tools: [],
+    docsUrl: 'https://developers.cloudflare.com/workers/',
+    accent: '#f59e0b',
+  },
+  {
     id: 'local_brain',
     name: 'Local Brain (your own computer)',
     category: 'AI Models',

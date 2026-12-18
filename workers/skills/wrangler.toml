@@ -1,0 +1,16 @@
+name = "edith-skills"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+
+# Free plan: 100k Worker requests/day, KV 100k reads/day and 1k writes/day. This Worker writes about 6 keys per hourly sync.
+[[kv_namespaces]]
+binding = "SKILLS"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+[triggers]
+crons = ["17 * * * *"]
+
+[vars]
+GITHUB_REPO = "baddieangelasolos-bot/hybrid-ai-agent"
+GITHUB_BRANCH = "main"
+# Secrets (set with `wrangler secret put`, never in this file): SKILLS_WORKER_KEY (required), GITHUB_TOKEN (optional, only for a private repo)

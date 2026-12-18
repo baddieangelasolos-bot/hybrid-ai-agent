@@ -49,7 +49,7 @@ Needs the OWNER before I can continue (ask ONE at a time, plain words):
 - T09/T10: choose the free durable database (Q3). Blocks T10, T21-T25, T29.
 - T13 and T12-follow-ups in `lib/security.ts`/`lib/auth.ts`: protected files, need the owner's yes (Q6).
 - T26-T35: first Q1 (allow the phone runner to run model-proposed commands after approval) and the owner's Cloudflare/Termux steps (Q8).
-FREE to start without the owner (pick in this order): T39 memory categories, T38 voice/image fallbacks check, T40 SDK bridges (TS ones), T41 `skills/` folder (the Cloudflare Worker part needs the owner's account), T42 RAG (needs T09 for storage; can start with the in-browser store), T43 UI glass pass, T44 docs.
+FREE to start without the owner (pick in this order): T39 memory categories, T38 voice/image fallbacks check, T40 SDK bridges (TS ones), T42 RAG (needs T09 for storage; can start with the in-browser store), T43 UI glass pass, T44 docs.
 Lessons for any assistant: after every merge run `git checkout -B <branch> origin/main` (a stale local `main` caused 3 rebases); push to a NEW branch name instead of force-pushing; the Playwright E2E scripts fake the chat stream with `route.fulfill` (see `e2e/memory-save.py`), so no real model key is needed.
 
 ## PROGRESS BOARD (tick here AND in the task section)
@@ -110,7 +110,7 @@ Lessons for any assistant: after every merge run `git checkout -B <branch> origi
 
 ### Wave 7 - architecture, skills, RAG, UI, docs (D6-D8)
 - [ ] T40 Hybrid SDK architecture (11 SDKs)
-- [ ] T41 `skills/` folder + Cloudflare Worker edge filtering + free CLIs (D7)
+- [~] T41 `skills/` folder + Cloudflare Worker edge filtering + free CLIs (D7)
 - [ ] T42 Zero-cost RAG system (D8)
 - [ ] T43 Full UI upgrade: glassmorphism, bento, spring motion, contrast controls (D8)
 - [~] T44 Docs and README (kept up to date after every task; final pass at the end) for everything
@@ -498,12 +498,15 @@ Source: D task 6 (all 11). Base = Vercel AI SDK. TS/JS packages through light br
 - [ ] 11 CrewAI (`crewai`, MIT): role delegation, task handoffs, team execution in Python worker flows (external worker only).
 - [ ] Ties to the old plan: Phase 5 "Lead delegates to specialists" (`Delegate` tool, `leadMayUse` flag on custom agents) lands here.
 
-## T41 `skills/` folder + Cloudflare Worker + free CLIs
-Source: D task 7. Existing `lib/skills.ts` = slash commands; this task adds file-based skills. Owner steps for Cloudflare (Q8).
-- [ ] `skills/` folder in the repo = canonical source and backup/fallback for all skills.
-- [ ] Sync skills from GitHub into Cloudflare Worker edge storage (KV/D1 behind Worker routes), read and filter at the edge so EDITH loads only skills relevant to the current task. Free tier only.
-- [ ] Integrate Google CLI, NVIDIA CLI (T19), Claude Code CLI and other free CLIs: light wrappers where serverless-compatible; MCP/worker bridges for full binaries on the external terminal/sandbox (T26).
-- [ ] Skills fetched by the coding agent (T34).
+## T41 `skills/` folder + Cloudflare Worker + free CLIs  (BUILT 2026-12-16; Worker deploy and CLIs open)
+Source: D task 7. Existing `lib/skills.ts` = slash commands; this adds file-based skills.
+- [x] `skills/` folder = canonical source and backup (4 skills: debugging-code, writing-tests, git-workflow, research-and-cite; header = name, description, tags; add more by copying one).
+- [x] Loader `lib/skillstore.ts`: parse + score + pick the best 1-2 for the task (unrelated tasks get none). Tool `findSkills` (read-only, every agent) returns only those. Order: edge Worker if `SKILLS_WORKER_URL` is set, else GitHub (contents API + raw files, 10-minute cache), else "continue without skills" with a clear note.
+- [x] Cloudflare Worker source `workers/skills/` (`worker.mjs`, `wrangler.toml`, README with the owner's steps): KV copy of `skills/`, hourly cron sync from GitHub (no GitHub Action needed), key-protected `/skills?q=&max=`, `/sync`, `/health`; a failed or empty sync keeps the old copy; removed skills are dropped. Free plan limits noted in the README. Connector card "Skills at the edge" sets `SKILLS_WORKER_URL` / `SKILLS_WORKER_KEY`.
+- [x] Tests: `tests/skills.test.ts` (7): skill files valid, ranking, Worker auth, sync, filtering, removal, failed sync, same scoring as the app.
+- [ ] Owner (Q8): create the KV namespace and deploy the Worker (README steps), then set the two env vars. Not deployed or tested on real Cloudflare.
+- [ ] Free CLIs (Google CLI, NVIDIA CLI, Claude Code CLI): need the external terminal/sandbox (T26-T33) and Q1. Not started.
+- [ ] Skills fetched by the coding agent: wires up in T34.
 
 ## T42 Zero-cost RAG
 Source: D task 8 (RAG), T19 blueprints.

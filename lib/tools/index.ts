@@ -32,6 +32,7 @@ import {
 import { pinnedRepo } from '../selfmod';
 import { SELF_MOD_TOOLS } from './selfmod';
 import { generateImageTool } from './image';
+import { findSkillsTool } from './skills';
 import { makeFlashcards, makeQuiz } from './study';
 import { checkVercelDeployment, triggerRedeploy } from './vercel';
 import { callWebhookConnector } from './webhook';
@@ -105,6 +106,8 @@ export function buildToolsFor(groups: ToolGroup[], permissions: Record<string, P
   if (opts.memory) tools.saveMemoryFact = saveMemoryFact as unknown as Tool;
   if (groups.includes('workspace')) tools.renderMultiFileWorkspace = renderMultiFileWorkspace as unknown as Tool;
   if (groups.includes('image')) tools.generateImage = generateImageTool as unknown as Tool;
+  // Read-only lookup of file-based skills (skills/*.md); loads only the 1-2 that match the task.
+  tools.findSkills = findSkillsTool as unknown as Tool;
   if (groups.includes('study')) {
     tools.makeQuiz = makeQuiz as unknown as Tool;
     tools.makeFlashcards = makeFlashcards as unknown as Tool;
