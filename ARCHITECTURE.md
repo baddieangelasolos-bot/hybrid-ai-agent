@@ -25,18 +25,23 @@ Private, installable (PWA) multi-agent AI assistant on Vercel's free tier. Next.
 | Approve / Deny popup, tool trace | components/ApprovalModal.tsx, components/AgentTraceAccordion.tsx |
 | Settings screens | app/(app)/settings/**, lib/settings.ts, components/SettingsUI.tsx |
 | Storage, Drive sync, Google OAuth | lib/storage.ts, lib/drive.ts, app/api/storage/route.ts, app/api/oauth/google/* |
-| Memory, profile | lib/memory.ts, lib/profile.ts, lib/tools/core.ts |
+| Memory, profile (verified save, categories, relevant retrieval) | lib/memory.ts, lib/profile.ts, lib/tools/core.ts (`saveMemoryFact` runs in the browser: components/AppProviders.tsx `onToolCall`) |
 | Voice and transcription | lib/voice.ts, app/api/transcribe/route.ts |
 | Image generation | lib/image.ts, lib/tools/image.ts |
 | Quizzes and flashcards | lib/tools/study.ts, components/StudyCards.tsx |
 | Model health screen | app/(app)/health/page.tsx, app/api/health/*, lib/useHealth.ts, ledger in lib/failover.ts |
 | Self-Modifier (edits this repo, pinned) | lib/selfmod.ts, lib/tools/selfmod.ts, app/api/selfmod/route.ts, app/(app)/settings/self-modifier/page.tsx |
-| Security rules, protected files, SSRF | lib/security.ts |
+| Security rules, protected files, SSRF | lib/security.ts; outgoing calls: lib/safe-fetch.ts (`safeFetch`, `assertPublicUrl`) |
+| Connectors Mode (`@`, Built-In/Zapier modes, per-connection switch) | lib/connectors/modes.ts, lib/tools/index.ts (`buildToolsFor`), components/Composer.tsx (`@` menu), components/ConnectorsDrawer.tsx |
+| Local Brain | lib/localbrain.ts, lib/failover.ts (`createLocalNode`), components/LocalBrainCard.tsx, app/api/health/local/route.ts |
+| Web search and page reading | lib/research/search.ts, lib/research/reader.ts, lib/tools/web.ts |
+| Error classes, provider policy | lib/failover.ts (`classifyModelError`: quota, auth, model, overloaded, network, timeout, billing, invalid) |
+| Tests | tests/*.test.ts (`pnpm test`), e2e/*.py (Playwright, chat reply faked) |
 | Look and feel | app/globals.css (tokens and classes), components/Icons.tsx, components/Logo.tsx, PageScroll in components/AppShell.tsx |
 | PWA | app/manifest.ts, public/sw.js, components/PwaRegister.tsx, lib/png.ts, lib/logo.ts, app/icons/[name]/route.ts |
 
 ## 3. Providers and models
-Groq, Google AI Studio (Gemini/Gemma), Mistral, SambaNova, DeepSeek, Kilo Gateway, OpenRouter, Experiential Labs. Each has an env key (`PROVIDER_ENV` in `lib/models.ts`). A model without a key, or no longer in the provider's live list (`lib/catalog.ts`), is skipped automatically. DeepSeek is pay-as-you-go so it sits after the free models in every chain. Experiential Labs needs `EXPERIMENTAL_LAB_API_KEY`, `EXPERIMENTAL_LAB_BASE_URL` (OpenAI-compatible) and `EXPERIMENTAL_LAB_MODEL`.
+Groq, Google AI Studio (Gemini/Gemma), Mistral, SambaNova, NVIDIA NIM, DeepSeek, Kilo Gateway, OpenRouter, Experiential Labs, and Local Brain (your own computer, `local:` models built on the fly in `lib/failover.ts` `createLocalNode`). Each provider can be switched off (`settings.disabledProviders`, enforced in `getChain`). Each has an env key (`PROVIDER_ENV` in `lib/models.ts`). A model without a key, or no longer in the provider's live list (`lib/catalog.ts`), is skipped automatically. DeepSeek is pay-as-you-go so it sits after the free models in every chain. Experiential Labs needs `EXPERIMENTAL_LAB_API_KEY`, `EXPERIMENTAL_LAB_BASE_URL` (OpenAI-compatible) and `EXPERIMENTAL_LAB_MODEL`.
 
 ## 4. Data and storage
 Browser keeps settings (`hya:settings`), cooldowns, profile, whiteboard and the unsent draft in localStorage; chats, memory facts and settings also sync to Google Drive (`drive.file` scope) through `lib/storage.ts` with an IndexedDB fallback. Storage keys: `prefs/settings`, `prefs/permissions`, `chat/ID`, `memory/facts`, `board/whiteboard`. Server env (Vercel): `APP_PASSWORD`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `MISTRAL_API_KEY`, `SAMBANOVA_API_KEY`, `DEEPSEEK_API_KEY`, `KILO_API_KEY`, `VERCEL_TOKEN` (+ `VERCEL_TEAM_ID`), `GOOGLE_CLIENT_ID/SECRET/REFRESH_TOKEN`, `GITHUB_TOKEN/REPO/BRANCH`, `SELFMOD_GITHUB_TOKEN/BRANCH`, `SELFMOD_VERCEL_TOKEN`, `TAVILY_API_KEY`. More in `.env.example`.
@@ -52,7 +57,7 @@ Browser keeps settings (`hya:settings`), cooldowns, profile, whiteboard and the 
 - The previous main (v3 task engine, taskbar, coding sessions, CLI bridge, research, RAG, Self-Modifier line) is kept on branch `archive/main-before-restore` (5319ea8). Port pieces from it only when the owner asks, one at a time.
 - Tests live in the owner's zip (`workpack/tests/unit`, run with `npx tsx`): phase3 95, mcp 71, custom 70, selfmod 30, tools_github 31, router 28, voice 22.
 
-- Upgrade plan: the owner's three plan files are merged into `TODO.md` (45 tasks, progress board at the top); originals in `docs/plans/`. No upgrade task is built yet (2026-12-15).
+- Upgrade plan: the owner's three plan files are merged into `TODO.md` (45 tasks, progress board at the top); originals in `docs/plans/`. Built and live by 2026-12-16: T01, T06, T07, T08, T08b, T12, T14-T17, T19 (models), T20, T36, T38, T39 (see the "STATUS FOR THE NEXT CHAT" block in `TODO.md`).
 
 ## 7. File map (generated from the tree; size shown when 8K or more)
 **app/**

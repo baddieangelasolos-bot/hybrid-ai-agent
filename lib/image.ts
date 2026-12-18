@@ -33,7 +33,7 @@ const SIZE: Record<Aspect, { width: number; height: number }> = {
 
 const MAX_BYTES = 3 * 1024 * 1024;
 
-interface Provider {
+export interface Provider {
   id: string;
   label: string;
   model: string;
@@ -57,7 +57,9 @@ async function asImage(res: Response): Promise<{ bytes: Uint8Array; mediaType: s
     const b64 = data.result?.image ?? data.image;
     if (!b64) throw new Error('No image in response');
     const bytes = Uint8Array.from(Buffer.from(b64, 'base64'));
-    return { bytes, mediaType: sniff(bytes) || 'image/png' };
+    const jsonType = sniff(bytes);
+    if (!jsonType) throw new Error('Response was not an image');
+    return { bytes, mediaType: jsonType };
   }
   const bytes = new Uint8Array(await res.arrayBuffer());
   const mediaType = sniff(bytes);
@@ -142,11 +144,31 @@ export function imageProviders(): ImageProviderInfo[] {
   return PROVIDERS.map((p) => ({ id: p.id, label: p.label, model: p.model, env: p.env, note: p.note, configured: p.env.every((e) => Boolean(process.env[e]?.trim())) }));
 }
 
-/** Tries each configured generator in order and returns the first image. */
-export async function generateImage(prompt: string, aspect: Aspect): Promise<(ImageOk | ImageFail) & { attempts: string[] }> {
+const PAUSE_MS = 5 * 60_000;
+const TOTAL_BUDGET_MS = 110_000;
+const pausedUntil = new Map<string, number>();
+export function resetImageState() {
+  pausedUntil.clear();
+}
+
+/**
+ * Tries each configured generator in order and returns the first real image (checked by its file signature).
+ * A generator that failed is paused for 5 minutes so the next request does not wait for it again; the whole attempt stops after 110 s.
+ * If nothing works it says so; it never returns a placeholder.
+ */
+export async function generateImage(prompt: string, aspect: Aspect, providers: Provider[] = PROVIDERS): Promise<(ImageOk | ImageFail) & { attempts: string[] }> {
   const attempts: string[] = [];
-  for (const p of PROVIDERS) {
+  const deadline = Date.now() + TOTAL_BUDGET_MS;
+  for (const p of providers) {
     if (!p.env.every((e) => Boolean(process.env[e]?.trim()))) continue;
+    if ((pausedUntil.get(p.id) ?? 0) > Date.now()) {
+      attempts.push(p.label + ' ' + p.model + ': paused after an error');
+      continue;
+    }
+    if (Date.now() >= deadline) {
+      attempts.push('stopped: out of time');
+      break;
+    }
     try {
       const { bytes, mediaType } = await p.run(prompt, aspect);
       if (bytes.length > MAX_BYTES) {
@@ -155,10 +177,11 @@ export async function generateImage(prompt: string, aspect: Aspect): Promise<(Im
       }
       return { ok: true, provider: p.label, model: p.model, mediaType, dataUrl: 'data:' + mediaType + ';base64,' + Buffer.from(bytes).toString('base64'), attempts };
     } catch (e) {
+      pausedUntil.set(p.id, Date.now() + PAUSE_MS);
       attempts.push(p.label + ' ' + p.model + ': ' + redactSecrets(errMsg(e)).slice(0, 140));
     }
   }
-  const keyed = imageProviders().some((p) => p.env.length > 0 && p.configured);
+  const keyed = providers.some((p) => p.env.length > 0 && p.env.every((e) => Boolean(process.env[e]?.trim())));
   return {
     ok: false,
     unconfigured: !keyed,

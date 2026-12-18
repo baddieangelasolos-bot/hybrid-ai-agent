@@ -83,3 +83,42 @@ npm run dev
 
 Install on a phone: open the site in Chrome, menu > Add to Home screen (iPhone: Share > Add to Home Screen).
 Voice typing uses the browser speech engine by default; switch to Whisper (Groq) in Settings for better Bangla accuracy.
+
+## December 2026 upgrade (EDITH)
+
+The app is called EDITH. The full plan is in `TODO.md` (progress board at the top); the original plan files are in `docs/plans/`.
+
+### More model providers (all optional, free tiers)
+
+| Name | Notes |
+| --- | --- |
+| `MISTRAL_API_KEY` | Mistral La Plateforme, free Experiment plan. Models are checked against your key's live list. |
+| `SAMBANOVA_API_KEY` | SambaNova Cloud free tier. |
+| `NVIDIA_API_KEY` | Free developer key from build.nvidia.com (no card, about 40 requests/min). Nemotron and Llama models; the live list decides which work. |
+| `EXPERIMENTAL_LAB_API_KEY`, `EXPERIMENTAL_LAB_BASE_URL` | Experiential Labs (OpenAI-compatible). Some models ask for a card: those are removed. |
+| `DEEPSEEK_API_KEY` | Pay-as-you-go, last in every chain. Switch it off on the Health page if you do not want it. |
+
+Every provider has an on/off switch on the Health page (Settings > saved with your other settings). A switched-off provider is never used. A model that answers "insufficient balance" or "add a card" is benched for 6 hours.
+
+### Connectors Mode
+
+- Type `@` in the chat box to pick a connection (GitHub, Vercel, Web, Make, n8n, Zapier, your custom webhooks). EDITH is told which one you meant. Without `@` it still picks enabled connections by itself.
+- Connectors drawer: **Built-In Connectors Mode** and **Zapier Mode** switches (both on: both usable; one off: that group is blocked; both off: no connections), an on/off switch per connection (keys stay saved), and the Always / Ask / Blocked permission. The server enforces all of it.
+- `ZAPIER_WEBHOOK_URL`: a Zapier "Catch Hook" URL.
+
+### Local Brain (your own computer)
+
+`LOCAL_BRAIN_URL` (public https tunnel address of an OpenAI-compatible server such as Ollama, ending in `/v1`) and optional `LOCAL_BRAIN_KEY`. Health > Local Brain switch: OFF = your computer is never contacted; ON = the local models you list are asked first and EDITH falls back to the cloud models by itself when the computer is offline. Quick tunnel: `cloudflared tunnel --url http://localhost:11434 --http-host-header="localhost:11434"`.
+
+### Research
+
+Web search tries Tavily (`TAVILY_API_KEY`), then your SearXNG (`SEARXNG_URL`), then Wikipedia (no key). Page reading uses Jina Reader, then a direct read. Pages behind a login or paywall are reported, never bypassed. If every source fails EDITH says research is unavailable.
+
+### Memory
+
+Facts have categories (preference, about you, project, decision, summary, temporary), a source and a date. Temporary notes expire after 24 hours. A fact is reported as saved only after it was written and read back. Secrets are never stored. Only the facts relevant to your message are sent with it (at most 12, 1800 characters).
+
+### Tests
+
+`pnpm test` runs the unit tests (`tests/`, no network except three safe-fetch checks). Browser tests (`e2e/*.py`, Playwright) need a local server: `APP_PASSWORD=x npx next build && APP_PASSWORD=x npx next start -p 3100`, then `APP_PASSWORD=x python3 e2e/smoke.py` (also `provider-switch.py`, `memory-save.py`, `connectors.py`, `local-brain.py`). The chat reply is faked in those tests, so no model key is needed.
+

@@ -105,7 +105,7 @@ Lessons for any assistant: after every merge run `git checkout -B <branch> origi
 ### Wave 6 - capabilities (U phase 5-9)
 - [x] T36 Research: separate search and page-reader adapters
 - [ ] T37 Browser Agent
-- [ ] T38 Voice and image fallbacks
+- [x] T38 Voice and image fallbacks
 - [x] T39 Memory system categories, retrieval, controls
 
 ### Wave 7 - architecture, skills, RAG, UI, docs (D6-D8)
@@ -113,7 +113,7 @@ Lessons for any assistant: after every merge run `git checkout -B <branch> origi
 - [ ] T41 `skills/` folder + Cloudflare Worker edge filtering + free CLIs (D7)
 - [ ] T42 Zero-cost RAG system (D8)
 - [ ] T43 Full UI upgrade: glassmorphism, bento, spring motion, contrast controls (D8)
-- [ ] T44 Docs and README for everything
+- [~] T44 Docs and README (kept up to date after every task; final pass at the end) for everything
 - [ ] T45 Final release gate (U part 7 checklist + C acceptance)
 
 ---
@@ -463,11 +463,12 @@ Source: U Phase 8, U 2.1 "P2 Browser agent", U part G. Needs T12, T21, T22. Q8 m
 - [ ] Explicit approval before: sending message/email, publishing, purchase/payment, account/security change, deleting/modifying important data, consequential forms, accepting legal terms, installing software/extensions.
 - [ ] Tests: SSRF + redirect, approval gates, prompt-injection.
 
-## T38 Voice and image fallbacks
-Source: U Phase 9. Files: `lib/voice.ts`, `lib/image.ts`, `app/api/transcribe`.
-- [ ] Voice in: keep browser speech recognition, existing Whisper/Gemini paths if eligible, adapters with timeouts, text input always works, show recording/transcription status/errors, no audio upload without user action/consent.
-- [ ] Voice out: Android/browser speech synthesis baseline; optional self-hosted open-source TTS (Piper) only if deployment and license allow; no paid voice provider; readable text always.
-- [ ] Image: keep Cloudflare Workers AI, Hugging Face, Pollinations if eligible (verify current free terms); timeouts, output validation, health, bounded retries; if all fail say unavailable, never a fake image.
+## T38 Voice and image fallbacks  (DONE 2026-12-16; audit + image hardening)
+Source: U Phase 9. Files: `lib/voice.ts`, `lib/image.ts`, `app/api/transcribe/route.ts`.
+- [x] Audit, voice IN: browser speech recognition baseline, Groq Whisper first and Gemini audio as fallback (`app/api/transcribe`), timeouts (40 s), typing always works. Voice OUT: browser/Android speech synthesis with chunking, language detection and voice picking; the text is always shown. Audio only leaves the device when you press the mic.
+- [x] Image: Cloudflare FLUX/SDXL, Hugging Face FLUX/SDXL, Pollinations (keyless last resort), each with its own timeout. NEW: every image is verified by its file signature (a JSON reply is no longer assumed to be a PNG); a generator that fails is paused 5 minutes so the next request does not wait on it; the whole attempt stops after 110 s; if all fail the tool says so and returns no image. Tests: `tests/image.test.ts` (5).
+- [ ] Not added: optional self-hosted TTS (Piper): needs a host that can run it (T26/T28). Pollinations' current free terms were not re-checked (they change often): if images start failing with 401/402 the owner can drop it from `lib/image.ts`.
+- [ ] Not verified: recording/transcription status messages on a phone (UI exists; not screenshot-checked in this session).
 
 ## T39 Memory system categories, retrieval, controls  (DONE 2026-12-16)
 Source: U Phase 6 (rest). Files: `lib/memory.ts`, `lib/types.ts` (`MemoryFact`), `lib/tools/core.ts`, `components/SettingsUI.tsx` (`FactRow`), whiteboard page.
