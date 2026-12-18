@@ -135,7 +135,7 @@ export default function WhiteboardPage() {
               <p className='py-6 text-center text-sm text-[color:var(--muted)]'>Nothing yet. Say &ldquo;remember that I prefer short answers&rdquo; in a chat, or add a fact above.</p>
             ) : (
               <div className='stagger flex flex-col gap-1.5'>
-                {facts.map((f) => <FactRow key={f.id + f.ts} id={f.id} fact={f.fact} onSave={(id, t) => void editFact(id, t)} onDelete={(id) => void removeFact(id)} />)}
+                {facts.map((f) => <FactRow key={f.id + f.ts} id={f.id} fact={f.fact} tag={f.tag} ts={f.ts} source={f.source} expires={f.expires} onSave={(id, t) => void editFact(id, t)} onDelete={(id) => void removeFact(id)} />)}
               </div>
             )}
           </div>

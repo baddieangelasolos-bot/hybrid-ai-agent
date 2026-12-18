@@ -9,8 +9,13 @@ export interface WorkspaceFile {
 export interface MemoryFact {
   id: string;
   fact: string;
+  /** Category: preference, profile, project, decision, summary, working (temporary) or other. */
   tag: string;
   ts: number;
+  /** Who wrote it: you (edited by hand) or EDITH (saved from a chat). */
+  source?: 'you' | 'edith';
+  /** Temporary notes (tag "working") stop being used after this time. */
+  expires?: number;
 }
 
 export interface ThreadMeta {

@@ -106,7 +106,7 @@ Lessons for any assistant: after every merge run `git checkout -B <branch> origi
 - [x] T36 Research: separate search and page-reader adapters
 - [ ] T37 Browser Agent
 - [ ] T38 Voice and image fallbacks
-- [ ] T39 Memory system categories, retrieval, controls
+- [x] T39 Memory system categories, retrieval, controls
 
 ### Wave 7 - architecture, skills, RAG, UI, docs (D6-D8)
 - [ ] T40 Hybrid SDK architecture (11 SDKs)
@@ -469,13 +469,17 @@ Source: U Phase 9. Files: `lib/voice.ts`, `lib/image.ts`, `app/api/transcribe`.
 - [ ] Voice out: Android/browser speech synthesis baseline; optional self-hosted open-source TTS (Piper) only if deployment and license allow; no paid voice provider; readable text always.
 - [ ] Image: keep Cloudflare Workers AI, Hugging Face, Pollinations if eligible (verify current free terms); timeouts, output validation, health, bounded retries; if all fail say unavailable, never a fake image.
 
-## T39 Memory system categories, retrieval, controls
-Source: U Phase 6 (rest). Files: `lib/board.ts`, `lib/memory.ts`, whiteboard page.
-- [ ] Categories: user-approved long-term preferences, project facts/decisions, task/session context, conversation summaries, short-lived working context; persistent vs temporary clearly separate.
-- [ ] Dedupe + conflict handling; source + timestamp metadata; user can inspect, correct, delete.
-- [ ] Never store secrets/tokens/unneeded sensitive info; bounded relevant retrieval (not every memory in every prompt; today the first 6000 chars of notes are injected); backups/restore where supported.
+## T39 Memory system categories, retrieval, controls  (DONE 2026-12-16)
+Source: U Phase 6 (rest). Files: `lib/memory.ts`, `lib/types.ts` (`MemoryFact`), `lib/tools/core.ts`, `components/SettingsUI.tsx` (`FactRow`), whiteboard page.
+- [x] Categories (`tag`): preference, profile (long-term), project, decision, summary, working (temporary, expires after 24 h), other. Persistent vs temporary are separate: expired temporary notes are never sent to the model and are cleaned out on the next save. The model tool offers all seven.
+- [x] Dedupe: same id / same words / >= 85 % same words = "alreadyKnown", nothing written. Conflict: a new preference/profile fact that shares >= 2 key words (and >= 25 % overlap) with an older one of the same category REPLACES it (newer wins) and the tool result carries `replaced` so EDITH tells you. Known limit: "Uses Termux on Android" vs "Uses Termux for coding" would count as one; the older text is shown in the reply and can be re-added.
+- [x] Source + timestamp: `source` (you / edith), `ts`, `expires`; shown on each fact in Whiteboard > Facts with the category badge; edit and delete already existed.
+- [x] Never stores secrets: server schema refusal + a second browser check (`looksLikeSecret`: sk-, gsk_, ghp_, github_pat_, xox, AKIA, nvapi-, AIza, "password: ...") inside `saveFactVerified`.
+- [x] Bounded relevant retrieval: `selectFactsForPrompt` (replaces "10 newest"): scores by words in your message, category weight and recency, max 12 facts and 1800 characters, long-term preferences stay in, labels like `[project]`.
+- [x] Backups/restore: facts go through `storage` (device + Drive); versioned export/restore is T25.
+- [x] Tests: `tests/memory-verified.test.ts` now 14 (similarity, replace, expiry, secrets, selection), E2E memory-save checks the badge.
+- [ ] Not done: automatic chat summaries (category exists; nothing writes them yet), task/session context categories wait for T21/T23.
 
----
 ## WAVE 7 - architecture, skills, RAG, UI, docs
 
 ## T40 Hybrid SDK architecture

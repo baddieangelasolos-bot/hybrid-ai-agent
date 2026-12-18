@@ -11,7 +11,7 @@ import { applyCommands, expandLastUserMessage, parseCommand, type ChatCommand } 
 import { fileTextPart, isMarkerText, replyTextPart, type Attachment } from '@/lib/files';
 import { MODEL_BY_KEY } from '@/lib/models';
 import { extractMentions } from '@/lib/connectors/modes';
-import { addFact, deleteFact, factsForPrompt, loadFacts, saveFactVerified, updateFact, type VerifiedSave } from '@/lib/memory';
+import { addFact, deleteFact, loadFacts, saveFactVerified, selectFactsForPrompt, updateFact, type VerifiedSave } from '@/lib/memory';
 import { applyBoardOp, BOARD_MAX, type BoardOp } from '@/lib/board';
 import { DEFAULT_PROFILE, PROFILE_KEY, PROFILE_LOCAL_KEY, learnFromMessage, type UserProfile } from '@/lib/profile';
 import { DEFAULT_SETTINGS, SETTINGS_STORE_KEY, applyTheme, haptic, loadCooldowns, loadSettingsLocal, mergeServerLedger, sanitizeSettings, saveSettingsLocal, type Settings } from '@/lib/settings';
@@ -288,7 +288,7 @@ function ChatEngine({ children, facts, saveMemory }: { children: ReactNode; fact
             messages: exp.messages,
             permissions: s.permissions,
             persona: s.settings.persona,
-            memory: s.settings.memoryEnabled && !s.incognito ? factsForPrompt(s.facts, 10) : [],
+            memory: s.settings.memoryEnabled && !s.incognito ? selectFactsForPrompt(s.facts, lastUserText(exp.messages)) : [],
             profile: s.settings.memoryEnabled && !s.incognito ? s.profile : undefined,
             chains: s.settings.chains,
             disabledProviders: s.settings.disabledProviders,

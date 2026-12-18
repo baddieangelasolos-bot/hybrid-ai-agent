@@ -34,5 +34,7 @@ with sync_playwright() as p:
         pg.get_by_text('Facts', exact=True).first.click()
     pg.wait_for_timeout(800)
     rec('fact visible on Whiteboard > Facts', 'short Bangla' in pg.inner_text('body'))
+    body=pg.inner_text('body')
+    rec('fact shows its category and who saved it', 'Preference' in body and 'saved by EDITH' in body)
     b.close()
 print('SUMMARY', 'OK' if ok else 'FAILED')

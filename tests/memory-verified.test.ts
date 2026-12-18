@@ -51,3 +51,65 @@ test('too short / too long is refused without touching storage', async () => {
   assert.equal((await saveFactVerified({ fact: 'x'.repeat(301) }, f.io)).result.saved, false);
   assert.equal(f.saves(), 0);
 });
+
+import { selectFactsForPrompt, similarity, tokens, looksLikeSecret, WORKING_TTL_MS } from '@/lib/memory';
+const F = (id: string, fact: string, tag: string, ts: number, extra: Partial<MemoryFact> = {}): MemoryFact => ({ id, fact, tag, ts, ...extra });
+
+test('almost the same fact is not stored twice', async () => {
+  const f = fakeIO();
+  await saveFactVerified({ fact: 'The user prefers short answers in Bangla', tag: 'preference' }, f.io);
+  const r = await saveFactVerified({ fact: 'User prefers short answers in Bangla.', tag: 'preference' }, f.io);
+  assert.equal(r.result.saved, true); assert.equal(r.result.alreadyKnown, true); assert.equal(f.store().length, 1);
+});
+test('a changed preference replaces the older one and says so; project facts are kept side by side', async () => {
+  const f = fakeIO();
+  await saveFactVerified({ fact: 'Prefers answers in long detailed English', tag: 'preference' }, f.io);
+  const r = await saveFactVerified({ fact: 'Prefers answers in short Bangla', tag: 'preference' }, f.io);
+  assert.equal(r.result.saved, true); assert.equal(r.result.replaced, 'Prefers answers in long detailed English');
+  assert.deepEqual(f.store().map((x) => x.fact), ['Prefers answers in short Bangla']);
+  await saveFactVerified({ fact: 'Project EDITH uses Next.js and Vercel', tag: 'project' }, f.io);
+  await saveFactVerified({ fact: 'Project EDITH deploys from the main branch', tag: 'project' }, f.io);
+  assert.equal(f.store().length, 3);
+});
+test('source and category are stored; temporary notes get an expiry and are dropped after it', async () => {
+  const f = fakeIO();
+  const t0 = 1_000_000_000_000;
+  const r = await saveFactVerified({ fact: 'Currently debugging the login page', tag: 'working', ts: t0 }, f.io);
+  assert.equal(r.result.expiresInHours, 24);
+  const saved = f.store()[0];
+  assert.equal(saved.source, 'edith'); assert.equal(saved.expires, t0 + WORKING_TTL_MS);
+  await saveFactVerified({ fact: 'Likes dark mode', tag: 'preference', ts: t0 + WORKING_TTL_MS + 5 }, f.io);
+  assert.deepEqual(f.store().map((x) => x.fact), ['Likes dark mode'], 'the expired note is cleaned out on the next save');
+});
+test('secret-looking text is refused in the browser too', async () => {
+  const f = fakeIO();
+  for (const t of ['my token is ghp_abcdefghijklmnopqrstuvwxyz123456', 'password: hunter2hunter2', 'key sk-abcdefghijklmnopqrstuvwxyz0123456789']) {
+    assert.equal(looksLikeSecret(t), true, t);
+    assert.equal((await saveFactVerified({ fact: t }, f.io)).result.saved, false);
+  }
+  assert.equal(f.saves(), 0); assert.equal(looksLikeSecret('Prefers dark mode and short answers'), false);
+});
+test('similarity and tokens', () => {
+  assert.ok(similarity('prefers short answers', 'prefers short answers please') > 0.6);
+  assert.ok(similarity('likes tea', 'deploys to vercel') < 0.1);
+  assert.deepEqual(tokens('The user wants the Vercel deploy'), ['user', 'vercel', 'deploy']);
+});
+test('prompt selection: relevant first, preferences kept, expired hidden, capped', () => {
+  const now = 2_000_000_000_000; const day = 86_400_000;
+  const facts = [
+    F('1', 'Prefers short answers in Bangla', 'preference', now - 90 * day),
+    F('2', 'EDITH deploys to Vercel from the main branch', 'project', now - 40 * day),
+    F('3', 'Cat is named Mishti', 'other', now - 2 * day),
+    F('4', 'Debugging the login page today', 'working', now - 1000, { expires: now + 3600_000 }),
+    F('5', 'Old temporary note about CSS', 'working', now - 3 * day, { expires: now - 2 * day }),
+    ...Array.from({ length: 30 }, (_, i) => F('x' + i, 'Filler fact number ' + i, 'other', now - i * day)),
+  ];
+  const out = selectFactsForPrompt(facts, 'how do I deploy EDITH to vercel', { now });
+  assert.ok(out.length <= 12);
+  assert.ok(out.some((l) => l.includes('deploys to Vercel')), 'relevant project fact included');
+  assert.ok(out.some((l) => l.includes('short answers in Bangla')), 'long-term preference kept even though old and unrelated');
+  assert.ok(!out.some((l) => l.includes('Old temporary')), 'expired note hidden');
+  assert.ok(out.join('').length <= 1800);
+  assert.ok(out.find((l) => l.includes('deploys to Vercel'))!.startsWith('[project]'));
+  assert.equal(selectFactsForPrompt([], 'anything').length, 0);
+});

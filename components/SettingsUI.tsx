@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { PageScroll } from './AppShell';
 import { Icon, type IconName } from './Icons';
+import { KIND_LABEL, kindOf } from '@/lib/memory';
 
 export function Section({ title, id, children }: { title: string; id?: string; children: ReactNode }) {
   return (
@@ -64,7 +65,7 @@ export function TextField({ label, value, onCommit, placeholder, multiline }: { 
   );
 }
 
-export function FactRow({ id, fact, onSave, onDelete }: { id: string; fact: string; onSave: (id: string, t: string) => void; onDelete: (id: string) => void }) {
+export function FactRow({ id, fact, tag, ts, source, expires, onSave, onDelete }: { id: string; fact: string; tag?: string; ts?: number; source?: 'you' | 'edith'; expires?: number; onSave: (id: string, t: string) => void; onDelete: (id: string) => void }) {
   const [editing, setEditing] = useState(false);
   const [v, setV] = useState(fact);
   if (editing) {
@@ -78,7 +79,17 @@ export function FactRow({ id, fact, onSave, onDelete }: { id: string; fact: stri
   }
   return (
     <div className='card-flat flex items-center justify-between gap-2 px-3 py-2 text-sm'>
-      <span className='min-w-0 break-words'>{fact}</span>
+      <span className='min-w-0'>
+        <span className='block break-words'>{fact}</span>
+        {(tag || ts) && (
+          <span className='mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-[color:var(--muted)]'>
+            {tag && <span className='chip'>{KIND_LABEL[kindOf(tag)]}</span>}
+            {source && <span>{source === 'edith' ? 'saved by EDITH' : 'edited by you'}</span>}
+            {ts && <span>{new Date(ts).toLocaleDateString()}</span>}
+            {expires !== undefined && <span>{expires > Date.now() ? 'expires in ' + Math.max(1, Math.round((expires - Date.now()) / 3600_000)) + ' h' : 'expired, no longer used'}</span>}
+          </span>
+        )}
+      </span>
       <span className='flex flex-none'>
         <button className='icon-btn !h-8 !w-8' aria-label='Edit' onClick={() => { setV(fact); setEditing(true); }}><Icon name='pen' size={15} /></button>
         <button className='icon-btn !h-8 !w-8' aria-label='Forget' onClick={() => onDelete(id)}><Icon name='trash' size={15} /></button>
