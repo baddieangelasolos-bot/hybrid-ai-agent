@@ -15,6 +15,7 @@ const PAGES: { href: string; label: string; hint: string; icon: IconName }[] = [
   { href: '/history', label: 'History', hint: 'Saved chats and branches', icon: 'history' },
   { href: '/agents', label: 'Agents', hint: 'Models and fallback order', icon: 'bot' },
   { href: '/whiteboard', label: 'Whiteboard', hint: 'What EDITH remembers about you', icon: 'edit' },
+  { href: '/knowledge', label: 'Knowledge', hint: 'Your documents, searched in answers', icon: 'book' },
   { href: '/health', label: 'Health', hint: 'Which models are ready', icon: 'activity' },
   { href: '/settings', label: 'Settings', hint: 'Profile, memory, connectors', icon: 'gear' },
 ];

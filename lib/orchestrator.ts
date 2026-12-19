@@ -8,6 +8,7 @@ import type { AgentSkill } from './skills';
 import { buildToolsFor, type Toolset } from './tools';
 import type { Permission, Persona } from './types';
 import type { ConnectorControls } from './connectors/modes';
+import { knowledgeBlock, type KnowledgePassage } from './rag/prompt';
 
 export interface PlanInput {
   agent: AgentId;
@@ -37,6 +38,8 @@ export interface PlanInput {
   controls?: ConnectorControls;
   /** Connections the user tagged with @ in this message. */
   mentions?: string[];
+  /** Passages from the user's own documents (Knowledge). */
+  knowledge?: KnowledgePassage[];
 }
 
 export interface AgentPlan {
@@ -70,6 +73,7 @@ export function planAgent(input: PlanInput): AgentPlan {
     if (ok.length) parts.push('The user tagged these connections with @ in this message, so use them for this request: ' + ok.join(', ') + '.');
     if (no.length) parts.push('The user tagged ' + no.map((x) => '@' + x).join(', ') + ' but it is not available (switched off, blocked, not connected, or not allowed for this agent). Say so and tell them where to turn it on (Connectors); do not pretend to use it.');
   }
+  if (input.knowledge?.length) parts.push(knowledgeBlock(input.knowledge));
   if (toolset.activeNames.includes('whiteboardRead')) parts.push('The user has a whiteboard (a shared note). It holds ' + (input.whiteboard ? input.whiteboard.length + ' characters' : 'nothing yet') + '. Read it with whiteboardRead when the user mentions it or when their standing instructions could matter. Write to it only when asked or when the user says to remember a plan or preference there.');
   if (toolset.activeNames.includes('fsList')) parts.push('The user attached files or a zip. Use fsList, fsGrep and fsRead to look inside before answering; do not guess file contents.');
   if (toolset.activeNames.length > 0) parts.push(SAFETY, 'Tools this turn: ' + toolset.activeNames.join(', ') + '. Use saveMemoryFact only for durable user facts.');

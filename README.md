@@ -122,3 +122,7 @@ Facts have categories (preference, about you, project, decision, summary, tempor
 
 `pnpm test` runs the unit tests (`tests/`, no network except three safe-fetch checks). Browser tests (`e2e/*.py`, Playwright) need a local server: `APP_PASSWORD=x npx next build && APP_PASSWORD=x npx next start -p 3100`, then `APP_PASSWORD=x python3 e2e/smoke.py` (also `provider-switch.py`, `memory-save.py`, `connectors.py`, `local-brain.py`). The chat reply is faked in those tests, so no model key is needed.
 
+### Knowledge (your documents)
+
+Sidebar > Knowledge: paste text, add a text file or a web page. EDITH searches them for every answer and cites the passages it used ([1], [2]). Search is keywords plus meaning (free embeddings from `GEMINI_API_KEY`, else `MISTRAL_API_KEY`, else `NVIDIA_API_KEY`; with none, keywords only). Documents stay on your device and your Drive backup. Optional skills: `skills/` folder and `workers/skills/` (Cloudflare Worker, see its README).
+

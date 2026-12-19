@@ -38,6 +38,8 @@ export interface Settings {
   connectors: ConnectorControls;
   /** Local Brain: your own computer first, cloud as automatic backup. */
   localBrain: LocalBrain;
+  /** Use your Knowledge documents in chats (only matters when you added documents). */
+  knowledgeEnabled: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -63,6 +65,7 @@ export const DEFAULT_SETTINGS: Settings = {
   disabledProviders: [],
   connectors: DEFAULT_CONTROLS,
   localBrain: DEFAULT_LOCAL_BRAIN,
+  knowledgeEnabled: true,
 };
 
 export const SETTINGS_KEY = 'hya:settings';
@@ -75,7 +78,7 @@ export function sanitizeSettings(s: Settings): Settings {
   const agent: AgentKey = isBuiltinAgent(s.agent) || customAgents.some((c) => c.id === s.agent) ? s.agent : 'auto';
   const accent: AccentPref = s.accent === 'indigo' || s.accent === 'amber' || !s.accent ? 'signal' : s.accent;
   const disabledProviders = Array.isArray(s.disabledProviders) ? [...new Set(s.disabledProviders.filter((p) => typeof p === 'string' && p in PROVIDER_LABEL))] : [];
-  return { ...s, accent, commands, customAgents, agent, disabledProviders, connectors: normalizeControls(s.connectors), localBrain: normalizeLocalBrain(s.localBrain) };
+  return { ...s, accent, commands, customAgents, agent, disabledProviders, connectors: normalizeControls(s.connectors), localBrain: normalizeLocalBrain(s.localBrain), knowledgeEnabled: s.knowledgeEnabled !== false };
 }
 
 export function loadSettingsLocal(): Settings {

@@ -11,6 +11,7 @@ import { applyCommands, expandLastUserMessage, parseCommand, type ChatCommand } 
 import { fileTextPart, isMarkerText, replyTextPart, type Attachment } from '@/lib/files';
 import { MODEL_BY_KEY } from '@/lib/models';
 import { extractMentions } from '@/lib/connectors/modes';
+import { retrieve } from '@/lib/rag/store';
 import { addFact, deleteFact, loadFacts, saveFactVerified, selectFactsForPrompt, updateFact, type VerifiedSave } from '@/lib/memory';
 import { applyBoardOp, BOARD_MAX, type BoardOp } from '@/lib/board';
 import { DEFAULT_PROFILE, PROFILE_KEY, PROFILE_LOCAL_KEY, learnFromMessage, type UserProfile } from '@/lib/profile';
@@ -275,11 +276,13 @@ function ChatEngine({ children, facts, saveMemory }: { children: ReactNode; fact
     () =>
       new DefaultChatTransport({
         api: '/api/chat',
-        prepareSendMessagesRequest: ({ messages, id, trigger, messageId }) => {
+        prepareSendMessagesRequest: async ({ messages, id, trigger, messageId }) => {
           const s = ref.current;
           // Slash commands the user wrote are expanded here, for the request only; the chat keeps showing what was typed.
           const exp = expandLastUserMessage(slimForSend(messages), s.settings.commands);
           const customs = s.settings.customAgents;
+          // Your documents: only the few passages that match this message travel with it (keywords alone if no embedding key works).
+          const knowledge = s.settings.knowledgeEnabled && !s.incognito ? await retrieve(lastUserText(exp.messages)).catch(() => []) : [];
           const wanted: AgentKey = exp.agent && (exp.agent in AGENTS || customs.some((c) => c.id === exp.agent)) ? exp.agent : s.agent;
           const body = {
             id,
@@ -294,6 +297,7 @@ function ChatEngine({ children, facts, saveMemory }: { children: ReactNode; fact
             disabledProviders: s.settings.disabledProviders,
             connectorControls: s.settings.connectors,
             localBrain: s.settings.localBrain,
+            knowledge,
             mentions: extractMentions(lastUserText(exp.messages)),
             efforts: s.settings.efforts,
             agent: wanted,

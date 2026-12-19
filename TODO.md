@@ -49,7 +49,7 @@ Needs the OWNER before I can continue (ask ONE at a time, plain words):
 - T09/T10: choose the free durable database (Q3). Blocks T10, T21-T25, T29.
 - T13 and T12-follow-ups in `lib/security.ts`/`lib/auth.ts`: protected files, need the owner's yes (Q6).
 - T26-T35: first Q1 (allow the phone runner to run model-proposed commands after approval) and the owner's Cloudflare/Termux steps (Q8).
-FREE to start without the owner (pick in this order): T39 memory categories, T38 voice/image fallbacks check, T40 SDK bridges (TS ones), T42 RAG (needs T09 for storage; can start with the in-browser store), T43 UI glass pass, T44 docs.
+FREE to start without the owner (pick in this order): T39 memory categories, T38 voice/image fallbacks check, T40 SDK bridges (TS ones), T43 UI glass pass, T44 docs.
 Lessons for any assistant: after every merge run `git checkout -B <branch> origin/main` (a stale local `main` caused 3 rebases); push to a NEW branch name instead of force-pushing; the Playwright E2E scripts fake the chat stream with `route.fulfill` (see `e2e/memory-save.py`), so no real model key is needed.
 
 ## PROGRESS BOARD (tick here AND in the task section)
@@ -111,7 +111,7 @@ Lessons for any assistant: after every merge run `git checkout -B <branch> origi
 ### Wave 7 - architecture, skills, RAG, UI, docs (D6-D8)
 - [ ] T40 Hybrid SDK architecture (11 SDKs)
 - [~] T41 `skills/` folder + Cloudflare Worker edge filtering + free CLIs (D7)
-- [ ] T42 Zero-cost RAG system (D8)
+- [x] T42 Zero-cost RAG system (D8)
 - [ ] T43 Full UI upgrade: glassmorphism, bento, spring motion, contrast controls (D8)
 - [~] T44 Docs and README (kept up to date after every task; final pass at the end) for everything
 - [ ] T45 Final release gate (U part 7 checklist + C acceptance)
@@ -508,10 +508,16 @@ Source: D task 7. Existing `lib/skills.ts` = slash commands; this adds file-base
 - [ ] Free CLIs (Google CLI, NVIDIA CLI, Claude Code CLI): need the external terminal/sandbox (T26-T33) and Q1. Not started.
 - [ ] Skills fetched by the coding agent: wires up in T34.
 
-## T42 Zero-cost RAG
-Source: D task 8 (RAG), T19 blueprints.
-- [ ] Document ingestion, chunking, free-tier embeddings, vector storage (free), top-k retrieval, reranking, source-grounded citations; hybrid/reranked retrieval inspired by NVIDIA blueprints and open source.
-- [ ] Free-tier limits stated honestly; storage via T09 adapter; UI to add/remove documents; tests.
+## T42 Zero-cost RAG  (DONE 2026-12-16; real embedding services not yet tried live)
+Source: D task 8 (RAG), T19 blueprints. New page `/knowledge` ("Knowledge" in the sidebar). Files: `lib/rag/{chunk,rank,store,prompt}.ts`, `app/api/embed/route.ts`, `app/api/knowledge/read/route.ts`, `app/(app)/knowledge/page.tsx`.
+- [x] Ingestion: paste text, add a text file (.txt .md .csv .json .html), or a web page address (same safe reader as research, login walls reported, Prompt Guard). Limits: 30 documents, 400k characters each, 3000 passages total.
+- [x] Chunking: paragraph-aware, about 900 characters with 120 overlap.
+- [x] Free embeddings: `/api/embed` uses a free-tier key, first that works of Gemini `gemini-embedding-001` (768 dims), Mistral `mistral-embed`, NVIDIA `nv-embedqa-e5-v5`; a library keeps ONE service (vectors of different services cannot be compared). No key = keyword search only, said plainly.
+- [x] Vector storage: on the device through `storage` (and the Drive backup), vectors packed as int8 + base64 (about 1 KB per passage). No server database needed.
+- [x] Retrieval: BM25 keywords + cosine similarity, fused (reciprocal rank fusion), then MMR so near-copies are not both returned; top 5 within 3500 characters. Reranking = MMR/fusion (a neural reranker is not free-and-simple).
+- [x] Source-grounded answers: the chosen passages go with the question; the server wraps them as untrusted DATA with "cite as [n] with the document title; say if the documents do not cover it". Incognito skips; a Knowledge on/off switch.
+- [x] Tests: `tests/rag.test.ts` (7), `e2e/knowledge.py` (8, embedding service and chat reply faked).
+- [ ] Not verified live: the three embedding services' real replies (formats written from their public docs; the sandbox cannot reach them). PDF files are not read yet (paste the text). NVIDIA RAG blueprints from T19 were not used.
 
 ## T43 Full UI upgrade
 Source: D task 8 (UI). Decision Q7. Work on top of the existing "aperture" system in `app/globals.css`.

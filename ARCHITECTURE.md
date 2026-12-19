@@ -37,6 +37,7 @@ Private, installable (PWA) multi-agent AI assistant on Vercel's free tier. Next.
 | Web search and page reading | lib/research/search.ts, lib/research/reader.ts, lib/tools/web.ts |
 | Error classes, provider policy | lib/failover.ts (`classifyModelError`: quota, auth, model, overloaded, network, timeout, billing, invalid) |
 | Skills (file-based, edge filtering) | skills/*.md, lib/skillstore.ts, lib/tools/skills.ts, workers/skills/ (Cloudflare Worker) |
+| Knowledge / RAG (documents, embeddings, search) | lib/rag/*.ts, app/api/embed, app/api/knowledge/read, app/(app)/knowledge/page.tsx; retrieval runs in the browser (`retrieve` in lib/rag/store.ts, called from components/AppProviders.tsx) |
 | Tests | tests/*.test.ts (`pnpm test`), e2e/*.py (Playwright, chat reply faked) |
 | Look and feel | app/globals.css (tokens and classes), components/Icons.tsx, components/Logo.tsx, PageScroll in components/AppShell.tsx |
 | PWA | app/manifest.ts, public/sw.js, components/PwaRegister.tsx, lib/png.ts, lib/logo.ts, app/icons/[name]/route.ts |
@@ -58,7 +59,7 @@ Browser keeps settings (`hya:settings`), cooldowns, profile, whiteboard and the 
 - The previous main (v3 task engine, taskbar, coding sessions, CLI bridge, research, RAG, Self-Modifier line) is kept on branch `archive/main-before-restore` (5319ea8). Port pieces from it only when the owner asks, one at a time.
 - Tests live in the owner's zip (`workpack/tests/unit`, run with `npx tsx`): phase3 95, mcp 71, custom 70, selfmod 30, tools_github 31, router 28, voice 22.
 
-- Upgrade plan: the owner's three plan files are merged into `TODO.md` (45 tasks, progress board at the top); originals in `docs/plans/`. Built and live by 2026-12-16: T01, T06, T07, T08, T08b, T12, T14-T17, T19 (models), T20, T36, T38, T39 (see the "STATUS FOR THE NEXT CHAT" block in `TODO.md`).
+- Upgrade plan: the owner's three plan files are merged into `TODO.md` (45 tasks, progress board at the top); originals in `docs/plans/`. Built and live by 2026-12-16: T01, T06, T07, T08, T08b, T12, T14-T17, T19 (models), T20, T36, T38, T39, T41 (built), T42 (see the "STATUS FOR THE NEXT CHAT" block in `TODO.md`).
 
 ## 7. File map (generated from the tree; size shown when 8K or more)
 **app/**

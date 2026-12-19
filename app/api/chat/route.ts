@@ -2,6 +2,7 @@ import { createAgentUIStreamResponse, type UIMessage } from 'ai';
 import { AGENTS, effectiveEffort, normalizeAgent, type AgentId, type Effort } from '@/lib/agents';
 import { requireAuth } from '@/lib/auth';
 import { normalizeLocalBrain } from '@/lib/localbrain';
+import { cleanKnowledge } from '@/lib/rag/prompt';
 import { cleanMentions, connectorAllowed, normalizeControls } from '@/lib/connectors/modes';
 import { resolvePermissions } from '@/lib/connectors/permissions';
 import { FailoverError, absorbClientCooldowns, classifyModelError, createFailoverModel, describeShort, getChain, type ModelNode } from '@/lib/failover';
@@ -30,6 +31,8 @@ interface Body {
   /** Connectors Mode switches and the connections tagged with @ in the last message. */
   connectorControls?: unknown;
   localBrain?: unknown;
+  /** Passages from the user's own documents (chosen in the browser). */
+  knowledge?: unknown;
   mentions?: unknown;
   persona?: string;
   memory?: unknown;
@@ -145,6 +148,7 @@ export async function POST(req: Request): Promise<Response> {
     mcp: mcpTools,
     controls: normalizeControls(body.connectorControls),
     mentions: cleanMentions(body.mentions),
+    knowledge: cleanKnowledge(body.knowledge),
     mcpSummary: mcpSummary(mcpFound, mcpTools),
     def: customDef,
     extraGroups: archiveInChat && !custom && ['coder', 'researcher', 'study'].includes(agentId) ? ['files'] : [],
