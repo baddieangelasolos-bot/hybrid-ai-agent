@@ -86,7 +86,7 @@ Voice typing uses the browser speech engine by default; switch to Whisper (Groq)
 
 ## December 2026 upgrade (EDITH)
 
-The app is called EDITH. The full plan is in `TODO.md` (progress board at the top); the original plan files are in `docs/plans/`.
+The app is called EDITH. The full plan and everything an assistant needs is in the `claude/` folder (start with `claude/README.md`; to-do list in `claude/TODO.md`, original plans in `claude/plans/`).
 
 ### More model providers (all optional, free tiers)
 

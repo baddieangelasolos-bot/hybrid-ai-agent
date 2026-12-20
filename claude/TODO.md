@@ -1,19 +1,21 @@
 # EDITH UPGRADE TODO (the single list of everything left to build)
 
-Merged from the owner's three plan files (kept word for word in `docs/plans/`):
-- **D** = `docs/plans/D-draft-plan-11-tasks.md` (Draft Plan, 11 tasks)
-- **U** = `docs/plans/U-upgrade-plan-v3.md` (Upgrade Plan v3, phases 0-12 + acceptance checklist)
-- **C** = `docs/plans/C-cli-and-edith-code-master-plan.md` (EdithCLI + Edith Code master plan, 8 parts)
+Merged from the owner's three plan files (kept word for word in `claude/plans/`):
+- **D** = `claude/plans/D-draft-plan-11-tasks.md` (Draft Plan, 11 tasks)
+- **U** = `claude/plans/U-upgrade-plan-v3.md` (Upgrade Plan v3, phases 0-12 + acceptance checklist)
+- **C** = `claude/plans/C-cli-and-edith-code-master-plan.md` (EdithCLI + Edith Code master plan, 8 parts)
 
 Nothing from the plans was dropped. This file turns every requirement into a checkbox. If a line here is ever shorter than the plan, the plan wins: open the plan section named in the task's `Source:` line.
 
 ## HOW TO USE THIS FILE (any AI assistant, any new chat)
+This file lives in the `claude/` folder. Start with `claude/README.md`; the rules are in `claude/RULES.md`, the working style in `claude/AUTONOMOUS.md`, the overall state in `claude/HANDOVER.md`. Updating this file after every task is mandatory (see `claude/README.md`, "Keeping this folder alive").
+
 1. Read ONLY the "PROGRESS BOARD" below (cheap). Do NOT read the whole file or the whole repo.
-2. Take the first unchecked task. Read only that task's section: `grep -n '^## T' TODO.md` then `sed -n 'A,Bp' TODO.md`. Then the matching row of `ARCHITECTURE.md` section 2 ("Where to edit for X"). Open only the source files you need (`grep -n`, `sed -n`).
+2. Take the first unchecked task. Read only that task's section: `grep -n '^## T' claude/TODO.md` then `sed -n 'A,Bp' claude/TODO.md`. Then the matching row of `claude/BLUEPRINT.md` section 2 ("Where to edit for X"). Open only the source files you need (`grep -n`, `sed -n`).
 3. Work on a branch `feat/<task-id>-<slug>` from the latest `main`. Never push to `main` directly without the flow in `CLAUDE.md` (tsc, build, E2E, Vercel preview READY, fast-forward, production READY).
 4. Tick boxes as parts are really done: `[x]` = built, tested, merged, production READY. `[~]` = partly done (write what is left in the same line). Never tick a box you did not verify. Things that need the owner's phone or accounts stay `[~]` until the owner confirms.
-5. After each task: tick the board row, tick the sub-boxes, add ONE line to "SESSION LOG" at the bottom (date, task id, commit sha, what was NOT tested), update "Known state" in `ARCHITECTURE.md` (2-3 lines), commit. Then report to the owner in 3 short lines and ask "next?" (if the owner says "keep going", continue with the next task without asking until told to stop).
-6. Handover to a new chat: attach the newest HANDOVER file + this `TODO.md` (and the repo's `CLAUDE.md`/`ARCHITECTURE.md`). The board + session log tell the next chat exactly what is done and what is not.
+5. After each task: tick the board row, tick the sub-boxes, add ONE line to "SESSION LOG" at the bottom (date, task id, commit sha, what was NOT tested), update "Known state" in `claude/BLUEPRINT.md` (2-3 lines), commit. Then report to the owner in 3 short lines and ask "next?" (if the owner says "keep going", continue with the next task without asking until told to stop).
+6. Handover to a new chat: attach the newest HANDOVER file + this `claude/TODO.md` (and the repo's `CLAUDE.md`/`claude/BLUEPRINT.md`). The board + session log tell the next chat exactly what is done and what is not.
 
 Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified.
 
@@ -153,7 +155,7 @@ Do not overlap with T43; T43 adds the new glass look on top.
 ## T05 Housekeeping
 Source: HANDOVER v20 items 6-7.
 - [ ] Privacy and Terms still say "Hybrid AI Agent" on purpose (Google OAuth consent screen). Ask the owner once (Q5); rename only on a yes.
-- [ ] `CLAUDE.md` mention of `TODO.md` is valid again (this file). Keep it.
+- [ ] `CLAUDE.md` mention of `claude/TODO.md` is valid again (this file). Keep it.
 - [ ] Split files over ~15 KB: AppProviders ~34K, ConnectorsDrawer ~30K, failover ~28K, github.ts, MessageView, settings pages, storage.ts.
 - [ ] CI `tsc --noEmit` (`.github` protected: owner's yes, Q6). Note: `typecheck` script already exists in `package.json`.
 - [x] Removed the unused `EXPERIMENTAL_LAB_MODEL` field from the Connectors form (the env name stays allowed).
@@ -177,7 +179,7 @@ Source: U Phase 0, U part A, C 4.1-4.2, C 5.10.
   - Taskbar, Coding Sessions, Browser Agent, notifications: REAL, not in `PAGES` (`components/AppShell.tsx`). -> T22, T23, T37, T24.
 - [x] Already satisfied (do not duplicate): connector permissions `lib/connectors/permissions.ts`; slash commands `lib/skills.ts`; MCP `lib/mcp.ts`; whiteboard/memory `lib/board.ts`; provider switches (T08b); approval flow `toolApproval` in `lib/tools/index.ts`.
 - [x] Orchestrator tool loop PROVEN by `tests/tool-loop.test.ts` (3 tests, run `pnpm test`): tool executes, result is sent back to the model, final answer returned; `maxSteps` stops a runaway loop; a throwing tool does not crash the run. Loop = `ToolLoopAgent` + `isStepCount` in `lib/orchestrator.ts`; no second orchestrator needed.
-- [x] Change plan (files each big task will touch; read ARCHITECTURE.md for the rest):
+- [x] Change plan (files each big task will touch; read claude/BLUEPRINT.md for the rest):
   - T21 task engine: new `lib/tasks/` (types, state machine, store adapter), `app/api/tasks/*`, hooks into `app/api/chat/route.ts`.
   - T22/T23: `components/AppShell.tsx` PAGES, new `app/(app)/tasks`, `app/(app)/coding`.
   - T26-T33: new top-level `runner/` (phone side) + `app/api/cli/*`, `app/api/devices/*`; reuse `lib/tasks`.
@@ -530,7 +532,7 @@ Ruling: glass is added ON TOP of the owner-approved "aperture" design, not a rep
 ## T44 Docs and README
 Source: D task 8 (docs), D rule 5, U Phase 12, C 8.
 - [ ] README + docs describe new architecture, env-var names (never values), modes, skills, workflows, setup, free-provider limits, task recovery, browser-agent safety, rollback, DB/storage migration + rollback, Taskbar/Coding Sessions/Browser Agent usage guide, security review summary, Termux/Cloudflare owner steps.
-- [ ] `ARCHITECTURE.md` "Where to edit for X" table and file map updated for every new module.
+- [ ] `claude/BLUEPRINT.md` "Where to edit for X" table and file map updated for every new module.
 
 ## T45 Final release gate
 Source: U Phase 12 "Before release", U part 7 checklist, U part K, C 7.3.
@@ -550,4 +552,4 @@ Source: U Phase 12 "Before release", U part 7 checklist, U part K, C 7.3.
 ---
 ## SESSION LOG (one line per finished task; newest last)
 - 2026-12-15: T01 PARTLY done (branch fix/t01-mistral-retired-models): removed retired/retiring Mistral ids `magistral-medium-latest`, `magistral-small-latest` (retired 2026-07-31) and `codestral-latest` (retires 2026-12-31) from `lib/models.ts` + `lib/agents.ts` chains; tsc, build, E2E 42/42 pass locally. NOT tested: live Health (cannot log in to vercel.app from the sandbox; needs owner screenshot), gpt-6-luna / deepseek-v4.1-flash-1017 / GLM-5.3 live status.
-- 2026-12-15: this file created from the three plan files (originals in `docs/plans/`). No upgrade built yet. Handover v20 state: `main` = `606c7a0`, production READY.
+- 2026-12-15: this file created from the three plan files (originals in `claude/plans/`). No upgrade built yet. Handover v20 state: `main` = `606c7a0`, production READY.
