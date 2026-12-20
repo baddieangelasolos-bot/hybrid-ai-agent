@@ -49,7 +49,7 @@ Needs the OWNER before I can continue (ask ONE at a time, plain words):
 - T09/T10: choose the free durable database (Q3). Blocks T10, T21-T25, T29.
 - T13 and T12-follow-ups in `lib/security.ts`/`lib/auth.ts`: protected files, need the owner's yes (Q6).
 - T26-T35: first Q1 (allow the phone runner to run model-proposed commands after approval) and the owner's Cloudflare/Termux steps (Q8).
-FREE to start without the owner (pick in this order): T39 memory categories, T38 voice/image fallbacks check, T40 SDK bridges (TS ones), T43 UI glass pass, T44 docs.
+FREE to start without the owner (pick in this order): T39 memory categories, T38 voice/image fallbacks check, T40 SDK bridges (TS ones), T44 docs (final pass).
 Lessons for any assistant: after every merge run `git checkout -B <branch> origin/main` (a stale local `main` caused 3 rebases); push to a NEW branch name instead of force-pushing; the Playwright E2E scripts fake the chat stream with `route.fulfill` (see `e2e/memory-save.py`), so no real model key is needed.
 
 ## PROGRESS BOARD (tick here AND in the task section)
@@ -112,7 +112,7 @@ Lessons for any assistant: after every merge run `git checkout -B <branch> origi
 - [ ] T40 Hybrid SDK architecture (11 SDKs)
 - [~] T41 `skills/` folder + Cloudflare Worker edge filtering + free CLIs (D7)
 - [x] T42 Zero-cost RAG system (D8)
-- [ ] T43 Full UI upgrade: glassmorphism, bento, spring motion, contrast controls (D8)
+- [x] T43 Full UI upgrade: glassmorphism, bento, spring motion, contrast controls (D8)
 - [~] T44 Docs and README (kept up to date after every task; final pass at the end) for everything
 - [ ] T45 Final release gate (U part 7 checklist + C acceptance)
 
@@ -519,11 +519,13 @@ Source: D task 8 (RAG), T19 blueprints. New page `/knowledge` ("Knowledge" in th
 - [x] Tests: `tests/rag.test.ts` (7), `e2e/knowledge.py` (8, embedding service and chat reply faked).
 - [ ] Not verified live: the three embedding services' real replies (formats written from their public docs; the sandbox cannot reach them). PDF files are not read yet (paste the text). NVIDIA RAG blueprints from T19 were not used.
 
-## T43 Full UI upgrade
-Source: D task 8 (UI). Decision Q7. Work on top of the existing "aperture" system in `app/globals.css`.
-- [ ] Dark glassmorphism / translucent layers, light-catcher borders, ambient color depth, bento-style layouts, spring/motion-physics micro-interactions, accessible contrast controls, fast on mobile (mind blur cost; reduced-motion).
-- [ ] Apply to every page including new ones (Taskbar, Coding Sessions, Browser Agent, notifications); light theme too.
-- [ ] Screenshot check dark + light + phone width; E2E still green.
+## T43 Full UI upgrade  (DONE 2026-12-16)
+Source: D task 8 (UI). Decision Q7. Files: end of `app/globals.css` ("glass depth layer"), `lib/settings.ts` (`glass`, `highContrast`), `app/layout.tsx` boot script, Appearance section.
+Ruling: glass is added ON TOP of the owner-approved "aperture" design, not a replacement (Q7 proposal; the owner did not object) - costs a restyle if a full glass redesign was wanted.
+- [x] Translucent cards with a light-catcher top edge (inset highlight), soft ambient accent glow in the background, bento starter grid (first tile wide on roomy screens), spring-physics presses (`--spring` overshoot) on buttons, starters and provider rows; header keeps blur+saturate, cards use translucency WITHOUT blur (cheaper on phones).
+- [x] Accessible controls (Settings > Appearance): "Glass look" off = plain solid surfaces and no blur; "High contrast" = stronger text and borders (dark and light); both apply before first paint (boot script); `prefers-reduced-transparency` and reduce-motion are honoured.
+- [x] Checked by screenshot at phone width: dark, light, high contrast, glass off (Health page + chat home). `e2e/appearance.py` (5 checks).
+- [ ] Not checked: other pages one by one in light + high contrast; real-phone frame rate (blur on header/sheets remains).
 
 ## T44 Docs and README
 Source: D task 8 (docs), D rule 5, U Phase 12, C 8.

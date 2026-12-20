@@ -32,7 +32,7 @@ export const viewport: Viewport = {
 };
 
 /** Runs before first paint so the saved theme never flashes. */
-const BOOT = `(function(){try{var s=JSON.parse(localStorage.getItem('hya:settings')||'{}');var t=s.theme||'dark';if(t==='system')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';var d=document.documentElement;d.dataset.theme=t;var a=s.accent;if(!a||a==='indigo'||a==='amber')a='signal';d.dataset.accent=a;d.dataset.font=s.fontScale||'md';if(s.reduceMotion)d.dataset.motion='off';var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',t==='dark'?'#0a0c10':'#f2f3f6');}catch(e){document.documentElement.dataset.theme='dark'}})();`;
+const BOOT = `(function(){try{var s=JSON.parse(localStorage.getItem('hya:settings')||'{}');var t=s.theme||'dark';if(t==='system')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';var d=document.documentElement;d.dataset.theme=t;var a=s.accent;if(!a||a==='indigo'||a==='amber')a='signal';d.dataset.accent=a;d.dataset.font=s.fontScale||'md';if(s.reduceMotion)d.dataset.motion='off';if(s.glass===false)d.dataset.glass='off';if(s.highContrast)d.dataset.contrast='high';var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',t==='dark'?'#0a0c10':'#f2f3f6');}catch(e){document.documentElement.dataset.theme='dark'}})();`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

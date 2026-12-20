@@ -48,6 +48,8 @@ function AppearanceSection() {
         <Row label='Text size' stack>
           <Seg value={s.fontScale} onChange={set('fontScale')} options={[{ id: 'sm', label: 'Small' }, { id: 'md', label: 'Medium' }, { id: 'lg', label: 'Large' }]} />
         </Row>
+        <Row label='Glass look' hint='Translucent layers and soft glow. Turn off for plain surfaces (faster on older phones).'><Toggle on={s.glass} onChange={set('glass')} label='Glass look' /></Row>
+        <Row label='High contrast' hint='Stronger text and borders'><Toggle on={s.highContrast} onChange={set('highContrast')} label='High contrast' /></Row>
         <Row label='Reduce motion' hint='Turns off animations'><Toggle on={s.reduceMotion} onChange={set('reduceMotion')} label='Reduce motion' /></Row>
       </Section>
     </>

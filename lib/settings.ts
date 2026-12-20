@@ -40,6 +40,10 @@ export interface Settings {
   localBrain: LocalBrain;
   /** Use your Knowledge documents in chats (only matters when you added documents). */
   knowledgeEnabled: boolean;
+  /** Glass look: translucent layers, light edges, ambient glow. Off = plain solid surfaces (also faster on old phones). */
+  glass: boolean;
+  /** Stronger text and borders for easier reading. */
+  highContrast: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -66,6 +70,8 @@ export const DEFAULT_SETTINGS: Settings = {
   connectors: DEFAULT_CONTROLS,
   localBrain: DEFAULT_LOCAL_BRAIN,
   knowledgeEnabled: true,
+  glass: true,
+  highContrast: false,
 };
 
 export const SETTINGS_KEY = 'hya:settings';
@@ -78,7 +84,7 @@ export function sanitizeSettings(s: Settings): Settings {
   const agent: AgentKey = isBuiltinAgent(s.agent) || customAgents.some((c) => c.id === s.agent) ? s.agent : 'auto';
   const accent: AccentPref = s.accent === 'indigo' || s.accent === 'amber' || !s.accent ? 'signal' : s.accent;
   const disabledProviders = Array.isArray(s.disabledProviders) ? [...new Set(s.disabledProviders.filter((p) => typeof p === 'string' && p in PROVIDER_LABEL))] : [];
-  return { ...s, accent, commands, customAgents, agent, disabledProviders, connectors: normalizeControls(s.connectors), localBrain: normalizeLocalBrain(s.localBrain), knowledgeEnabled: s.knowledgeEnabled !== false };
+  return { ...s, accent, commands, customAgents, agent, disabledProviders, connectors: normalizeControls(s.connectors), localBrain: normalizeLocalBrain(s.localBrain), knowledgeEnabled: s.knowledgeEnabled !== false, glass: s.glass !== false, highContrast: s.highContrast === true };
 }
 
 export function loadSettingsLocal(): Settings {
@@ -111,6 +117,10 @@ export function applyTheme(s: Settings): void {
   d.dataset.font = s.fontScale;
   if (s.reduceMotion) d.dataset.motion = 'off';
   else delete d.dataset.motion;
+  if (s.glass === false) d.dataset.glass = 'off';
+  else delete d.dataset.glass;
+  if (s.highContrast) d.dataset.contrast = 'high';
+  else delete d.dataset.contrast;
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#0a0c10' : '#f2f3f6');
 }
 
