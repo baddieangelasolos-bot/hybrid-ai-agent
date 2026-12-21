@@ -157,7 +157,7 @@ Do not overlap with T43; T43 adds the new glass look on top.
 Source: HANDOVER v20 items 6-7.
 - [ ] Privacy and Terms still say "Hybrid AI Agent" on purpose (Google OAuth consent screen). Ask the owner once (Q5); rename only on a yes.
 - [ ] `CLAUDE.md` mention of `claude/TODO.md` is valid again (this file). Keep it.
-- [ ] Split files over ~15 KB: AppProviders ~34K, ConnectorsDrawer ~30K, failover ~28K, github.ts, MessageView, settings pages, storage.ts.
+- [~] Split files over ~15 KB. DONE 2026-12-21: AppProviders 43K -> AppProviders 10K + ChatEngine 27K + appContext 5K + LoginScreen 2K; failover 33K -> failover 24K + failover-errors 6K + failover-ledger 4K (old import paths still work through re-exports). Left: ChatEngine 27K, failover 24K, ConnectorsDrawer 34K, tools/github.ts 19K, MessageView 18K, health page 18K, settings env page 17K, Composer 17K, settings [section] 16K, storage.ts 15K.
 - [ ] CI `tsc --noEmit` (`.github` protected: owner's yes, Q6). Note: `typecheck` script already exists in `package.json`.
 - [x] Removed the unused `EXPERIMENTAL_LAB_MODEL` field from the Connectors form (the env name stays allowed).
 
@@ -562,3 +562,4 @@ Source: U Phase 12 "Before release", U part 7 checklist, U part K, C 7.3.
 - 2026-12-15: this file created from the three plan files (originals in `claude/plans/`). No upgrade built yet. Handover v20 state: `main` = `606c7a0`, production READY.
 - 2026-12-21: T40 BUILT (branch feat/t40-sdk-bridges): SDK registry + native bridges (flow, guard, structured, pyworker) + Delegate tool for the Lead; no new dependency; 89 unit tests and 7 browser scripts green locally. Open: Eve, Python worker service, real-model Delegate check.
 - 2026-12-21: T04 partly done on main (visible text and layout fixes on 5 pages; see its RESULT line).
+- 2026-12-21: T05 file splits started on main: AppProviders and failover split with no behavior change (89 unit, 7 browser scripts green).

@@ -5,7 +5,7 @@ Part of the `claude/` folder (start with `claude/README.md`). Sections 1-7 are h
 Private, installable (PWA) multi-agent AI assistant on Vercel's free tier. Next.js 16 App Router, React 19, TypeScript, Tailwind 4, AI SDK 7 (`ai`, `@ai-sdk/google`, `@ai-sdk/groq`, `@ai-sdk/openai-compatible`, `@ai-sdk/react`), zod 4, fflate (zip). Single-password login (`APP_PASSWORD`, cookie session, `lib/auth.ts`). CI and Vercel use pnpm (`pnpm-lock.yaml` must match `package.json`).
 
 ## 1. How one chat message flows
-1. Browser: `components/AppProviders.tsx` (`ChatEngine`) builds the request in `prepareSendMessagesRequest`: messages (slash commands expanded), agent, custom agent definition, saved model chains, thinking levels, memory, profile, whiteboard, permissions, cooldowns.
+1. Browser: `components/ChatEngine.tsx` (rendered by `components/AppProviders.tsx`) builds the request in `prepareSendMessagesRequest`: messages (slash commands expanded), agent, custom agent definition, saved model chains, thinking levels, memory, profile, whiteboard, permissions, cooldowns.
 2. `app/api/chat/route.ts` `POST`: `requireAuth` -> validate body and custom agent -> choose the agent (`normalizeAgent`, or `routeIntent` in `lib/router.ts` when "auto") -> MCP discovery if the agent has MCP -> `planAgent` in `lib/orchestrator.ts` (tool groups -> `buildToolsFor` in `lib/tools/index.ts`, system prompt via `lib/capabilities.ts`, persona, profile, memory) -> `getChain` in `lib/failover.ts` (health ledger, quota cooldowns, first-token timeout) -> `createFailoverModel` -> `instantiateAgent` -> streamed response.
 3. Tools return an approval request when risky; `components/ApprovalModal.tsx` shows Approve/Deny and nothing runs until the person decides.
 4. `components/MessageView.tsx` renders the reply; finished chats are saved through `lib/storage.ts` (Drive first, IndexedDB fallback).
@@ -28,17 +28,17 @@ Private, installable (PWA) multi-agent AI assistant on Vercel's free tier. Next.
 | Approve / Deny popup, tool trace | components/ApprovalModal.tsx, components/AgentTraceAccordion.tsx |
 | Settings screens | app/(app)/settings/**, lib/settings.ts, components/SettingsUI.tsx |
 | Storage, Drive sync, Google OAuth | lib/storage.ts, lib/drive.ts, app/api/storage/route.ts, app/api/oauth/google/* |
-| Memory, profile (verified save, categories, relevant retrieval) | lib/memory.ts, lib/profile.ts, lib/tools/core.ts (`saveMemoryFact` runs in the browser: components/AppProviders.tsx `onToolCall`) |
+| Memory, profile (verified save, categories, relevant retrieval) | lib/memory.ts, lib/profile.ts, lib/tools/core.ts (`saveMemoryFact` runs in the browser: components/ChatEngine.tsx `onToolCall`) |
 | Voice and transcription | lib/voice.ts, app/api/transcribe/route.ts |
 | Image generation | lib/image.ts, lib/tools/image.ts |
 | Quizzes and flashcards | lib/tools/study.ts, components/StudyCards.tsx |
-| Model health screen | app/(app)/health/page.tsx, app/api/health/*, lib/useHealth.ts, ledger in lib/failover.ts |
+| Model health screen | app/(app)/health/page.tsx, app/api/health/*, lib/useHealth.ts, ledger in lib/failover-ledger.ts |
 | Self-Modifier (edits this repo, pinned) | lib/selfmod.ts, lib/tools/selfmod.ts, app/api/selfmod/route.ts, app/(app)/settings/self-modifier/page.tsx |
 | Security rules, protected files, SSRF | lib/security.ts; outgoing calls: lib/safe-fetch.ts (`safeFetch`, `assertPublicUrl`) |
 | Connectors Mode (`@`, Built-In/Zapier modes, per-connection switch) | lib/connectors/modes.ts, lib/tools/index.ts (`buildToolsFor`), components/Composer.tsx (`@` menu), components/ConnectorsDrawer.tsx |
 | Local Brain | lib/localbrain.ts, lib/failover.ts (`createLocalNode`), components/LocalBrainCard.tsx, app/api/health/local/route.ts |
 | Web search and page reading | lib/research/search.ts, lib/research/reader.ts, lib/tools/web.ts |
-| Error classes, provider policy | lib/failover.ts (`classifyModelError`: quota, auth, model, overloaded, network, timeout, billing, invalid) |
+| Error classes, provider policy | lib/failover-errors.ts (`classifyModelError`: quota, auth, model, overloaded, network, timeout, billing, invalid) |
 | Skills (file-based, edge filtering) | skills/*.md, lib/skillstore.ts, lib/tools/skills.ts, workers/skills/ (Cloudflare Worker) |
 | Knowledge / RAG (documents, embeddings, search) | lib/rag/*.ts, app/api/embed, app/api/knowledge/read, app/(app)/knowledge/page.tsx; retrieval runs in the browser (`retrieve` in lib/rag/store.ts, called from components/AppProviders.tsx) |
 | Tests | tests/*.test.ts (`pnpm test`), e2e/*.py (Playwright, chat reply faked) |
@@ -139,7 +139,8 @@ Browser keeps settings (`hya:settings`), cooldowns, profile, whiteboard and the 
 **components/**
 - `. placeholder` - 
 - `AgentTraceAccordion.tsx` - ToolPartLike, toolNameOf, ApprovalCard
-- `AppProviders.tsx` (40K) - AppCtx, useApp, RouteInfo
+- `AppProviders.tsx` (10K, provider + data loading), `appContext.tsx` (AppCtx, useApp, chat contexts and hooks), `ChatEngine.tsx` (chat request, tool calls, threads), `LoginScreen.tsx` (login + splash). Everything is still exported from `AppProviders.tsx`.
+- `lib/failover.ts` (24K) keeps node factory, chain builder and `createFailoverModel`; `failover-errors.ts` has error kinds and classification, `failover-ledger.ts` the cooldown ledger; all re-exported from `failover.ts`.
 - `AppShell.tsx` (12K) - Hamburger at the left of every header. Opens the navigation drawer.
 - `ApprovalModal.tsx` - ApprovalModal
 - `ChatScreen.tsx` (10K) - ChatScreen
