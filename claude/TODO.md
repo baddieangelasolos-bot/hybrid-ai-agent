@@ -33,12 +33,12 @@ Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified.
 - Plain words for the owner, ONE question at a time, no jargon walls.
 
 ## DECISIONS NEEDED FROM THE OWNER (ask one at a time, only when the task reaches it)
-- Q1 (before T26): CLAUDE.md says "No tool may run arbitrary code or build shell commands from model input". EdithCLI runs model-proposed commands, but only on the owner's own phone, only after approval, never on Vercel. Proposed: keep the rule for the server, add one line allowing the device-bound runner. Needs the owner's yes.
+- Q1 (before T26): CLAUDE.md says "No tool may run arbitrary code or build shell commands from model input". EdithCLI runs model-proposed commands, but only on the owner's own phone, only after approval, never on Vercel. Proposed: keep the rule for the server, add one line allowing the device-bound runner. Needs the owner's yes. DECIDED 2026-12-21 by the owner: NO. The rule "no tool may run arbitrary code or build shell commands from model input" stays everywhere, including the phone. So T26-T35 (phone runner, coding sessions that run commands) cannot be built as written; they need a redesign without command execution or must be dropped. Ask the owner which later. Also: `smolagents` (runs model-written code) stays unused in T40.
 - Q2 (T08): DECIDED 2026-12-16 by the owner: keep ALL model providers (DeepSeek included) in EDITH and give each provider an on/off switch (T08b). DeepSeek currently has no balance ("Insufficient Balance"), so it fails and the chain moves on; the owner can switch it off. T08 must still never ADD a paid model by automatic fallback.
-- Q3 (T09): which free durable database (decide after checking current free plans: Supabase, Neon, Cloudflare D1/KV, Upstash, etc.). I recommend, the owner approves.
+- Q3 (T09): which free durable database (decide after checking current free plans: Supabase, Neon, Cloudflare D1/KV, Upstash, etc.). I recommend, the owner approves. DECIDED 2026-12-21 by the owner: Cloudflare D1 (my recommendation was Neon; the owner chose D1). Facts checked 2026-12-21 for the Workers Free plan: 500 MB per database, 5 GB per account, 10 databases, 5 million rows read and 100,000 rows written per day (queries fail after that until 00:00 UTC), Time Travel restore 7 days, at most 50 queries per Worker call. Vercel reaches D1 only through Cloudflare's web API (needs an account id, a database id and an API token, owner-side steps Q8) or a small Cloudflare Worker in front. Never call this unlimited.
 - Q4 (now): U says work on branch `edith-upgrade-v3`. The existing `main` is already the permanent state, so I use one branch per task off `main` and leave `edith-upgrade-v3` alone (never delete it). Assumed yes unless the owner objects.
 - Q5 (T05): rename Privacy/Terms pages from "Hybrid AI Agent" to EDITH? (must match the Google OAuth consent screen). Ask once.
-- Q6 (T05, T11, T13): edits to `.github` and auth files need a yes.
+- Q6 (T05, T11, T13): edits to `.github` and auth files need a yes. DECIDED 2026-12-21 by the owner: YES for `.github` and auth files when a task needs it (still say what changed in the commit message).
 - Q7 (T43): D asks for glassmorphism; the owner approved the "aperture" redesign (graphite + signal amber). Proposed: add glass layers, light-catcher borders, bento layout on top of aperture instead of replacing it.
 - Q8 (T20, T28, T41): owner-side steps I cannot do: Cloudflare account/domain/tunnel, Cloudflare Worker + KV, Ollama on a PC, Termux/Ubuntu setup on the phone. I give exact steps, never ask for secrets in chat.
 - Q9 (note): earlier the owner said "do not port old v3 features from `archive/main-before-restore`". These plans now ask for the same features. The plans are the latest instruction: build them fresh on current `main`. The archive branch may be read for ideas only. Never copy `lib/tools/code.ts` / `typescript.ts` (arbitrary code from model input).
@@ -47,10 +47,10 @@ Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified.
 DONE and live (`main`): T01, T06, T07, T08, T08b, T12, T14-T17, T36, T38, T39, T41 (Worker not deployed), T42, T43; T40 BUILT on branch `feat/t40-sdk-bridges` (after merge it is live; see its RESULT block). BUILT, waiting for the owner to test with real accounts: T19 (NVIDIA key), T20 (Ollama + tunnel). Tests: `npx tsx --test tests/*.test.ts` (89 unit), `e2e/*.py` (smoke 42 + 6 more scripts), all green locally.
 Needs the OWNER before I can continue (ask ONE at a time, plain words):
 - T02/T03: owner tests install + a real chat that uses a whiteboard note / "remember ..." (live checks I cannot do from the sandbox).
-- T05: yes/no to rename Privacy/Terms to EDITH (Q5); yes to edit `.github` (CI, Q6).
-- T09/T10: choose the free durable database (Q3). Blocks T10, T21-T25, T29.
+- T05: yes/no to rename Privacy/Terms to EDITH (Q5). (Q6 `.github` edits: answered YES.)
+- T09/T10: Q3 is decided (Cloudflare D1). They start once the owner does the Cloudflare steps (D1 database + API token, never pasted in chat). Blocks T10, T21-T25, T29.
 - T13 and T12-follow-ups in `lib/security.ts`/`lib/auth.ts`: protected files, need the owner's yes (Q6).
-- T26-T35: first Q1 (allow the phone runner to run model-proposed commands after approval) and the owner's Cloudflare/Termux steps (Q8).
+- T26-T35: Q1 was answered NO (no model-proposed shell commands anywhere), so these need a redesign or must be dropped; ask the owner.
 FREE to start without the owner (pick in this order): T04 polish pass, T05 file splits and housekeeping, T44 docs (final pass). T40 leftovers wait for the owner (Eve -> Q3/T21, Python worker -> a host + Q1). Everything else is blocked on the owner's answers above.
 Lessons for any assistant: after every merge run `git checkout -B <branch> origin/main` (a stale local `main` caused 3 rebases); push to a NEW branch name instead of force-pushing; the Playwright E2E scripts fake the chat stream with `route.fulfill` (see `e2e/memory-save.py`), so no real model key is needed.
 
@@ -158,7 +158,7 @@ Source: HANDOVER v20 items 6-7.
 - [ ] Privacy and Terms still say "Hybrid AI Agent" on purpose (Google OAuth consent screen). Ask the owner once (Q5); rename only on a yes.
 - [ ] `CLAUDE.md` mention of `claude/TODO.md` is valid again (this file). Keep it.
 - [~] Split files over ~15 KB. DONE 2026-12-21: AppProviders 43K -> AppProviders 10K + ChatEngine 27K + appContext 5K + LoginScreen 2K; failover 33K -> failover 24K + failover-errors 6K + failover-ledger 4K (old import paths still work through re-exports). Left: ChatEngine 27K, failover 24K, ConnectorsDrawer 34K, tools/github.ts 19K, MessageView 18K, health page 18K, settings env page 17K, Composer 17K, settings [section] 16K, storage.ts 15K.
-- [ ] CI `tsc --noEmit` (`.github` protected: owner's yes, Q6). Note: `typecheck` script already exists in `package.json`.
+- [x] CI `tsc --noEmit` (`.github` protected: owner's yes, Q6). Done 2026-12-21: `ci.yml` now runs `npm run typecheck` and `npm test` before the build. Note: `tsx` is not in package.json, so `npm test` fetches it with `npx` unpinned; pin it as a devDependency later (updates the lockfile). Note: `typecheck` script already exists in `package.json`.
 - [x] Removed the unused `EXPERIMENTAL_LAB_MODEL` field from the Connectors form (the env name stays allowed).
 
 ---
@@ -217,7 +217,7 @@ Source: owner request 2026-12-16 (not in the plans). DONE in `feat/t08b-provider
 
 ## T09 Durable storage adapter + free database decision
 Source: U Phase 2 "Free-tier deployment behavior", U Phase 11, U part 5.
-- [ ] Check CURRENT free plans (limits, region, config) of candidate stores; recommend one; owner decides (Q3). Never call a free tier unlimited.
+- [x] Check CURRENT free plans (limits, region, config) of candidate stores; recommend one; owner decides (Q3). Done 2026-12-21: Neon, Supabase and D1 compared; the owner chose Cloudflare D1 (limits in the Q3 line above). Never call a free tier unlimited.
 - [ ] Storage adapter interface (replaceable); keep existing IndexedDB/device storage and Google Drive backup as fallback; clear limits.
 - [ ] If the durable store is down: degrade safely and say so.
 - [ ] Owner-side setup steps written without secret values; new env-var names documented.
@@ -563,3 +563,4 @@ Source: U Phase 12 "Before release", U part 7 checklist, U part K, C 7.3.
 - 2026-12-21: T40 BUILT (branch feat/t40-sdk-bridges): SDK registry + native bridges (flow, guard, structured, pyworker) + Delegate tool for the Lead; no new dependency; 89 unit tests and 7 browser scripts green locally. Open: Eve, Python worker service, real-model Delegate check.
 - 2026-12-21: T04 partly done on main (visible text and layout fixes on 5 pages; see its RESULT line).
 - 2026-12-21: T05 file splits started on main: AppProviders and failover split with no behavior change (89 unit, 7 browser scripts green).
+- 2026-12-21: owner answered Q3 = Cloudflare D1, Q1 = NO, Q6 = YES. CI now runs typecheck and unit tests.
