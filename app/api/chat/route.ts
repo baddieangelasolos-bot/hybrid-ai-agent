@@ -9,6 +9,8 @@ import { FailoverError, absorbClientCooldowns, classifyModelError, createFailove
 import { estimateTokens, historyChars, prepareHistory } from '@/lib/history';
 import { errMsg, json } from '@/lib/http';
 import { instantiateAgent, planAgent } from '@/lib/orchestrator';
+import { wantsDelegation } from '@/lib/sdk/delegate';
+import { chatDelegateHost } from '@/lib/sdk/delegate-host';
 import { normalizePersona } from '@/lib/personas';
 import { routeIntent, wantsMemoryTool } from '@/lib/router';
 import { redactSecrets } from '@/lib/security';
@@ -143,12 +145,14 @@ export async function POST(req: Request): Promise<Response> {
   const mcpServers = (customDef ?? AGENTS[agentId]).tools.includes('mcp') ? listMcpServers().filter((s) => (permissionsResolved['mcp:' + s.id] ?? 'ask') !== 'blocked' && connectorAllowed('mcp:' + s.id, normalizeControls(body.connectorControls))) : [];
   const mcpFound = mcpServers.length > 0 ? await discoverMcp(mcpServers) : [];
   const mcpTools = mcpEntries(mcpFound);
+  const disabled = Array.isArray(body.disabledProviders) ? body.disabledProviders.filter((p): p is string => typeof p === 'string' && p in PROVIDER_LABEL) : [];
   const plan = planAgent({
     agent: agentId,
     mcp: mcpTools,
     controls: normalizeControls(body.connectorControls),
     mentions: cleanMentions(body.mentions),
     knowledge: cleanKnowledge(body.knowledge),
+    delegate: agentId === 'auto' && !custom && wantsDelegation(userText) ? chatDelegateHost({ disabled, local: normalizeLocalBrain(body.localBrain), rotation: typeof body.rotation === 'number' ? body.rotation : 0, chains: body.chains && typeof body.chains === 'object' ? (body.chains as Record<string, unknown>) : undefined }) : undefined,
     mcpSummary: mcpSummary(mcpFound, mcpTools),
     def: customDef,
     extraGroups: archiveInChat && !custom && ['coder', 'researcher', 'study'].includes(agentId) ? ['files'] : [],
@@ -175,7 +179,6 @@ export async function POST(req: Request): Promise<Response> {
   const history = prepareHistory(messages, { keepTools, maxMessages: tight ? 10 : 24, maxChars: tight ? 12000 : 120000 });
   const estTokens = plan.baseTokens + estimateTokens(historyChars(history));
 
-  const disabled = Array.isArray(body.disabledProviders) ? body.disabledProviders.filter((p): p is string => typeof p === 'string' && p in PROVIDER_LABEL) : [];
   const chain = getChain({
     agent: agentId,
     disabled,

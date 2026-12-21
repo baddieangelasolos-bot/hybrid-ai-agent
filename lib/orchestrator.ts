@@ -9,6 +9,7 @@ import { buildToolsFor, type Toolset } from './tools';
 import type { Permission, Persona } from './types';
 import type { ConnectorControls } from './connectors/modes';
 import { knowledgeBlock, type KnowledgePassage } from './rag/prompt';
+import { makeDelegateTool, type DelegateHost } from './sdk/delegate';
 
 export interface PlanInput {
   agent: AgentId;
@@ -40,6 +41,8 @@ export interface PlanInput {
   mentions?: string[];
   /** Passages from the user's own documents (Knowledge). */
   knowledge?: KnowledgePassage[];
+  /** Lets the Lead consult a specialist (Delegate tool). Only used for the built-in Lead. */
+  delegate?: DelegateHost;
 }
 
 export interface AgentPlan {
@@ -63,6 +66,10 @@ export function planAgent(input: PlanInput): AgentPlan {
   // An incognito chat must not write anything that outlives it.
   if (input.incognito) all = all.filter((g) => g !== 'board');
   const toolset = buildToolsFor(all, input.permissions, { memory: input.wantMemoryTool && !input.incognito, whiteboard: input.whiteboard, tz: input.tz, messages: input.messages, mcp: input.mcp, controls: input.controls, mentions: input.mentions });
+  if (input.delegate && input.agent === 'auto' && !input.def && !toolset.activeNames.includes('delegate')) {
+    toolset.tools = { ...toolset.tools, delegate: makeDelegateTool(input.delegate) };
+    toolset.activeNames = [...toolset.activeNames, 'delegate'];
+  }
   const parts = [def.prompt, 'Today is ' + new Date().toISOString().slice(0, 10) + '.', 'Style: ' + getPersonaOverlay(input.persona)];
   parts.push(capabilityBlock(input.agent, toolset, input.permissions, input.extraSpecialists, input.mcpSummary ?? []));
   if (toolset.connectors.length > 0) parts.push('Connections you may use on your own when the request needs them (nothing else is connected): ' + toolset.connectors.map((c) => c.name + ' [' + c.id + ']').join('; ') + '.');
@@ -77,6 +84,7 @@ export function planAgent(input: PlanInput): AgentPlan {
   if (toolset.activeNames.includes('whiteboardRead')) parts.push('The user has a whiteboard (a shared note). It holds ' + (input.whiteboard ? input.whiteboard.length + ' characters' : 'nothing yet') + '. Read it with whiteboardRead when the user mentions it or when their standing instructions could matter. Write to it only when asked or when the user says to remember a plan or preference there.');
   if (toolset.activeNames.includes('fsList')) parts.push('The user attached files or a zip. Use fsList, fsGrep and fsRead to look inside before answering; do not guess file contents.');
   if (toolset.activeNames.length > 0) parts.push(SAFETY, 'Tools this turn: ' + toolset.activeNames.join(', ') + '. Use saveMemoryFact only for durable user facts.');
+  if (toolset.activeNames.includes('delegate')) parts.push('You may call delegate (at most twice) when the request has clearly different parts, for example research and then writing. Give each specialist one self-contained task, then combine the answers yourself and say which specialist helped. For anything simple, answer directly.');
   if (input.skill) parts.push(input.skill.prompt);
   if (input.profile && !input.incognito) parts.push('About the user (apply silently; do not recite it; the user can override it any time):\n' + input.profile);
   if (input.whiteboard && input.whiteboard.trim() && !input.incognito) parts.push('The user\'s whiteboard (standing notes they wrote; follow them in every reply unless the user says otherwise; do not recite them):\n' + input.whiteboard.trim().slice(0, 6000));

@@ -16,6 +16,7 @@ A private, installable (PWA) multi-agent AI assistant that runs on Vercel's free
 | `app/api/transcribe` | Voice and audio files: Groq Whisper, Gemini fallback |
 | `lib/tools/*` | GitHub (read + approved commits), Vercel (build logs, redeploy), web search/read, webhooks |
 | `lib/security.ts` | Code-level guard: protected files, no auth removal, SSRF-safe webhooks, secret redaction |
+| `lib/sdk/*` | Hybrid SDK bridges: workflow graph (checkpoints, interrupts, rewind), guardrails and permission hooks, validated output with retries, Python worker client, Delegate tool, and the registry of the 11 SDKs with licenses and decisions |
 | `lib/storage.ts` + `lib/drive.ts` | Google Drive first, IndexedDB fallback, self-healing sync queue |
 | `components/ConnectorsDrawer.tsx` | Connector marketplace, OAuth/token prompts, custom connectors |
 

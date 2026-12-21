@@ -6,8 +6,8 @@ As of: 2026-12-20 (work done 2026-12-14 to 2026-12-20). Last feature commit befo
 A private, installable (PWA) multi-agent AI assistant on Vercel's free tier. Password login. Ten specialist agents with failover chains across free model providers (Google AI Studio, Groq, Mistral, SambaNova, NVIDIA NIM, DeepSeek, Kilo Gateway, OpenRouter, Experiential Labs, optional Local Brain on the owner's computer). Whiteboard (= memory), Connectors (GitHub, Vercel, Web, Make, n8n, Zapier, custom webhooks, MCP), Knowledge (own documents with free embeddings), Health page with a switch per provider. Details: `BLUEPRINT.md`.
 
 ## Done and live (all on `main`, tested locally; see TODO.md for details and "not tested" notes)
-T01 live Health fixes (dead models removed) | T06 baseline, tool loop proven | T07 memory save verified (write + read-back, runs in the browser) | T08 error classes (billing/invalid), failed Test stays red, pricing note on every model | T08b on/off switch per provider | T12 `lib/safe-fetch.ts` | T14-T17 Connectors Mode (`@` picker, Zapier, Built-In/Zapier modes, per-connection switch, server-enforced) | T20 Local Brain | T19 NVIDIA provider + 4 models | T36 research (Tavily/SearXNG/Wikipedia + reader) | T38 voice/image audit + image hardening | T39 memory categories and relevant retrieval | T41 `skills/` folder + `findSkills` tool + Cloudflare Worker source | T42 Knowledge (RAG) | T43 glass look + Glass/High-contrast switches | T05 partly (unused field removed) | T44 partly (README + blueprint kept current).
-Checks at hand-over: 75 unit tests (`pnpm test`) and 7 browser scripts in `e2e/` all green locally.
+T01 live Health fixes (dead models removed) | T06 baseline, tool loop proven | T07 memory save verified (write + read-back, runs in the browser) | T08 error classes (billing/invalid), failed Test stays red, pricing note on every model | T08b on/off switch per provider | T12 `lib/safe-fetch.ts` | T14-T17 Connectors Mode (`@` picker, Zapier, Built-In/Zapier modes, per-connection switch, server-enforced) | T20 Local Brain | T19 NVIDIA provider + 4 models | T36 research (Tavily/SearXNG/Wikipedia + reader) | T38 voice/image audit + image hardening | T39 memory categories and relevant retrieval | T41 `skills/` folder + `findSkills` tool + Cloudflare Worker source | T42 Knowledge (RAG) | T43 glass look + Glass/High-contrast switches | T40 Hybrid SDK bridges (registry of the 11 SDKs, native flow/guard/structured/pyworker modules, Delegate tool for the Lead; no new package) | T05 partly (unused field removed) | T44 partly (README + blueprint kept current).
+Checks at hand-over: 89 unit tests (`npx tsx --test tests/*.test.ts`) and 7 browser scripts in `e2e/` all green locally.
 
 ## Partly done (exactly what is left)
 - T19 NVIDIA: owner must add a free key (build.nvidia.com) in Connectors, then check Health which of the 4 models are Ready. Official NVIDIA skills/blueprints/CLI not inspected yet.
@@ -16,6 +16,7 @@ Checks at hand-over: 75 unit tests (`pnpm test`) and 7 browser scripts in `e2e/`
 - T05: file splits (AppProviders, ConnectorsDrawer, failover, etc.), CI changes (`.github` protected), Privacy/Terms rename question.
 - T04: polish for pages not yet screenshot-checked (Connectors drawer, settings sub-pages, MessageView, approval modal, StudyCards), light theme on every page, real-phone performance.
 - T12: `lib/mcp.ts` still uses the older URL guard.
+- T40: Eve not adopted (waits for Q3 and T21); Python worker service not built (client + contract only, `workers/python-agents/README.md`); Delegate not yet tried on a live model. Claude Agent SDK is not MIT (Anthropic Commercial Terms) so it is not added.
 - T44: final docs pass at the end.
 
 ## Blocked (waiting for the owner) and what to ask, ONE at a time
@@ -28,7 +29,7 @@ Checks at hand-over: 75 unit tests (`pnpm test`) and 7 browser scripts in `e2e/`
 Q2 (DeepSeek) is decided: keep it, with its switch (it has no balance, so it fails and the chain moves on).
 
 ## Free tasks you can start now (no owner input), in this order
-T40 hybrid SDK bridges (TypeScript ones first; Python ones only as external-worker stubs), T04 polish pass, T05 file splits and housekeeping, T44 final docs pass. Then everything else is blocked above.
+T04 polish pass, T05 file splits and housekeeping, T44 final docs pass. Then everything else is blocked above.
 
 ## Known facts and surprises (save yourself time)
 - Live Health (owner's recording, 2026-12-16): Mistral Large 4 is "Not available" because the owner's free key does not have that preview model (the id is valid; it is skipped automatically). GPT-6 Luna needs a card: removed. DeepSeek has no balance. `deepseek-v4.1-flash-1017` (Experiential Labs) is untested.

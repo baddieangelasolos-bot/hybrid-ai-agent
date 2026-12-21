@@ -43,15 +43,15 @@ Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified.
 - Q8 (T20, T28, T41): owner-side steps I cannot do: Cloudflare account/domain/tunnel, Cloudflare Worker + KV, Ollama on a PC, Termux/Ubuntu setup on the phone. I give exact steps, never ask for secrets in chat.
 - Q9 (note): earlier the owner said "do not port old v3 features from `archive/main-before-restore`". These plans now ask for the same features. The plans are the latest instruction: build them fresh on current `main`. The archive branch may be read for ideas only. Never copy `lib/tools/code.ts` / `typescript.ts` (arbitrary code from model input).
 
-## STATUS FOR THE NEXT CHAT (updated 2026-12-16; read this first)
-DONE and live (`main`): T01, T06, T07, T08, T08b, T12, T14, T15, T16, T17, T36 (after merge). BUILT, waiting for the owner to test with real accounts: T19 (NVIDIA key), T20 (Ollama + tunnel). Tests: `pnpm test` (37 unit), `e2e/*.py` (smoke 42, provider-switch, memory-save, connectors, local-brain), all green locally.
+## STATUS FOR THE NEXT CHAT (updated 2026-12-21; read this first)
+DONE and live (`main`): T01, T06, T07, T08, T08b, T12, T14-T17, T36, T38, T39, T41 (Worker not deployed), T42, T43; T40 BUILT on branch `feat/t40-sdk-bridges` (after merge it is live; see its RESULT block). BUILT, waiting for the owner to test with real accounts: T19 (NVIDIA key), T20 (Ollama + tunnel). Tests: `npx tsx --test tests/*.test.ts` (89 unit), `e2e/*.py` (smoke 42 + 6 more scripts), all green locally.
 Needs the OWNER before I can continue (ask ONE at a time, plain words):
 - T02/T03: owner tests install + a real chat that uses a whiteboard note / "remember ..." (live checks I cannot do from the sandbox).
 - T05: yes/no to rename Privacy/Terms to EDITH (Q5); yes to edit `.github` (CI, Q6).
 - T09/T10: choose the free durable database (Q3). Blocks T10, T21-T25, T29.
 - T13 and T12-follow-ups in `lib/security.ts`/`lib/auth.ts`: protected files, need the owner's yes (Q6).
 - T26-T35: first Q1 (allow the phone runner to run model-proposed commands after approval) and the owner's Cloudflare/Termux steps (Q8).
-FREE to start without the owner (pick in this order): T39 memory categories, T38 voice/image fallbacks check, T40 SDK bridges (TS ones), T44 docs (final pass).
+FREE to start without the owner (pick in this order): T04 polish pass, T05 file splits and housekeeping, T44 docs (final pass). T40 leftovers wait for the owner (Eve -> Q3/T21, Python worker -> a host + Q1). Everything else is blocked on the owner's answers above.
 Lessons for any assistant: after every merge run `git checkout -B <branch> origin/main` (a stale local `main` caused 3 rebases); push to a NEW branch name instead of force-pushing; the Playwright E2E scripts fake the chat stream with `route.fulfill` (see `e2e/memory-save.py`), so no real model key is needed.
 
 ## PROGRESS BOARD (tick here AND in the task section)
@@ -111,7 +111,7 @@ Lessons for any assistant: after every merge run `git checkout -B <branch> origi
 - [x] T39 Memory system categories, retrieval, controls
 
 ### Wave 7 - architecture, skills, RAG, UI, docs (D6-D8)
-- [ ] T40 Hybrid SDK architecture (11 SDKs)
+- [~] T40 Hybrid SDK architecture (11 SDKs)
 - [~] T41 `skills/` folder + Cloudflare Worker edge filtering + free CLIs (D7)
 - [x] T42 Zero-cost RAG system (D8)
 - [x] T43 Full UI upgrade: glassmorphism, bento, spring motion, contrast controls (D8)
@@ -487,18 +487,24 @@ Source: U Phase 6 (rest). Files: `lib/memory.ts`, `lib/types.ts` (`MemoryFact`),
 
 ## T40 Hybrid SDK architecture
 Source: D task 6 (all 11). Base = Vercel AI SDK. TS/JS packages through light bridges; Python packages ONLY through MCP/CLI/external worker (never in the Vercel bundle). For each SDK: check current license/free use, adopt the named capability for real or write down why not, no Vercel runtime conflicts, lockfile updated, bundle size checked, tests.
-- [ ] 1 Vercel AI SDK (`ai`, Apache 2.0) core: streaming UI (`useChat`/RSC), typed Zod tool loops (`ToolLoopAgent`), multi-provider routing.
-- [ ] 2 Mastra (`@mastra/core`, `@mastra/ai-sdk`, Apache 2.0): TS workflow engine, suspend/resume, memory primitives, supervisor routing, MCP.
-- [ ] 3 LangGraph (`@langchain/langgraph`, MIT): stateful graphs, branching, persistent checkpointing, time-travel/retry loops, human-in-the-loop interrupts.
-- [ ] 4 MCP SDK (`@modelcontextprotocol/sdk`, MIT): protocol bridge to external tools, local/remote CLI runners, skill registries (existing `lib/mcp.ts`).
-- [ ] 5 Google ADK (`@google/adk` / `google-adk`, Apache 2.0): sequential/parallel/loop pipelines, Gemini optimization, MCP/tool composition.
-- [ ] 6 Claude Agent SDK (`@anthropic-ai/claude-agent-sdk` / `claude-agent-sdk`, MIT): coding harness patterns, shell/file/edit tools, subagents, permission hooks (feeds T34).
-- [ ] 7 OpenAI Agents SDK (`@openai/agents` / `openai-agents`, MIT): handoffs, input/output guardrails, sessions, multi-provider adapters.
-- [ ] 8 Eve (Vercel Workflow Agent Framework, Apache 2.0): file-based skills/tools, durable multi-step workflows for chat and background tasks (see Vercel `eve` skill/docs).
-- [ ] 9 Pydantic AI (`pydantic-ai`, MIT): Python worker validation, dependency injection, schema-validated structured output retries (external worker only).
-- [ ] 10 Hugging Face `smolagents` (Apache 2.0): code-first Python action loop (external worker/sandbox only).
-- [ ] 11 CrewAI (`crewai`, MIT): role delegation, task handoffs, team execution in Python worker flows (external worker only).
-- [ ] Ties to the old plan: Phase 5 "Lead delegates to specialists" (`Delegate` tool, `leadMayUse` flag on custom agents) lands here.
+- [x] 1 Vercel AI SDK (`ai`, Apache 2.0) core: streaming UI (`useChat`/RSC), typed Zod tool loops (`ToolLoopAgent`), multi-provider routing.
+- [x] 2 Mastra (`@mastra/core`, `@mastra/ai-sdk`, Apache 2.0): TS workflow engine, suspend/resume, memory primitives, supervisor routing, MCP.
+- [x] 3 LangGraph (`@langchain/langgraph`, MIT): stateful graphs, branching, persistent checkpointing, time-travel/retry loops, human-in-the-loop interrupts.
+- [x] 4 MCP SDK (`@modelcontextprotocol/sdk`, MIT): protocol bridge to external tools, local/remote CLI runners, skill registries (existing `lib/mcp.ts`).
+- [x] 5 Google ADK (`@google/adk` / `google-adk`, Apache 2.0): sequential/parallel/loop pipelines, Gemini optimization, MCP/tool composition.
+- [x] 6 Claude Agent SDK (`@anthropic-ai/claude-agent-sdk` / `claude-agent-sdk`, MIT): coding harness patterns, shell/file/edit tools, subagents, permission hooks (feeds T34).
+- [x] 7 OpenAI Agents SDK (`@openai/agents` / `openai-agents`, MIT): handoffs, input/output guardrails, sessions, multi-provider adapters.
+- [~] 8 Eve (Vercel Workflow Agent Framework, Apache 2.0): file-based skills/tools, durable multi-step workflows for chat and background tasks (see Vercel `eve` skill/docs).
+- [~] 9 Pydantic AI (`pydantic-ai`, MIT): Python worker validation, dependency injection, schema-validated structured output retries (external worker only).
+- [~] 10 Hugging Face `smolagents` (Apache 2.0): code-first Python action loop (external worker/sandbox only).
+- [~] 11 CrewAI (`crewai`, MIT): role delegation, task handoffs, team execution in Python worker flows (external worker only).
+- [x] Ties to the old plan: Phase 5 "Lead delegates to specialists" (`Delegate` tool, `leadMayUse` flag on custom agents) lands here.
+- RESULT 2026-12-21 (branch feat/t40-sdk-bridges): registry of all 11 with license, size and decision in `lib/sdk/registry.ts` (checked 2026-12-21); no package added, so lockfile and bundle are unchanged. Built natively (no dependency): `flow.ts` (graph, retries, JSON checkpoints, interrupt/resume, rewind, sequence/parallel/loop), `guard.ts` (guardrails, handoff limits, permission hooks, plan/build), `structured.ts` (validated output with retries), `pyworker.ts` (Python worker client, contract in `workers/python-agents/README.md`), `delegate.ts` + `delegate-host.ts` (Delegate tool for the Lead). 14 new unit tests (89 total), build and all 7 browser scripts green locally.
+- Ruling: Claude Agent SDK is NOT MIT (the plan says MIT). Its license is Anthropic's Commercial Terms and it needs a paid Anthropic account; EDITH is free-only, so only the patterns (permission hooks, plan/build) are used - costs nothing if wrong, the package can be added later with the owner's yes.
+- Ruling: Mastra (47 MB), LangGraph, ADK and the OpenAI Agents SDK are not added as packages: heavy or need a durable DB (Q3) or only the small patterns are needed; the native bridges keep the same shapes (checkpoint, handoff) so a package can replace them later. Costs if wrong: a little duplicated code.
+- Ruling: Delegate is a text-only consult (the specialist has NO tools, 2 per request, no chains, secrets blocked) and is offered only when the request is long or clearly multi-part (`wantsDelegation`), because the tool narrows the Lead's model chain to tool-capable models. Custom agents with `leadMayUse` are not delegable yet (their model chain lives in the browser). Costs if wrong: the Lead sometimes answers alone where a specialist would help.
+- Not tested: a real Delegate call on a live model (no key in the sandbox; the tool, the plan wiring and the host types are tested, the host call itself is not); the Python worker (only the client with a fake fetch; no worker exists yet).
+- Left open in T40: Eve (waits for Q3 and T21), the Python worker service itself (waits for the owner's host and Q1), and the T12 follow-up in `lib/mcp.ts` (older URL guard).
 
 ## T41 `skills/` folder + Cloudflare Worker + free CLIs  (BUILT 2026-12-16; Worker deploy and CLIs open)
 Source: D task 7. Existing `lib/skills.ts` = slash commands; this adds file-based skills.
@@ -553,3 +559,4 @@ Source: U Phase 12 "Before release", U part 7 checklist, U part K, C 7.3.
 ## SESSION LOG (one line per finished task; newest last)
 - 2026-12-15: T01 PARTLY done (branch fix/t01-mistral-retired-models): removed retired/retiring Mistral ids `magistral-medium-latest`, `magistral-small-latest` (retired 2026-07-31) and `codestral-latest` (retires 2026-12-31) from `lib/models.ts` + `lib/agents.ts` chains; tsc, build, E2E 42/42 pass locally. NOT tested: live Health (cannot log in to vercel.app from the sandbox; needs owner screenshot), gpt-6-luna / deepseek-v4.1-flash-1017 / GLM-5.3 live status.
 - 2026-12-15: this file created from the three plan files (originals in `claude/plans/`). No upgrade built yet. Handover v20 state: `main` = `606c7a0`, production READY.
+- 2026-12-21: T40 BUILT (branch feat/t40-sdk-bridges): SDK registry + native bridges (flow, guard, structured, pyworker) + Delegate tool for the Lead; no new dependency; 89 unit tests and 7 browser scripts green locally. Open: Eve, Python worker service, real-model Delegate check.
