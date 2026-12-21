@@ -209,8 +209,8 @@ function AppSection() {
         <Row icon='phone' label='Install on your phone' hint={standalone ? 'Running as an installed app.' : installable ? 'Adds Hybrid AI to your home screen as a full-screen app.' : 'Chrome menu (three dots) > Add to Home screen / Install app. On iPhone: Share > Add to Home Screen.'}>
           {!standalone && installable && <button className='neon-btn rounded-xl px-4 py-2 text-sm' onClick={() => void install()}>Install</button>}
         </Row>
-        <Row icon='info' label='Version' hint='EDITH 19 · multi-agent, failover, PWA'>
-          <span className='chip'>v18</span>
+        <Row icon='info' label='Version' hint='EDITH 20 · multi-agent, failover, PWA'>
+          <span className='chip'>v20</span>
         </Row>
       </Section>
       <Section title='Your data'>

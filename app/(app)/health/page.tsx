@@ -173,7 +173,7 @@ export default function HealthPage() {
                     <span className='h-2.5 w-2.5 flex-none rounded-full' style={{ background: dot, boxShadow: !isOff && p.configured && p.status === 'ok' ? '0 0 10px ' + dot : undefined }} />
                     <span className='min-w-0 flex-1 text-left'>
                       <span className='block text-[15px] font-medium'>{PROVIDER_LABEL[id]}</span>
-                      <span className='block truncate text-xs text-[color:var(--muted)]'>
+                      <span className='line-clamp-2 block text-xs text-[color:var(--muted)]'>
                         {isOff ? 'Switched off · EDITH will not use it' : !p.configured ? (OPTIONAL.has(p.id) ? 'Not switched on · add ' + p.env : p.env + ' is not set in Vercel') : p.status === 'ok' ? nReady + ' of ' + list.length + ' models ready' : p.detail}
                       </span>
                     </span>

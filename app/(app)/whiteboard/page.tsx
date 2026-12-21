@@ -22,7 +22,7 @@ export default function WhiteboardPage() {
   const [newFact, setNewFact] = useState('');
   const n = whiteboard.length;
   const pct = Math.min(100, Math.round((n / BOARD_MAX) * 100));
-  const when = whiteboardUpdatedAt ? new Date(whiteboardUpdatedAt).toLocaleString() : 'not yet';
+  const when = whiteboardUpdatedAt ? new Date(whiteboardUpdatedAt).toLocaleString() : '';
   const live = settings.memoryEnabled;
 
   return (
@@ -64,7 +64,13 @@ export default function WhiteboardPage() {
               <span className='tabular-nums'>{n.toLocaleString()} / {BOARD_MAX.toLocaleString()}</span>
             </div>
             <div className='mt-1 flex items-center gap-1.5 text-xs text-[color:var(--muted)]'>
-              <span style={{ color: 'var(--good)' }}><Icon name='check' size={13} /></span> Saved {when}
+              {whiteboardUpdatedAt ? (
+                <>
+                  <span style={{ color: 'var(--good)' }}><Icon name='check' size={13} /></span> Saved {when}
+                </>
+              ) : (
+                'Nothing saved yet'
+              )}
             </div>
             <div className='mt-3 flex flex-wrap gap-2'>
               <button

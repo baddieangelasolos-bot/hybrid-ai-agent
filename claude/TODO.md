@@ -147,10 +147,11 @@ Source: HANDOVER v20 item 4.
 - [ ] Connectors drawer (`components/ConnectorsDrawer.tsx`).
 - [ ] Settings sub-pages: `env`, `commands`, `custom-agents`, `self-modifier`, `voice`, `profile`, `app`.
 - [ ] MessageView (assistant/user messages, tool cards, code blocks), Composer menus, approval modal, sheets, StudyCards.
-- [ ] Light theme after the redesign (switch in Settings > Appearance).
-- [ ] Health with real data on a phone (ModelCard layout); Agents page chain length (fold).
+- [~] Light theme after the redesign (switch in Settings > Appearance). Checked 2026-12-21 at 390 px: home, agents, health, history, knowledge, whiteboard, settings, appearance, env, voice, profile, app. Still to check in light: chat messages with tool cards, code blocks, approval modal, sheets, connectors drawer.
+- [~] Health with real data on a phone (ModelCard layout); Agents page chain length (fold). Done: provider rows now wrap the hint to 2 lines, so env names like MISTRAL_API_KEY are fully visible. Not done: a check with real model data and the Agents chain fold.
 - [ ] Animation performance on a real phone (blur on headers, many animations).
 Do not overlap with T43; T43 adds the new glass look on top.
+- RESULT 2026-12-21 (partial): fixed on `main`: Settings > App and data showed two different versions ("EDITH 19" and chip "v18"), now both say 20 (the v20 baseline named in HANDOVER; there is no single version source in the code, so it is still a hand-edited string); Whiteboard said "Saved not yet", now "Nothing saved yet"; Knowledge: the web address placeholder is shorter and the "Add page" button no longer wraps; Settings list hints wrap to 2 lines instead of being cut. No horizontal overflow found on 12 pages at 390 px. Unit 89 and all 7 browser scripts green. Open: the unticked items above (needs real phone and real data).
 
 ## T05 Housekeeping
 Source: HANDOVER v20 items 6-7.
@@ -560,3 +561,4 @@ Source: U Phase 12 "Before release", U part 7 checklist, U part K, C 7.3.
 - 2026-12-15: T01 PARTLY done (branch fix/t01-mistral-retired-models): removed retired/retiring Mistral ids `magistral-medium-latest`, `magistral-small-latest` (retired 2026-07-31) and `codestral-latest` (retires 2026-12-31) from `lib/models.ts` + `lib/agents.ts` chains; tsc, build, E2E 42/42 pass locally. NOT tested: live Health (cannot log in to vercel.app from the sandbox; needs owner screenshot), gpt-6-luna / deepseek-v4.1-flash-1017 / GLM-5.3 live status.
 - 2026-12-15: this file created from the three plan files (originals in `claude/plans/`). No upgrade built yet. Handover v20 state: `main` = `606c7a0`, production READY.
 - 2026-12-21: T40 BUILT (branch feat/t40-sdk-bridges): SDK registry + native bridges (flow, guard, structured, pyworker) + Delegate tool for the Lead; no new dependency; 89 unit tests and 7 browser scripts green locally. Open: Eve, Python worker service, real-model Delegate check.
+- 2026-12-21: T04 partly done on main (visible text and layout fixes on 5 pages; see its RESULT line).

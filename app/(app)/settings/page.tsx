@@ -55,7 +55,7 @@ function RowBody({ item }: { item: Item }): ReactNode {
       </span>
       <span className='min-w-0 flex-1 text-left'>
         <span className='block text-[15px] font-medium'>{item.label}</span>
-        <span className='block truncate text-xs text-[color:var(--muted)]'>{item.hint}</span>
+        <span className='line-clamp-2 block text-xs text-[color:var(--muted)]'>{item.hint}</span>
       </span>
       <span className='flex-none text-[color:var(--muted)]'>
         <Icon name='right' size={16} />

@@ -67,8 +67,8 @@ export default function KnowledgePage() {
           <input ref={file} type='file' hidden accept='.txt,.md,.markdown,.csv,.json,.log,.html,.htm,text/*' onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
         </div>
         <div className='flex gap-2'>
-          <input className='field' value={url} onChange={(e) => setUrl(e.target.value)} placeholder='...or a web page address (https://...)' aria-label='Web page address' inputMode='url' />
-          <button type='button' className='ghost-btn rounded-xl px-4 text-sm' disabled={!!busy || !/^https?:\/\//i.test(url.trim())} onClick={() => void addUrl()}>Add page</button>
+          <input className='field' value={url} onChange={(e) => setUrl(e.target.value)} placeholder='...or a web page address' aria-label='Web page address' inputMode='url' />
+          <button type='button' className='ghost-btn whitespace-nowrap rounded-xl px-4 text-sm' disabled={!!busy || !/^https?:\/\//i.test(url.trim())} onClick={() => void addUrl()}>Add page</button>
         </div>
         {busy && <p className='text-xs text-[color:var(--muted)]' role='status'>{busy}</p>}
       </section>
