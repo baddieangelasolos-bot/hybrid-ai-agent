@@ -1,0 +1,182 @@
+// Durable key-value storage adapter (T09). The rest of the app talks to `DurableStore`, never to a database directly,
+// so the database can be replaced. The first real store is Cloudflare D1 (owner's choice, Q3), reached through
+// Cloudflare's web API with a token that has the "D1 Edit" permission. Every call returns a result object; nothing here
+// throws, so a down database degrades safely (callers keep using device storage / Drive and say so).
+// Free-plan limits checked 2026-12-21: 500 MB per database, 5 million rows read and 100,000 rows written per day (queries
+// fail after that until 00:00 UTC). Never call this unlimited.
+import { safeFetch, type SafeFetchOptions, type SafeFetchResult } from '../safe-fetch';
+
+export type Res<T> = { ok: true; value: T } | { ok: false; error: string };
+export interface DurableItem {
+  key: string;
+  value: string;
+  updatedAt: number;
+}
+export interface DurableStore {
+  readonly kind: string;
+  get(key: string): Promise<Res<DurableItem | null>>;
+  put(key: string, value: string): Promise<Res<{ updatedAt: number }>>;
+  delete(key: string): Promise<Res<boolean>>;
+  list(prefix: string, limit?: number): Promise<Res<{ key: string; updatedAt: number }[]>>;
+  /** A cheap round trip: tells the Health screen whether the store answers. */
+  health(): Promise<Res<{ rowsRead: number; rowsWritten: number }>>;
+}
+
+export const MAX_KEY = 200;
+export const MAX_VALUE = 500_000; // bytes of text; a D1 row may hold 2 MB, this leaves room
+const KEY_RE = /^[A-Za-z0-9][A-Za-z0-9._:/-]*$/;
+
+export function checkKey(key: string): string | null {
+  if (!key || key.length > MAX_KEY) return 'The key must be 1-' + MAX_KEY + ' characters.';
+  if (!KEY_RE.test(key) || key.includes('..')) return 'The key may only use letters, digits and . _ : / - (no "..").';
+  return null;
+}
+function checkValue(v: string): string | null {
+  return Buffer.byteLength(v, 'utf8') > MAX_VALUE ? 'The value is too large (limit ' + MAX_VALUE + ' bytes).' : null;
+}
+
+// ---- in-memory store: tests, and the safe stand-in when nothing is configured --------------------------------
+
+export class MemoryStore implements DurableStore {
+  readonly kind = 'memory';
+  private m = new Map<string, DurableItem>();
+  constructor(private now: () => number = Date.now) {}
+  async get(key: string): Promise<Res<DurableItem | null>> {
+    const bad = checkKey(key);
+    return bad ? { ok: false, error: bad } : { ok: true, value: this.m.get(key) ?? null };
+  }
+  async put(key: string, value: string): Promise<Res<{ updatedAt: number }>> {
+    const bad = checkKey(key) ?? checkValue(value);
+    if (bad) return { ok: false, error: bad };
+    const updatedAt = this.now();
+    this.m.set(key, { key, value, updatedAt });
+    return { ok: true, value: { updatedAt } };
+  }
+  async delete(key: string): Promise<Res<boolean>> {
+    const bad = checkKey(key);
+    return bad ? { ok: false, error: bad } : { ok: true, value: this.m.delete(key) };
+  }
+  async list(prefix: string, limit = 100): Promise<Res<{ key: string; updatedAt: number }[]>> {
+    const rows = [...this.m.values()].filter((i) => i.key.startsWith(prefix)).sort((a, b) => a.key.localeCompare(b.key)).slice(0, Math.min(Math.max(limit, 1), 500));
+    return { ok: true, value: rows.map((i) => ({ key: i.key, updatedAt: i.updatedAt })) };
+  }
+  async health() {
+    return { ok: true as const, value: { rowsRead: 0, rowsWritten: 0 } };
+  }
+}
+
+// ---- Cloudflare D1 over the web API --------------------------------------------------------------------------
+
+export interface D1Config {
+  accountId: string;
+  databaseId: string;
+  token: string;
+}
+export function d1Config(env: Record<string, string | undefined> = process.env): D1Config | null {
+  const accountId = env.CLOUDFLARE_ACCOUNT_ID?.trim();
+  const databaseId = env.CLOUDFLARE_D1_DATABASE_ID?.trim();
+  const token = env.CLOUDFLARE_D1_TOKEN?.trim();
+  if (!accountId || !databaseId || !token) return null;
+  if (!/^[0-9a-f]{32}$/i.test(accountId) || !/^[0-9a-f-]{36}$/i.test(databaseId)) return null;
+  return { accountId, databaseId, token };
+}
+
+type Fetcher = (url: string, opts?: SafeFetchOptions) => Promise<SafeFetchResult>;
+const SCHEMA = 'CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL, updated_at INTEGER NOT NULL)';
+
+interface D1Answer {
+  success?: boolean;
+  errors?: { message?: string }[];
+  result?: { results?: Record<string, unknown>[]; meta?: { rows_read?: number; rows_written?: number } }[];
+}
+
+export class D1Store implements DurableStore {
+  readonly kind = 'cloudflare-d1';
+  private ready = false;
+  constructor(private cfg: D1Config, private fetcher: Fetcher = safeFetch, private now: () => number = Date.now) {}
+
+  private async query(sql: string, params: (string | number)[] = []): Promise<Res<{ rows: Record<string, unknown>[]; read: number; written: number }>> {
+    try {
+      const res = await this.fetcher('https://api.cloudflare.com/client/v4/accounts/' + this.cfg.accountId + '/d1/database/' + this.cfg.databaseId + '/query', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + this.cfg.token },
+        body: JSON.stringify({ sql, params }),
+        maxBytes: 1_500_000,
+        timeoutMs: 15_000,
+        contentTypes: ['application/json'],
+      });
+      let body: D1Answer;
+      try {
+        body = JSON.parse(res.text) as D1Answer;
+      } catch {
+        return { ok: false, error: 'D1 answered with something unreadable (status ' + res.status + ').' };
+      }
+      if (!res.ok || body.success === false) {
+        const msg = (body.errors && body.errors[0] && body.errors[0].message) || 'status ' + res.status;
+        return { ok: false, error: 'D1 said: ' + String(msg).replace(this.cfg.token, '***').slice(0, 200) };
+      }
+      const first = body.result && body.result[0];
+      return { ok: true, value: { rows: (first && first.results) || [], read: first?.meta?.rows_read ?? 0, written: first?.meta?.rows_written ?? 0 } };
+    } catch (e) {
+      return { ok: false, error: 'Could not reach D1: ' + (e instanceof Error ? e.message : String(e)).replace(this.cfg.token, '***').slice(0, 200) };
+    }
+  }
+
+  private async init(): Promise<Res<true>> {
+    if (this.ready) return { ok: true, value: true };
+    const r = await this.query(SCHEMA);
+    if (!r.ok) return r;
+    this.ready = true;
+    return { ok: true, value: true };
+  }
+
+  async get(key: string): Promise<Res<DurableItem | null>> {
+    const bad = checkKey(key);
+    if (bad) return { ok: false, error: bad };
+    const i = await this.init();
+    if (!i.ok) return i;
+    const r = await this.query('SELECT k, v, updated_at FROM kv WHERE k = ?', [key]);
+    if (!r.ok) return r;
+    const row = r.value.rows[0];
+    return { ok: true, value: row ? { key: String(row.k), value: String(row.v), updatedAt: Number(row.updated_at) } : null };
+  }
+  async put(key: string, value: string): Promise<Res<{ updatedAt: number }>> {
+    const bad = checkKey(key) ?? checkValue(value);
+    if (bad) return { ok: false, error: bad };
+    const i = await this.init();
+    if (!i.ok) return i;
+    const updatedAt = this.now();
+    const r = await this.query('INSERT INTO kv (k, v, updated_at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, updated_at = excluded.updated_at', [key, value, updatedAt]);
+    return r.ok ? { ok: true, value: { updatedAt } } : r;
+  }
+  async delete(key: string): Promise<Res<boolean>> {
+    const bad = checkKey(key);
+    if (bad) return { ok: false, error: bad };
+    const i = await this.init();
+    if (!i.ok) return i;
+    const r = await this.query('DELETE FROM kv WHERE k = ?', [key]);
+    return r.ok ? { ok: true, value: r.value.written > 0 } : r;
+  }
+  async list(prefix: string, limit = 100): Promise<Res<{ key: string; updatedAt: number }[]>> {
+    if (prefix && checkKey(prefix + 'x')) return { ok: false, error: 'Bad prefix.' };
+    const i = await this.init();
+    if (!i.ok) return i;
+    const n = Math.min(Math.max(Math.floor(limit), 1), 500);
+    // Escape LIKE wildcards so a prefix is matched literally.
+    const like = prefix.replace(/[\\%_]/g, (c) => '\\' + c) + '%';
+    const r = await this.query("SELECT k, updated_at FROM kv WHERE k LIKE ? ESCAPE '\\' ORDER BY k LIMIT ?", [like, n]);
+    return r.ok ? { ok: true, value: r.value.rows.map((x) => ({ key: String(x.k), updatedAt: Number(x.updated_at) })) } : r;
+  }
+  async health() {
+    const i = await this.init();
+    if (!i.ok) return i;
+    const r = await this.query('SELECT 1 AS ok');
+    return r.ok ? { ok: true as const, value: { rowsRead: r.value.read, rowsWritten: r.value.written } } : r;
+  }
+}
+
+/** The configured durable store, or null when D1 is not set up (callers then stay on device storage and say so). */
+export function getDurableStore(env: Record<string, string | undefined> = process.env, fetcher?: Fetcher): DurableStore | null {
+  const cfg = d1Config(env);
+  return cfg ? new D1Store(cfg, fetcher) : null;
+}

@@ -109,6 +109,22 @@ export const CONNECTORS: ConnectorDef[] = [
     accent: '#e879f9',
   },
   {
+    id: 'durable_db',
+    name: 'Durable storage (Cloudflare D1)',
+    category: 'Productivity',
+    description: 'A free Cloudflare D1 database that keeps shared state (for example provider cooldowns) across Vercel instances. Free plan: 500 MB per database, 5 million rows read and 100,000 rows written per day. Off until both values are set; the app then keeps using device storage and Drive.',
+    status: 'active',
+    method: 'token',
+    fields: [
+      { env: 'CLOUDFLARE_D1_DATABASE_ID', label: 'D1 database ID', secret: false, placeholder: '36-character id', help: 'dash.cloudflare.com > Storage & databases > D1 > create a database > copy its ID. Also needs the Cloudflare Account ID from Image Generation above.' },
+      { env: 'CLOUDFLARE_D1_TOKEN', label: 'D1 API token', secret: true, placeholder: 'token', help: 'My Profile > API Tokens > Create Token > custom token with permission Account > D1 > Edit, limited to your account.' },
+    ],
+    defaultPermission: 'always',
+    tools: [],
+    docsUrl: 'https://developers.cloudflare.com/d1/',
+    accent: '#38bdf8',
+  },
+  {
     id: 'google_drive',
     name: 'Google Drive',
     category: 'Productivity',

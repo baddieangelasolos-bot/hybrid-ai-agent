@@ -218,9 +218,9 @@ Source: owner request 2026-12-16 (not in the plans). DONE in `feat/t08b-provider
 ## T09 Durable storage adapter + free database decision
 Source: U Phase 2 "Free-tier deployment behavior", U Phase 11, U part 5.
 - [x] Check CURRENT free plans (limits, region, config) of candidate stores; recommend one; owner decides (Q3). Done 2026-12-21: Neon, Supabase and D1 compared; the owner chose Cloudflare D1 (limits in the Q3 line above). Never call a free tier unlimited.
-- [ ] Storage adapter interface (replaceable); keep existing IndexedDB/device storage and Google Drive backup as fallback; clear limits.
-- [ ] If the durable store is down: degrade safely and say so.
-- [ ] Owner-side setup steps written without secret values; new env-var names documented.
+- [x] Storage adapter interface (replaceable); keep existing IndexedDB/device storage and Google Drive backup as fallback; clear limits. Done 2026-12-21: `lib/durable/store.ts` (`DurableStore`, `MemoryStore`, `D1Store`, `getDurableStore`); nothing uses it yet, so device storage and Drive are untouched.
+- [~] If the durable store is down: degrade safely and say so. The store returns plain results and never throws, and `getDurableStore` is null when not set up; the part that tells the user in the app comes with T10.
+- [~] Owner-side setup steps written without secret values; new env-var names documented. New names: `CLOUDFLARE_D1_DATABASE_ID`, `CLOUDFLARE_D1_TOKEN` (and the existing `CLOUDFLARE_ACCOUNT_ID`), shown in the new connector "Durable storage (Cloudflare D1)". OWNER STEPS: 1) dash.cloudflare.com > Storage & databases > D1 > create a database (any name, nearest region); 2) copy its ID; 3) My Profile > API Tokens > Create Token > custom, permission Account > D1 > Edit, only your account; 4) paste the ID and the token in the app under Connectors > Durable storage (never in chat); the table is created on first use. Not yet tested against a real D1 (tests use a fake of the web API).
 
 ## T10 Durable provider quota/cooldown state (P0)
 Source: U 2.1 "P0 quota state". Files: `lib/failover.ts` (in-memory `Map`).
@@ -564,3 +564,4 @@ Source: U Phase 12 "Before release", U part 7 checklist, U part K, C 7.3.
 - 2026-12-21: T04 partly done on main (visible text and layout fixes on 5 pages; see its RESULT line).
 - 2026-12-21: T05 file splits started on main: AppProviders and failover split with no behavior change (89 unit, 7 browser scripts green).
 - 2026-12-21: owner answered Q3 = Cloudflare D1, Q1 = NO, Q6 = YES. CI now runs typecheck and unit tests.
+- 2026-12-21: T09 adapter built on main (`lib/durable/`, D1 over Cloudflare's web API, 7 new tests, 96 unit total); waiting for the owner's D1 database + token before T10 can use it.
