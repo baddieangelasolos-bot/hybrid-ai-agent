@@ -116,3 +116,120 @@ test('d1 store: bad keys and oversized values are refused before any request; he
   assert.equal(calls.length, 0);
   assert.deepEqual(await s.health(), { ok: true, value: { rowsRead: 1, rowsWritten: 0 } });
 });
+
+// ---- the Worker (workers/durable-kv) and the adapter that talks to it ------------------------------------------
+import { handle } from '../workers/durable-kv/worker.mjs';
+import { WorkerStore, workerConfig } from '@/lib/durable/store';
+
+const WTOKEN = 'w'.repeat(40);
+/** A tiny fake of the D1 binding: understands just the statements the Worker sends. */
+function fakeDb(opts: { failOn?: RegExp } = {}) {
+  const rows = new Map<string, { v: string; updated_at: number }>();
+  const stmts: { sql: string; params: unknown[] }[] = [];
+  const db = {
+    prepare(sql: string) {
+      let params: unknown[] = [];
+      const run = async () => {
+        stmts.push({ sql, params });
+        if (opts.failOn && opts.failOn.test(sql)) throw new Error('D1_ERROR: boom ' + WTOKEN);
+        if (/^INSERT/.test(sql)) { rows.set(String(params[0]), { v: String(params[1]), updated_at: Number(params[2]) }); return { results: [], meta: { changes: 1 } }; }
+        if (/^DELETE/.test(sql)) return { results: [], meta: { changes: rows.delete(String(params[0])) ? 1 : 0 } };
+        if (/^SELECT k, v/.test(sql)) { const r = rows.get(String(params[0])); return { results: r ? [{ k: params[0], v: r.v, updated_at: r.updated_at }] : [], meta: { rows_read: 1 } }; }
+        if (/^SELECT k, updated_at/.test(sql)) {
+          const prefix = String(params[0]).slice(0, -1).replace(/\\([\\%_])/g, '$1');
+          const out = [...rows.entries()].filter(([k]) => k.startsWith(prefix)).sort(([a], [b]) => a.localeCompare(b)).slice(0, Number(params[1])).map(([k, r]) => ({ k, updated_at: r.updated_at }));
+          return { results: out, meta: {} };
+        }
+        return { results: [{ ok: 1 }], meta: { rows_read: 1, rows_written: 0 } };
+      };
+      return { bind(...p: unknown[]) { params = p; return this; }, run, all: run };
+    },
+  };
+  return { db, rows, stmts };
+}
+const post = (body: unknown, token: string | null = WTOKEN, path = '/kv', method = 'POST') =>
+  new Request('https://w.example.workers.dev' + path, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: method === 'POST' ? (typeof body === 'string' ? body : JSON.stringify(body)) : undefined });
+
+test('worker: refuses wrong paths, methods, missing or wrong secrets, and a worker with no secret or database', async () => {
+  const { db } = fakeDb();
+  const env = { EDITH_KV_TOKEN: WTOKEN, DB: db };
+  assert.equal((await handle(post({}, WTOKEN, '/other'), env)).status, 404);
+  assert.equal((await handle(post({}, WTOKEN, '/kv', 'GET'), env)).status, 405);
+  assert.equal((await handle(post({ op: 'health' }, null), env)).status, 401);
+  assert.equal((await handle(post({ op: 'health' }, 'x'.repeat(40)), env)).status, 401);
+  assert.equal((await handle(post({ op: 'health' }), { DB: db })).status, 503);
+  assert.equal((await handle(post({ op: 'health' }), { EDITH_KV_TOKEN: 'short', DB: db })).status, 503);
+  assert.equal((await handle(post({ op: 'health' }), { EDITH_KV_TOKEN: WTOKEN })).status, 503);
+});
+
+test('worker: validates the body, keys and sizes, and only knows five operations', async () => {
+  const { db, stmts } = fakeDb();
+  const env = { EDITH_KV_TOKEN: WTOKEN, DB: db };
+  assert.equal((await handle(post('not json'), env)).status, 400);
+  assert.equal((await handle(post('[1,2]'), env)).status, 400);
+  assert.equal((await handle(post({ op: 'sql', query: 'DROP TABLE kv' }), env)).status, 400);
+  assert.equal((await handle(post({ op: 'get', key: '../x' }), env)).status, 400);
+  assert.equal((await handle(post({ op: 'put', key: 'a', value: 5 }), env)).status, 400);
+  assert.equal((await handle(post({ op: 'put', key: 'a', value: 'x'.repeat(500001) }), env)).status, 413);
+  assert.equal((await handle(post({ op: 'list', prefix: 'bad prefix' }), env)).status, 400);
+  assert.ok(stmts.every((s) => !/DROP/.test(s.sql)));
+});
+
+test('worker: put, get, update, list with literal prefix, delete, health', async () => {
+  const { db, stmts } = fakeDb();
+  const env = { EDITH_KV_TOKEN: WTOKEN, DB: db };
+  const call = async (b: unknown) => (await handle(post(b), env, () => 4242)).json() as Promise<Record<string, unknown>>;
+  assert.deepEqual(await call({ op: 'put', key: 'a_b/1', value: "x'; DROP TABLE kv" }), { ok: true, updatedAt: 4242 });
+  await call({ op: 'put', key: 'axb/1', value: 'other' });
+  assert.deepEqual(await call({ op: 'get', key: 'a_b/1' }), { ok: true, item: { key: 'a_b/1', value: "x'; DROP TABLE kv", updatedAt: 4242 } });
+  assert.deepEqual(await call({ op: 'get', key: 'nope' }), { ok: true, item: null });
+  assert.deepEqual(await call({ op: 'list', prefix: 'a_b' }), { ok: true, items: [{ key: 'a_b/1', updatedAt: 4242 }] });
+  assert.deepEqual(await call({ op: 'delete', key: 'a_b/1' }), { ok: true, deleted: true });
+  assert.deepEqual(await call({ op: 'delete', key: 'a_b/1' }), { ok: true, deleted: false });
+  assert.deepEqual(await call({ op: 'health' }), { ok: true, rowsRead: 1, rowsWritten: 0 });
+  assert.equal(stmts.filter((s) => /CREATE TABLE/.test(s.sql)).length <= 1, true);
+  assert.ok(stmts.filter((s) => /^INSERT/.test(s.sql)).every((s) => !s.sql.includes('DROP')));
+});
+
+test('worker: a database failure is a plain 500 and never echoes the secret from the error text', async () => {
+  const { db } = fakeDb({ failOn: /^SELECT 1/ });
+  const r = await handle(post({ op: 'health' }), { EDITH_KV_TOKEN: WTOKEN, DB: db });
+  assert.equal(r.status, 500);
+  const b = (await r.json()) as { ok: boolean; error: string };
+  assert.equal(b.ok, false);
+  assert.match(b.error, /database failed/);
+});
+
+test('worker config, and getDurableStore prefers the Worker over the raw D1 settings', () => {
+  assert.equal(workerConfig({}), null);
+  assert.equal(workerConfig({ EDITH_KV_URL: 'http://x.example.com', EDITH_KV_TOKEN: WTOKEN }), null);
+  assert.equal(workerConfig({ EDITH_KV_URL: 'https://x.example.com', EDITH_KV_TOKEN: 'short' }), null);
+  assert.deepEqual(workerConfig({ EDITH_KV_URL: 'https://x.example.com/', EDITH_KV_TOKEN: WTOKEN }), { url: 'https://x.example.com', token: WTOKEN });
+  assert.equal(getDurableStore({ EDITH_KV_URL: 'https://x.example.com', EDITH_KV_TOKEN: WTOKEN, ...ENV })?.kind, 'edith-kv-worker');
+  assert.equal(getDurableStore(ENV)?.kind, 'cloudflare-d1');
+});
+
+test('adapter and Worker agree end to end (the adapter talks to the real Worker code)', async () => {
+  const { db } = fakeDb();
+  const sent: { url: string; auth?: string }[] = [];
+  const fetcher = async (url: string, o?: { headers?: Record<string, string>; body?: string }) => {
+    sent.push({ url, auth: o?.headers?.authorization });
+    const res = await handle(new Request(url, { method: 'POST', headers: o?.headers, body: o?.body }), { EDITH_KV_TOKEN: WTOKEN, DB: db }, () => 99);
+    return { ok: res.ok, status: res.status, url, contentType: 'application/json', text: await res.text(), truncated: false };
+  };
+  const s = new WorkerStore({ url: 'https://w.example.workers.dev', token: WTOKEN }, fetcher);
+  assert.deepEqual(await s.put('quota:groq', '{"n":1}'), { ok: true, value: { updatedAt: 99 } });
+  assert.deepEqual(await s.get('quota:groq'), { ok: true, value: { key: 'quota:groq', value: '{"n":1}', updatedAt: 99 } });
+  assert.deepEqual(await s.list('quota:'), { ok: true, value: [{ key: 'quota:groq', updatedAt: 99 }] });
+  assert.deepEqual(await s.delete('quota:groq'), { ok: true, value: true });
+  assert.deepEqual(await s.get('quota:groq'), { ok: true, value: null });
+  assert.deepEqual(await s.health(), { ok: true, value: { rowsRead: 1, rowsWritten: 0 } });
+  assert.ok(sent.every((x) => x.url === 'https://w.example.workers.dev/kv' && x.auth === 'Bearer ' + WTOKEN));
+  const wrong = new WorkerStore({ url: 'https://w.example.workers.dev', token: 'z'.repeat(40) }, fetcher);
+  const denied = await wrong.get('a');
+  assert.ok(!denied.ok && /Not allowed/.test(denied.error) && !denied.error.includes('z'.repeat(40)));
+  assert.equal((await s.get('../bad')).ok, false);
+  const down = new WorkerStore({ url: 'https://w.example.workers.dev', token: WTOKEN }, async () => { throw new Error('ETIMEDOUT ' + WTOKEN); });
+  const d = await down.get('a');
+  assert.ok(!d.ok && !d.error.includes(WTOKEN));
+});

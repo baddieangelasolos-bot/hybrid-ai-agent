@@ -16,6 +16,7 @@ Checks at hand-over: 89 unit tests (`npx tsx --test tests/*.test.ts`) and 7 brow
 - T05: file splits (AppProviders, ConnectorsDrawer, failover, etc.), CI changes (`.github` protected), Privacy/Terms rename question.
 - T04: polish for pages not yet screenshot-checked (Connectors drawer, settings sub-pages, MessageView, approval modal, StudyCards), light theme on every page, real-phone performance.
 - T12: `lib/mcp.ts` still uses the older URL guard.
+- T09: durable storage is live in the owner's Cloudflare (Worker `edith-durable` + D1 `edith-durable`, Vercel env `EDITH_KV_URL`/`EDITH_KV_TOKEN`); nothing in the app uses it yet (T10 is next); not tested live from the sandbox.
 - T40: Eve not adopted (waits for Q3 and T21); Python worker service not built (client + contract only, `workers/python-agents/README.md`); Delegate not yet tried on a live model. Claude Agent SDK is not MIT (Anthropic Commercial Terms) so it is not added.
 - T44: final docs pass at the end.
 

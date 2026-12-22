@@ -1,0 +1,11 @@
+name = "edith-durable"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+
+# Create the database once:  wrangler d1 create edith-durable   (then paste its id below)
+[[d1_databases]]
+binding = "DB"
+database_name = "edith-durable"
+database_id = "5b3c2f53-6cd9-45b9-bd86-b6b8099591a7"
+
+# Secret (never in this file):  wrangler secret put EDITH_KV_TOKEN   (32 or more random characters)

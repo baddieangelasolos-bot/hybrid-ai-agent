@@ -175,8 +175,85 @@ export class D1Store implements DurableStore {
   }
 }
 
-/** The configured durable store, or null when D1 is not set up (callers then stay on device storage and say so). */
+// ---- the EDITH durable Worker (workers/durable-kv) ------------------------------------------------------------
+// Preferred over the raw D1 web API: the Worker only knows five operations and holds the database binding, so EDITH needs no
+// Cloudflare API token and a leaked secret cannot run free-form SQL.
+
+export interface WorkerConfig {
+  url: string;
+  token: string;
+}
+export function workerConfig(env: Record<string, string | undefined> = process.env): WorkerConfig | null {
+  const url = env.EDITH_KV_URL?.trim().replace(/\/+$/, '');
+  const token = env.EDITH_KV_TOKEN?.trim();
+  if (!url || !token || token.length < 32 || !/^https:\/\/[^\s/]+(\/[^\s]*)?$/.test(url)) return null;
+  return { url, token };
+}
+
+export class WorkerStore implements DurableStore {
+  readonly kind = 'edith-kv-worker';
+  constructor(private cfg: WorkerConfig, private fetcher: Fetcher = safeFetch) {}
+
+  private async call(body: Record<string, unknown>): Promise<Res<Record<string, unknown>>> {
+    try {
+      const res = await this.fetcher(this.cfg.url + '/kv', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + this.cfg.token },
+        body: JSON.stringify(body),
+        maxBytes: 1_500_000,
+        timeoutMs: 15_000,
+        contentTypes: ['application/json'],
+      });
+      let out: Record<string, unknown>;
+      try {
+        out = JSON.parse(res.text) as Record<string, unknown>;
+      } catch {
+        return { ok: false, error: 'The storage worker answered with something unreadable (status ' + res.status + ').' };
+      }
+      if (!res.ok || out.ok !== true) return { ok: false, error: 'The storage worker said: ' + String(out.error ?? 'status ' + res.status).replace(this.cfg.token, '***').slice(0, 200) };
+      return { ok: true, value: out };
+    } catch (e) {
+      return { ok: false, error: 'Could not reach the storage worker: ' + (e instanceof Error ? e.message : String(e)).replace(this.cfg.token, '***').slice(0, 200) };
+    }
+  }
+
+  async get(key: string): Promise<Res<DurableItem | null>> {
+    const bad = checkKey(key);
+    if (bad) return { ok: false, error: bad };
+    const r = await this.call({ op: 'get', key });
+    if (!r.ok) return r;
+    const it = r.value.item as { key?: unknown; value?: unknown; updatedAt?: unknown } | null | undefined;
+    return { ok: true, value: it ? { key: String(it.key), value: String(it.value), updatedAt: Number(it.updatedAt) } : null };
+  }
+  async put(key: string, value: string): Promise<Res<{ updatedAt: number }>> {
+    const bad = checkKey(key) ?? checkValue(value);
+    if (bad) return { ok: false, error: bad };
+    const r = await this.call({ op: 'put', key, value });
+    return r.ok ? { ok: true, value: { updatedAt: Number(r.value.updatedAt) } } : r;
+  }
+  async delete(key: string): Promise<Res<boolean>> {
+    const bad = checkKey(key);
+    if (bad) return { ok: false, error: bad };
+    const r = await this.call({ op: 'delete', key });
+    return r.ok ? { ok: true, value: r.value.deleted === true } : r;
+  }
+  async list(prefix: string, limit = 100): Promise<Res<{ key: string; updatedAt: number }[]>> {
+    if (prefix && checkKey(prefix + 'x')) return { ok: false, error: 'Bad prefix.' };
+    const r = await this.call({ op: 'list', prefix, limit });
+    if (!r.ok) return r;
+    const items = Array.isArray(r.value.items) ? (r.value.items as { key?: unknown; updatedAt?: unknown }[]) : [];
+    return { ok: true, value: items.map((x) => ({ key: String(x.key), updatedAt: Number(x.updatedAt) })) };
+  }
+  async health() {
+    const r = await this.call({ op: 'health' });
+    return r.ok ? { ok: true as const, value: { rowsRead: Number(r.value.rowsRead) || 0, rowsWritten: Number(r.value.rowsWritten) || 0 } } : r;
+  }
+}
+
+/** The configured durable store (the Worker first, then the raw D1 web API), or null when none is set up (callers then stay on device storage and say so). */
 export function getDurableStore(env: Record<string, string | undefined> = process.env, fetcher?: Fetcher): DurableStore | null {
+  const w = workerConfig(env);
+  if (w) return new WorkerStore(w, fetcher);
   const cfg = d1Config(env);
   return cfg ? new D1Store(cfg, fetcher) : null;
 }
