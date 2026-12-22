@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy - Hybrid AI Agent',
-  description: 'How Hybrid AI Agent handles your data, including Google Drive access.',
+  title: 'Privacy Policy - EDITH',
+  description: 'How EDITH handles your data, including Google Drive access.',
   robots: { index: true, follow: true },
 };
 
@@ -12,13 +12,13 @@ const P = 'mb-3 text-sm leading-relaxed text-[color:var(--muted)]';
 export default function PrivacyPage() {
   return (
     <main className='mx-auto max-w-2xl px-5 py-10'>
-      <a href='/' className='text-xs underline text-[color:var(--muted)]'>Back to Hybrid AI Agent</a>
+      <a href='/' className='text-xs underline text-[color:var(--muted)]'>Back to EDITH</a>
       <h1 className='mt-4 text-2xl font-bold'>Privacy Policy</h1>
       <p className={P}>Last updated: 27 November 2026</p>
 
       <h2 className={H2}>What this app is</h2>
       <p className={P}>
-        Hybrid AI Agent is a private, password-protected AI assistant built and operated by one person for their own use. It is not a public service and has no
+        EDITH is a private, password-protected AI assistant built and operated by one person for their own use. It is not a public service and has no
         other users. This page explains what the app does with data, in particular when it is connected to a Google account.
       </p>
 

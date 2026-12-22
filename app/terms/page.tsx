@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Terms of Service - Hybrid AI Agent',
-  description: 'Terms for using Hybrid AI Agent.',
+  title: 'Terms of Service - EDITH',
+  description: 'Terms for using EDITH.',
   robots: { index: true, follow: true },
 };
 
@@ -12,13 +12,13 @@ const P = 'mb-3 text-sm leading-relaxed text-[color:var(--muted)]';
 export default function TermsPage() {
   return (
     <main className='mx-auto max-w-2xl px-5 py-10'>
-      <a href='/' className='text-xs underline text-[color:var(--muted)]'>Back to Hybrid AI Agent</a>
+      <a href='/' className='text-xs underline text-[color:var(--muted)]'>Back to EDITH</a>
       <h1 className='mt-4 text-2xl font-bold'>Terms of Service</h1>
       <p className={P}>Last updated: 27 November 2026</p>
 
       <h2 className={H2}>Personal-use software</h2>
       <p className={P}>
-        Hybrid AI Agent is a private tool operated by one person for their own use. It is not offered to the public, and access is protected by a password.
+        EDITH is a private tool operated by one person for their own use. It is not offered to the public, and access is protected by a password.
       </p>
 
       <h2 className={H2}>No warranty</h2>
