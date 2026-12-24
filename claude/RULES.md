@@ -60,3 +60,10 @@ If a rule here conflicts with a habit of yours, the rule wins. If the owner tell
 
 ## 7. Memory notes (the assistant's own memory feature, if present)
 Memory holds repo names and how the owner wants work done. The token and the password are NOT stored anywhere.
+
+## Owner preferences added 2026-12-23 (keep)
+- Working directly on `main` is OK (owner said so). Still: tsc + unit tests + runner tests + build + browser scripts first, push, wait for CI and Vercel production READY.
+- When the owner says "keep continuing without stopping", do not stop to report progress: keep working and give ONE final message with the percent done / percent left of the agreed scope.
+- Keep the context window clean: print only short results (grep/tail/counts), never whole files or long tool output; write long content to files.
+- Never remind the owner about the Google OAuth consent screen rename (they said forget it).
+- The owner pastes the GitHub token in chat: use it only via a private temp file, delete it at the end, and suggest rotating it.

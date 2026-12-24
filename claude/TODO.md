@@ -43,15 +43,15 @@ Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified.
 - Q8 (T20, T28, T41): owner-side steps I cannot do: Cloudflare account/domain/tunnel, Cloudflare Worker + KV, Ollama on a PC, Termux/Ubuntu setup on the phone. I give exact steps, never ask for secrets in chat.
 - Q9 (note): earlier the owner said "do not port old v3 features from `archive/main-before-restore`". These plans now ask for the same features. The plans are the latest instruction: build them fresh on current `main`. The archive branch may be read for ideas only. Never copy `lib/tools/code.ts` / `typescript.ts` (arbitrary code from model input).
 
-## STATUS FOR THE NEXT CHAT (updated 2026-12-21; read this first)
-DONE and live (`main`): T01, T06, T07, T08, T08b, T12, T14-T17, T36, T38, T39, T41 (Worker not deployed), T42, T43; T40 BUILT on branch `feat/t40-sdk-bridges` (after merge it is live; see its RESULT block). BUILT, waiting for the owner to test with real accounts: T19 (NVIDIA key), T20 (Ollama + tunnel). Tests: `npx tsx --test tests/*.test.ts` (89 unit), `e2e/*.py` (smoke 42 + 6 more scripts), all green locally.
+## STATUS FOR THE NEXT CHAT (updated 2026-12-23; read this first)
+DONE and live (`main`): T01, T06, T07, T08, T08b, T12, T14-T17, T36, T38, T39, T40, T41 (Worker not deployed), T42, T43, T09 (D1 + Worker live, nothing uses it yet), T04 and T05 partly. BUILT but not on a phone: T26/T27(runner side)/T28(supervisor) in `runner/`. BUILT, waiting for the owner: T19 (NVIDIA key), T20 (Ollama + tunnel). Tests: `npm test` = 103 unit + 32 runner tests; `e2e/*.py` 7 browser scripts; all green locally.
 Needs the OWNER before I can continue (ask ONE at a time, plain words):
 - T02/T03: owner tests install + a real chat that uses a whiteboard note / "remember ..." (live checks I cannot do from the sandbox).
 - T05: yes/no to rename Privacy/Terms to EDITH (Q5). (Q6 `.github` edits: answered YES.)
 - T09/T10: Q3 is decided (Cloudflare D1). They start once the owner does the Cloudflare steps (D1 database + API token, never pasted in chat). Blocks T10, T21-T25, T29.
 - T13 and T12-follow-ups in `lib/security.ts`/`lib/auth.ts`: protected files, need the owner's yes (Q6).
 - T26-T35: Q1 is YES since 2026-12-23; the owner asked for all of them. Order: runner (T26/T27/T28) -> cloud protocol + task engine (T21, T29) -> /api/cli (T31) -> app flow (T30) -> TUI (T32) -> dispatcher (T33) -> coding agent (T34) -> verification (T35).
-FREE to start without the owner (pick in this order): T04 polish pass, T05 file splits and housekeeping, T44 docs (final pass). T40 leftovers wait for the owner (Eve -> Q3/T21, Python worker -> a host + Q1). Everything else is blocked on the owner's answers above.
+CONTINUE HERE (the owner asked for T26-T35, Q1 = yes): T27 cloud protocol (`lib/runner/protocol.ts` + cross-test with `runner/src/util.mjs`), then T21 task engine, T29 routes, T31, T30, T32, T33 (`runner/bootstrap.sh`), T34, T35. Exact design is in HANDOVER.md. Also free: T10 (use the durable store for provider cooldowns), rest of T04/T05, T44.
 Lessons for any assistant: after every merge run `git checkout -B <branch> origin/main` (a stale local `main` caused 3 rebases); push to a NEW branch name instead of force-pushing; the Playwright E2E scripts fake the chat stream with `route.fulfill` (see `e2e/memory-save.py`), so no real model key is needed.
 
 ## PROGRESS BOARD (tick here AND in the task section)
@@ -93,9 +93,9 @@ Lessons for any assistant: after every merge run `git checkout -B <branch> origi
 - [ ] T25 Storage, backup, restore, export
 
 ### Wave 5 - EdithCLI + Edith Code (C) and the coding agent (D5)
-- [ ] T26 Local runner service + durable local job manager (C 2.5-2.7)
-- [ ] T27 Credentials, device pairing, approval model (C 2.3, 2.4, 2.8)
-- [ ] T28 Cloudflare Tunnel + supervisor + `start.sh` (C 2.9, 2.10)
+- [~] T26 Local runner service + durable local job manager (C 2.5-2.7). Built + 32 tests; owner phone test pending.
+- [~] T27 Credentials, device pairing, approval model (C 2.3, 2.4, 2.8). Runner side done; cloud side next.
+- [~] T28 Cloudflare Tunnel + supervisor + `start.sh` (C 2.9, 2.10). Supervisor done; tunnel is an owner step.
 - [ ] T29 Vercel job API, callbacks, heartbeats, events (C 2.5)
 - [ ] T30 App flow: decide cloud vs phone, approval, connect, return result to the original chat (C 0, 2.2, 2.6, 6)
 - [ ] T31 `/api/cli` backend with server-enforced Plan/Build (C 3.1, 3.4)
@@ -361,36 +361,37 @@ Source: U Phase 11. Needs T09.
 ## WAVE 5 - EdithCLI (Part 1) + Edith Code (Part 2) + coding agent. Read C sections 2-7 before starting T26. Sample code in C may be rewritten (C part 8 says so) but the goals stay.
 
 ## T26 Local runner + durable job manager (phone, Termux/PRoot Ubuntu)
+- RESULT 2026-12-23: `runner/` built (see `runner/README.md` and HANDOVER.md for the file map and the exact next steps). Tests: `node --test runner/test/*.test.mjs` (32: policy, approvals, job lifecycle, process-tree kill, timeout, crash recovery, duplicate submit, symlink escape, oversized body, outbox retry, secrets, supervisor). Not tested: a real Termux phone, a real tunnel, a real approval coming from the cloud side.
 Source: C 2.5, 2.7, 5.1-5.9. Q1 must be answered first. New folder (suggest `runner/`) in the repo, runs on the phone, NOT on Vercel.
-- [ ] Node HTTP runner on `127.0.0.1:8787` only (never 0.0.0.0); `/health`, `/version` with minimal info; `/run` only for short bounded commands; `/jobs` async for long work.
-- [ ] Auth on every non-public endpoint, `crypto.timingSafeEqual` after equal-length check; validate method, path, content type, schema, body size, request id; proper 400/401/403/404/409/413/429/5xx; count bytes; 413 without `req.destroy()` as the normal path.
-- [ ] Accept job -> persist (SQLite preferred, else atomic JSONL journal) BEFORE acking -> `202` with stable `jobId`; run outside the request lifecycle.
-- [ ] Persist stdout/stderr incrementally with rotation; cap combined and per-stream bytes, mark truncation, avoid cutting UTF-8; persist phase, timestamps, process identity, exit code/signal, duration, artifact metadata.
-- [ ] Status query, cancellation, graceful shutdown; recover after restart; stale process records -> `interrupted`/`unknown`, never fake `running`; idempotency keys prevent duplicate jobs.
-- [ ] Process group + `SIGTERM` grace then `SIGKILL`; handle spawn errors, close, signals, broken pipes; non-interactive env so password prompts cannot hang jobs; clear error when credentials are needed.
-- [ ] Concurrency cap + queue; per-workspace locks; memory/disk monitoring; log rotation; artifact cleanup; per-job resource limits; timeout policy by job type.
-- [ ] Workspace confinement: `realpath` of root and cwd, reject symlink/traversal escapes, re-check before use, dedicated unprivileged account where practical, allowlisted env vars (no inherited secrets), no private home/credential dirs in workspaces, per-project workspace. Document honestly: PRoot is NOT a security sandbox.
-- [ ] Hard blocks: `gh repo delete`, `rm -rf .git`, force-push to default/protected branch; `--auto-approve` never bypasses them; mutating actions need explicit approval unless a narrow policy grant applies.
-- [ ] Redact secrets from logs/callbacks; never expose process env to the model; least-privilege GitHub credential, no private keys in workspaces/logs.
-- [ ] Signed progress/completion callbacks with retry/backoff+jitter; keep result locally until the cloud acknowledges; unique event ids with dedupe.
-- [ ] Tests: child-process cleanup, cancellation, oversized body, symlink escape, crash recovery, duplicate submit.
+- [x] Node HTTP runner on `127.0.0.1:8787` only (never 0.0.0.0); `/health`, `/version` with minimal info; `/run` only for short bounded commands; `/jobs` async for long work.
+- [x] Auth on every non-public endpoint, `crypto.timingSafeEqual` after equal-length check; validate method, path, content type, schema, body size, request id; proper 400/401/403/404/409/413/429/5xx; count bytes; 413 without `req.destroy()` as the normal path.
+- [x] Accept job -> persist (SQLite preferred, else atomic JSONL journal) BEFORE acking -> `202` with stable `jobId`; run outside the request lifecycle. (Done as one JSON file per job plus an append-only log, not SQLite.)
+- [~] Persist stdout/stderr incrementally with rotation; cap combined and per-stream bytes, mark truncation, avoid cutting UTF-8; persist phase, timestamps, process identity, exit code/signal, duration, artifact metadata. Done: caps, truncation marker, UTF-8-safe cut, incremental files; "rotation" is job retention (keep last 100 / 7 days), not in-file rotation.
+- [x] Status query, cancellation, graceful shutdown; recover after restart; stale process records -> `interrupted`/`unknown`, never fake `running`; idempotency keys prevent duplicate jobs.
+- [x] Process group + `SIGTERM` grace then `SIGKILL`; handle spawn errors, close, signals, broken pipes; non-interactive env so password prompts cannot hang jobs; clear error when credentials are needed.
+- [~] Concurrency cap + queue; per-workspace locks; memory/disk monitoring; log rotation; artifact cleanup; per-job resource limits; timeout policy by job type. Done: concurrency cap, queue limit, per-workspace lock, memory/disk checks, retention cleanup. Not done: per-job memory/CPU limits (only time and output size).
+- [x] Workspace confinement: `realpath` of root and cwd, reject symlink/traversal escapes, re-check before use, dedicated unprivileged account where practical, allowlisted env vars (no inherited secrets), no private home/credential dirs in workspaces, per-project workspace. Document honestly: PRoot is NOT a security sandbox.
+- [x] Hard blocks: `gh repo delete`, `rm -rf .git`, force-push to default/protected branch; `--auto-approve` never bypasses them; mutating actions need explicit approval unless a narrow policy grant applies.
+- [~] Redact secrets from logs/callbacks; never expose process env to the model; least-privilege GitHub credential, no private keys in workspaces/logs. Done: redaction, clean child environment (no inherited tokens). Not built: a way to give commands a least-privilege GitHub credential (none is passed).
+- [x] Signed progress/completion callbacks with retry/backoff+jitter; keep result locally until the cloud acknowledges; unique event ids with dedupe.
+- [x] Tests: child-process cleanup, cancellation, oversized body, symlink escape, crash recovery, duplicate submit.
 - [ ] Owner device test (Termux): `[~]` until the owner confirms.
 
 ## T27 Credentials, pairing, approvals
 Source: C 2.3, 2.4, 2.8, 4.3.
-- [ ] Separate credentials per direction: `CLI_BRIDGE_SECRET` (Vercel->runner), `EDITH_RUNNER_CALLBACK_SECRET` (runner->Vercel), `EDITH_CODE_TOKEN` or paired credential (Edith Code->`/api/cli`), device pairing credential. Never reuse one for all.
-- [ ] Owner-only files (0600, dir 0700), permissions checked at startup; secrets never in `start.sh`, source, shell history, CLI args, logs; support rotation and revocation; short-lived scoped tokens where feasible; none in client bundles/public env.
-- [ ] Random `deviceId` per installation; short-lived one-time pairing started by the signed-in user; device fields (`registered`, `lastSeenAt`, `runnerVersion`, `workspaceCapabilities`, `online`, `busy`, `activeJobId`, battery/thermal only if available and consented).
-- [ ] Health checks: short, authenticated, rate-limited, no shell commands; "online" expires with the heartbeat window.
-- [ ] Approval record: `approvalId`, `taskId`, `userId`, `conversationId`, `deviceId`, workspace root, `executionMode`, `approvedAt`, `expiresAt`, action summary, optional command-class limits. Scoped: not blanket. Scope change or high-impact action pauses and asks again. Server and runner enforce approval, NOT the prompt.
+- [~] Separate credentials per direction: `CLI_BRIDGE_SECRET` (Vercel->runner), `EDITH_RUNNER_CALLBACK_SECRET` (runner->Vercel), `EDITH_CODE_TOKEN` or paired credential (Edith Code->`/api/cli`), device pairing credential. Never reuse one for all. Runner side done (uses both secrets). Cloud side (T27 protocol, env names in the connector list) not built yet.
+- [x] Owner-only files (0600, dir 0700), permissions checked at startup; secrets never in `start.sh`, source, shell history, CLI args, logs; support rotation and revocation; short-lived scoped tokens where feasible; none in client bundles/public env.
+- [~] Random `deviceId` per installation; short-lived one-time pairing started by the signed-in user; device fields (`registered`, `lastSeenAt`, `runnerVersion`, `workspaceCapabilities`, `online`, `busy`, `activeJobId`, battery/thermal only if available and consented). Done: random deviceId per installation. Not built: one-time pairing started by the signed-in user.
+- [~] Health checks: short, authenticated, rate-limited, no shell commands; "online" expires with the heartbeat window. Runner side done (`/status`, rate limits, heartbeat event every 60 s). Cloud side "online expires" not built yet.
+- [~] Approval record: `approvalId`, `taskId`, `userId`, `conversationId`, `deviceId`, workspace root, `executionMode`, `approvedAt`, `expiresAt`, action summary, optional command-class limits. Scoped: not blanket. Scope change or high-impact action pauses and asks again. Server and runner enforce approval, NOT the prompt. Runner side done (validates signature, expiry, device, workspace, classes). Creating and signing approvals on the cloud side not built yet.
 - [ ] Dedicated narrow auth path for `/api/cli` and callbacks; do not weaken app auth (auth files protected, owner's yes).
 
 ## T28 Cloudflare Tunnel, supervisor, `start.sh`
 Source: C 2.9, 2.10, 5.2. Owner steps (Q8).
 - [ ] Named outbound-only tunnel `edith-cli`, hostname `edith-cli.<domain>`, ingress to `http://127.0.0.1:8787`, fallback `http_status:404`, private credentials, no port forwarding.
 - [ ] App distinguishes runner offline vs tunnel unavailable vs auth failure (`BRIDGE_OFFLINE`, `UNAUTHORIZED`, timeout).
-- [ ] Supervisor starts runner + cloudflared, restarts with bounded backoff, writes logs; PID/lock file against duplicates; `trap` cleanup of process groups; secrets loaded from the 0600 env file, validated.
-- [ ] Docs: `termux-wake-lock`, battery "Unrestricted", optional Termux:Boot; honest limits (sleep, reboot, network loss, battery, storage, OS kill); never call the tunnel permanent.
+- [x] Supervisor starts runner + cloudflared, restarts with bounded backoff, writes logs; PID/lock file against duplicates; `trap` cleanup of process groups; secrets loaded from the 0600 env file, validated.
+- [~] Docs: `termux-wake-lock`, battery "Unrestricted", optional Termux:Boot; honest limits (sleep, reboot, network loss, battery, storage, OS kill); never call the tunnel permanent. Written in `runner/README.md` (Termux steps and honest limits); not checked on a real phone.
 
 ## T29 Vercel job API + callbacks
 Source: C 2.5, 7.1. Needs T21, T27.
@@ -567,3 +568,4 @@ Source: U Phase 12 "Before release", U part 7 checklist, U part K, C 7.3.
 - 2026-12-21: T09 adapter built on main (`lib/durable/`, D1 over Cloudflare's web API, 7 new tests, 96 unit total); waiting for the owner's D1 database + token before T10 can use it.
 - 2026-12-21: Q5 answered EDITH; Privacy and Terms pages renamed.  Cloudflare approval prompt timed out once, D1 database not created yet.
 - 2026-12-21: D1 database + Worker `edith-durable` deployed, Vercel env set. NOT tested live from the sandbox (workers.dev is outside the sandbox network): the Worker code is tested with a fake D1 (13 tests) and its SQL was run on the real D1; the first live check is T10 or the Health screen. The `EDITH_KV_TOKEN` value passed through this chat; rotate it (README of the Worker) if you want it private again.
+- 2026-12-23: T26 runner + T27 runner side + T28 supervisor built (`runner/`, 32 tests); durable store got putNew/cas (Worker redeployed); Q1 changed to YES; RULES, HANDOVER, BLUEPRINT refreshed for the chat switch. Next: T27 cloud protocol, T21 task engine, T29 routes (HANDOVER.md).

@@ -16,6 +16,7 @@ Private, installable (PWA) multi-agent AI assistant on Vercel's free tier. Next.
 | Add or reorder a model or provider | lib/models.ts (single source of truth), lib/agents.ts (chains), lib/failover.ts (createNode per provider), lib/catalog.ts (live model lists), lib/connectors/registry.ts (key form) |
 | Hybrid SDK bridges, workflows, guardrails, Delegate tool, which SDK is used and why | lib/sdk/registry.ts (decisions and licenses), lib/sdk/flow.ts, lib/sdk/guard.ts, lib/sdk/structured.ts, lib/sdk/delegate.ts + delegate-host.ts (wired in lib/orchestrator.ts and app/api/chat/route.ts), lib/sdk/pyworker.ts (contract: workers/python-agents/README.md); tests/sdk.test.ts |
 | Durable database (shared state across instances), D1 | lib/durable/store.ts (`DurableStore`, `WorkerStore` preferred, `D1Store` alternative, `getDurableStore`); Worker in workers/durable-kv/ (deployed, README has ids and the contract); connector `durable_db` in lib/connectors/registry.ts; tests/durable.test.ts |
+| Phone runner (runs approved commands on the owner's phone), policy, approvals, jobs, callbacks, supervisor | runner/src/*.mjs (README: runner/README.md), tests runner/test/*.test.mjs; cloud side NOT built yet: lib/runner/ and app/api/runner/ (see HANDOVER.md) |
 | Agent prompts, tools, thinking level | lib/agents.ts |
 | Per-agent fallback order screen | app/(app)/agents/page.tsx (writes settings.chains); effectiveChain in lib/agents.ts |
 | Your own agents | lib/custom.ts, app/(app)/settings/custom-agents/page.tsx; limited to CUSTOM_TOOLS (never GitHub/Vercel/Self-Modifier) |
@@ -64,6 +65,7 @@ Browser keeps settings (`hya:settings`), cooldowns, profile, whiteboard and the 
 - Tests live in the owner's zip (`workpack/tests/unit`, run with `npx tsx`): phase3 95, mcp 71, custom 70, selfmod 30, tools_github 31, router 28, voice 22.
 
 - Upgrade plan: the owner's three plan files are merged into `claude/TODO.md` (45 tasks, progress board at the top); originals in `claude/plans/`. Built and live by 2026-12-16: T01, T06, T07, T08, T08b, T12, T14-T17, T19 (models), T20, T36, T38, T39, T41 (built), T42 (see the "STATUS FOR THE NEXT CHAT" block in `claude/TODO.md`).
+- 2026-12-23: durable storage live (D1 + Worker `edith-durable`, `lib/durable/store.ts`); runner built in `runner/` (not on a phone); cloud side of the runner (lib/runner, lib/tasks, app/api/runner) is the next work. Only `lib/connectors/registry.ts` lists env names for the settings screen: add `CLI_BRIDGE_URL`, `CLI_BRIDGE_SECRET`, `EDITH_RUNNER_CALLBACK_SECRET` there when the routes exist.
 
 ## 7. File map (generated from the tree; size shown when 8K or more)
 **app/**
@@ -229,21 +231,21 @@ Browser keeps settings (`hya:settings`), cooldowns, profile, whiteboard and the 
 ## 8. Automatic facts (regenerate with `python3 claude/refresh.py`)
 
 <!-- AUTO:START (written by claude/refresh.py, do not edit by hand) -->
-Generated: 2026-12-20 15:31 UTC | branch `feat/claude-folder` | HEAD `07b26db` feat: glass depth layer, Glass look + High contrast switches, spring presses, bento starte
+Generated: 2026-12-24 12:17 UTC | branch `main` | HEAD `3b89c2b` feat: durable store putNew (first writer wins) and cas (compare-and-swap) in the adapter, 
 
-Tracked files: 178 | code files: 141 | code lines: 17882
+Tracked files: 223 | code files: 173 | code lines: 21200
 
-Top-level folders (tracked files): `lib` 68, `app` 45, `components` 22, `tests` 10, `(root)` 9, `e2e` 7, `claude` 5, `skills` 5, `workers` 3, `.github` 2, `public` 2
+Top-level folders (tracked files): `lib` 78, `app` 45, `components` 25, `runner` 17, `claude` 12, `tests` 12, `(root)` 10, `workers` 8, `e2e` 7, `skills` 5, `.github` 2, `public` 2
 
 Sidebar pages: Chat (`/`), History (`/history`), Agents (`/agents`), Whiteboard (`/whiteboard`), Knowledge (`/knowledge`), Health (`/health`), Settings (`/settings`)
 
 API routes (15): `/api/auth`, `/api/chat`, `/api/embed`, `/api/env`, `/api/health`, `/api/health/local`, `/api/health/models`, `/api/knowledge/read`, `/api/mcp`, `/api/oauth/google/callback`, `/api/oauth/google/start`, `/api/selfmod`, `/api/settings`, `/api/storage`, `/api/transcribe`
 
-Unit tests (`pnpm test`): `connectors.test.ts`, `image.test.ts`, `local-brain.test.ts`, `memory-verified.test.ts`, `provider-policy.test.ts`, `rag.test.ts`, `research.test.ts`, `safe-fetch.test.ts`, `skills.test.ts`, `tool-loop.test.ts`
+Unit tests (`pnpm test`): `connectors.test.ts`, `durable.test.ts`, `image.test.ts`, `local-brain.test.ts`, `memory-verified.test.ts`, `provider-policy.test.ts`, `rag.test.ts`, `research.test.ts`, `safe-fetch.test.ts`, `sdk.test.ts`, `skills.test.ts`, `tool-loop.test.ts`
 
 Browser tests (`e2e/`): `appearance.py`, `connectors.py`, `knowledge.py`, `local-brain.py`, `memory-save.py`, `provider-switch.py`, `smoke.py`
 
-Biggest code files (lines): `components/AppProviders.tsx` 965, `lib/failover.ts` 772, `components/ConnectorsDrawer.tsx` 705, `lib/tools/github.ts` 487, `lib/storage.ts` 482, `components/MessageView.tsx` 389, `app/globals.css` 352, `app/(app)/settings/env/page.tsx` 351
+Biggest code files (lines): `components/ConnectorsDrawer.tsx` 705, `components/ChatEngine.tsx` 597, `lib/failover.ts` 548, `lib/tools/github.ts` 487, `lib/storage.ts` 482, `components/MessageView.tsx` 389, `app/globals.css` 352, `app/(app)/settings/env/page.tsx` 351
 
-Environment variable NAMES the code reads (values live in Vercel, never here): `AGENT_PRIMARY_GEMINI`, `AGENT_PRIMARY_GROQ`, `APP_PASSWORD`, `APP_URL`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `DEEPSEEK_API_KEY`, `EXPERIMENTAL_LAB_API_KEY`, `EXPERIMENTAL_LAB_BASE_URL`, `GEMINI_API_KEY`, `GITHUB_BRANCH`, `GITHUB_REPO`, `GITHUB_TOKEN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_DRIVE_FOLDER_NAME`, `GOOGLE_REFRESH_TOKEN`, `GROQ_API_KEY`, `HF_TOKEN`, `KILO_API_KEY`, `LOCAL_BRAIN_KEY`, `LOCAL_BRAIN_URL`, `MAKE_WEBHOOK_URL`, `MCP_ALLOW_PRIVATE_URLS`, `MISTRAL_API_KEY`, `N8N_WEBHOOK_URL`, `NVIDIA_API_KEY`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `POLLINATIONS_TOKEN`, `SAMBANOVA_API_KEY`, `SEARXNG_URL`, `SELFMOD_GITHUB_BRANCH`, `SELFMOD_GITHUB_REPO`, `SELFMOD_GITHUB_TOKEN`, `SELFMOD_VERCEL_TEAM_ID`, `SELFMOD_VERCEL_TOKEN`, `SKILLS_WORKER_KEY`, `SKILLS_WORKER_URL`, `TAVILY_API_KEY`, `VERCEL_DEPLOYMENT_ID`, `VERCEL_DEPLOY_HOOK_URL`, `VERCEL_GIT_REPO_OWNER`, `VERCEL_GIT_REPO_SLUG`, `VERCEL_PROJECT_ID`, `VERCEL_PROJECT_PRODUCTION_URL`, `VERCEL_TEAM_ID`, `VERCEL_TOKEN`, `ZAPIER_WEBHOOK_URL`
+Environment variable NAMES the code reads (values live in Vercel, never here): `AGENT_PRIMARY_GEMINI`, `AGENT_PRIMARY_GROQ`, `APP_PASSWORD`, `APP_URL`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `DEEPSEEK_API_KEY`, `EDITH_KV_TOKEN`, `EDITH_KV_URL`, `EXPERIMENTAL_LAB_API_KEY`, `EXPERIMENTAL_LAB_BASE_URL`, `GEMINI_API_KEY`, `GITHUB_BRANCH`, `GITHUB_REPO`, `GITHUB_TOKEN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_DRIVE_FOLDER_NAME`, `GOOGLE_REFRESH_TOKEN`, `GROQ_API_KEY`, `HF_TOKEN`, `KILO_API_KEY`, `LOCAL_BRAIN_KEY`, `LOCAL_BRAIN_URL`, `MAKE_WEBHOOK_URL`, `MCP_ALLOW_PRIVATE_URLS`, `MISTRAL_API_KEY`, `N8N_WEBHOOK_URL`, `NVIDIA_API_KEY`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `POLLINATIONS_TOKEN`, `SAMBANOVA_API_KEY`, `SEARXNG_URL`, `SELFMOD_GITHUB_BRANCH`, `SELFMOD_GITHUB_REPO`, `SELFMOD_GITHUB_TOKEN`, `SELFMOD_VERCEL_TEAM_ID`, `SELFMOD_VERCEL_TOKEN`, `SKILLS_WORKER_KEY`, `SKILLS_WORKER_URL`, `TAVILY_API_KEY`, `VERCEL_DEPLOYMENT_ID`, `VERCEL_DEPLOY_HOOK_URL`, `VERCEL_GIT_REPO_OWNER`, `VERCEL_GIT_REPO_SLUG`, `VERCEL_PROJECT_ID`, `VERCEL_PROJECT_PRODUCTION_URL`, `VERCEL_TEAM_ID`, `VERCEL_TOKEN`, `ZAPIER_WEBHOOK_URL`
 <!-- AUTO:END -->

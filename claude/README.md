@@ -16,6 +16,7 @@ Repo: `baddieangelasolos-bot/hybrid-ai-agent` (public, default branch `main`). A
 | `PROMPTS.md` | the owner's short prompts (continue, update the claude folder, rebuild) |
 | `REBUILD.md` | only if the repo is lost or must be recreated from nothing: a full rebuilding prompt |
 | `plans/` | only when a TODO task's `Source:` line sends you there: the owner's three original plan files, word for word |
+| `../runner/` | the phone runner (T26-T28), separate Node program with its own tests and README |
 | `refresh.py` | run `python3 claude/refresh.py` to regenerate the automatic facts in `BLUEPRINT.md` |
 
 ## First actions in a new chat (do in this order)

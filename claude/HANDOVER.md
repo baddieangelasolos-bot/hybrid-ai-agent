@@ -1,44 +1,44 @@
 # HANDOVER (where things stand; refresh at every "update the claude folder")
 
-As of: 2026-12-20 (work done 2026-12-14 to 2026-12-20). Last feature commit before the claude folder existed: `07b26db` (glass look). Use `git log --oneline | head -5` for the real latest. Live: https://hybrid-ai-agent.vercel.app, production READY at that commit. Rollback tag of the old v20 state: `pre-upgrade-v20` (`606c7a0`).
+As of: 2026-12-23 (two work sessions, 2026-12-14 to 2026-12-23). Code on `main` up to `3b89c2b` (use `git log --oneline | head -5` for the real latest). Live: https://hybrid-ai-agent.vercel.app. Rollback tag of the old v20 state: `pre-upgrade-v20` (`606c7a0`).
+The owner said it is OK to work directly on `main` (no branch needed). They still want: test first, confirm Vercel production READY after each push.
 
 ## What EDITH is (one paragraph)
 A private, installable (PWA) multi-agent AI assistant on Vercel's free tier. Password login. Ten specialist agents with failover chains across free model providers (Google AI Studio, Groq, Mistral, SambaNova, NVIDIA NIM, DeepSeek, Kilo Gateway, OpenRouter, Experiential Labs, optional Local Brain on the owner's computer). Whiteboard (= memory), Connectors (GitHub, Vercel, Web, Make, n8n, Zapier, custom webhooks, MCP), Knowledge (own documents with free embeddings), Health page with a switch per provider. Details: `BLUEPRINT.md`.
 
-## Done and live (all on `main`, tested locally; see TODO.md for details and "not tested" notes)
-T01 live Health fixes (dead models removed) | T06 baseline, tool loop proven | T07 memory save verified (write + read-back, runs in the browser) | T08 error classes (billing/invalid), failed Test stays red, pricing note on every model | T08b on/off switch per provider | T12 `lib/safe-fetch.ts` | T14-T17 Connectors Mode (`@` picker, Zapier, Built-In/Zapier modes, per-connection switch, server-enforced) | T20 Local Brain | T19 NVIDIA provider + 4 models | T36 research (Tavily/SearXNG/Wikipedia + reader) | T38 voice/image audit + image hardening | T39 memory categories and relevant retrieval | T41 `skills/` folder + `findSkills` tool + Cloudflare Worker source | T42 Knowledge (RAG) | T43 glass look + Glass/High-contrast switches | T40 Hybrid SDK bridges (registry of the 11 SDKs, native flow/guard/structured/pyworker modules, Delegate tool for the Lead; no new package) | T05 partly (unused field removed) | T44 partly (README + blueprint kept current).
-Checks at hand-over: 89 unit tests (`npx tsx --test tests/*.test.ts`) and 7 browser scripts in `e2e/` all green locally.
+## Done and live (all on `main`; see TODO.md for details and "not tested" notes)
+T01, T06, T07, T08, T08b, T12 (safe-fetch), T14-T17 (Connectors Mode), T20 Local Brain (built), T36, T38, T39, T41 (skills folder; Worker not deployed), T42 Knowledge/RAG, T43 glass look.
+This period: **T40** Hybrid SDK bridges (`lib/sdk/`, registry of the 11 SDKs, Delegate tool for the Lead) | **T04 part 1** (version label, whiteboard text, knowledge input, 2-line hints) | **T05 part 1** (AppProviders split into `ChatEngine` + `appContext` + `LoginScreen`; failover split into `failover-errors` + `failover-ledger`) | **T09** durable storage: Cloudflare D1 + Worker `edith-durable` + `lib/durable/store.ts` (get/put/putNew/cas/delete/list/health), Vercel env `EDITH_KV_URL`/`EDITH_KV_TOKEN` set, connector card "Durable storage" | CI now runs typecheck + unit tests + build | Privacy/Terms say EDITH.
+**NEW, not on the phone yet: the phone runner `runner/`** (T26 + T27 runner side + T28 supervisor): 32 tests in `runner/test/`, run with `node --test runner/test/*.test.mjs` (also part of `npm test`). Never deployed to Vercel (it is not imported by the app).
+Checks at hand-over: 103 unit tests (`npx tsx --test tests/*.test.ts`), 32 runner tests, 7 browser scripts in `e2e/`, all green locally; GitHub CI green on the last push.
+
+## Decisions by the owner (do not ask again)
+Q1 YES: the phone runner may run model-proposed commands ONLY on the owner's phone, ONLY after approving that action, NEVER on Vercel (first said no on 12-21, changed to yes on 12-23; wants T26-T35 built). Q3 Cloudflare D1. Q5 EDITH. Q6 YES to `.github` and auth files when a task needs it. Q2 keep DeepSeek with its switch. The owner said to forget the Google OAuth consent screen rename: never remind them.
+
+## The plan for T26-T35 (the owner asked for all of them; this is the order and what is left)
+1. DONE T26 runner core: `runner/src/` = `server.mjs` (loopback only, auth, rate limits, 413 without destroying the socket), `jobs.mjs` (persist before ack, queue, per-workspace lock, process-group kill, output caps with UTF-8-safe cut, redaction, crash recovery, retention), `policy.mjs` (hard blocks like `gh repo delete`, `rm -rf .git`, force-push to default branch; command classes read/build-test/filesystem-mutate/git-mutate/network/other; workspace confinement by realpath), `approval.mjs` (signed, expiring, device-bound, scoped; plan mode = read-only), `callbacks.mjs` (signed outbox with backoff+jitter, 401/403 stops retries), `secrets.mjs` (env file must be 0600), `supervisor.mjs` + `start.sh` (restart with backoff, lock, process groups), `main.mjs`. The policy is a HEURISTIC, not a sandbox (documented in the file).
+2. NEXT T27 cloud side: `lib/runner/protocol.ts` in TypeScript with the SAME `canonicalJson`, `signApproval` (HMAC-SHA256, key = HMAC(secret, "edith-approval-v1"), over canonical JSON without `sig`), `signBody`/`verifyBody` (key label "edith-callback-v1", over `"<timestamp>.<body>"`, header `x-edith-signature: sha256=...`, 5-minute tolerance). Add a test that imports `runner/src/util.mjs` and checks both sides produce identical signatures (same trick as `workers/durable-kv/worker.d.mts`). Plus a `RunnerClient` using `safeFetch` to the tunnel URL with `Authorization: Bearer CLI_BRIDGE_SECRET`.
+3. NEXT T21 task engine in `lib/tasks/` on top of `DurableStore` (use `putNew` for event ids and idempotency keys, `cas` for task updates with retry). Suggested keys: `task/<id>`, `tev/<taskId>/<13-digit ts>-<eventId>` (append-only), `idem/<key>`, `dev/<deviceId>`, `apr/<id>`, `cb/<eventId>` (callback dedupe). One state machine (states listed in TODO.md T21), leases + heartbeats, retries only for transient errors.
+4. NEXT T29 routes under `app/api/runner/`: `callback` (NO `requireAuth`; verifies `verifyBody` with `EDITH_RUNNER_CALLBACK_SECRET`, dedupes on `x-edith-event-id`), `device` (health = stored heartbeat + live runner `GET /status`), `tasks` (create task + approval request), `approvals/[id]` (owner decision, needs `requireAuth`; on approve: sign approval, dispatch to runner with idempotency key, store), `tasks/[id]` (+events), `tasks/[id]/cancel`. Routes are protected one by one with `requireAuth(req)`; there is no middleware, so a signed callback route simply does not call it. New env names (add them to a connector entry in `lib/connectors/registry.ts`): `CLI_BRIDGE_URL`, `CLI_BRIDGE_SECRET`, `EDITH_RUNNER_CALLBACK_SECRET`.
+5. THEN T31 `/api/cli` (plan vs build enforced by a restricted tool registry on the server), T30 app flow (cloud vs phone, approval card, task panel, return to the original chat), T32 terminal UI, T33 dispatcher/bootstrap (`runner/bootstrap.sh` does not exist yet: it must create `~/.edith-runner/env` with 0600, generate secrets, never print them), T34 coding agent loop (run, read errors, fix, retry), T35 end-to-end verification. T41 free CLIs also wait for the runner.
+Owner-side steps (give exact steps, never ask for secrets in chat): install Termux/Node on the phone, run `runner/bootstrap.sh`, create the Cloudflare tunnel (named tunnel to `127.0.0.1:8787`), put the tunnel URL and the secrets in Vercel. None of this has been done; the runner has only run in the sandbox.
 
 ## Partly done (exactly what is left)
-- T19 NVIDIA: owner must add a free key (build.nvidia.com) in Connectors, then check Health which of the 4 models are Ready. Official NVIDIA skills/blueprints/CLI not inspected yet.
-- T20 Local Brain: built and tested with fakes; owner has not tried a real Ollama + tunnel.
-- T41: Cloudflare Worker not deployed (owner steps in `workers/skills/README.md`); free CLIs not started (need the phone runner, T26+).
-- T05: file splits (AppProviders, ConnectorsDrawer, failover, etc.), CI changes (`.github` protected), Privacy/Terms rename question.
-- T04: polish for pages not yet screenshot-checked (Connectors drawer, settings sub-pages, MessageView, approval modal, StudyCards), light theme on every page, real-phone performance.
-- T12: `lib/mcp.ts` still uses the older URL guard.
-- T09: durable storage is live in the owner's Cloudflare (Worker `edith-durable` + D1 `edith-durable`, Vercel env `EDITH_KV_URL`/`EDITH_KV_TOKEN`); nothing in the app uses it yet (T10 is next); not tested live from the sandbox.
-- T40: Eve not adopted (waits for Q3 and T21); Python worker service not built (client + contract only, `workers/python-agents/README.md`); Delegate not yet tried on a live model. Claude Agent SDK is not MIT (Anthropic Commercial Terms) so it is not added.
+- T19 NVIDIA: owner must add a free key; then check Health. T20 Local Brain: not tried with a real Ollama.
+- T41: skills Worker not deployed (owner steps in `workers/skills/README.md`).
+- T05: more splits (ChatEngine 27K, failover 24K, ConnectorsDrawer 34K, tools/github.ts 19K, MessageView 18K, health page 18K, settings env page 17K, Composer 17K). T04: light theme in chat/modals/connectors drawer, real-data Health, Agents fold. T12: `lib/mcp.ts` older URL guard.
+- T09/T10: storage is live but nothing uses it yet; T10 (shared provider cooldowns) is the first user. The Worker was never called from the sandbox (workers.dev is outside its network): first live call will be the first real use. Rotate `EDITH_KV_TOKEN` if wanted (see `workers/durable-kv/README.md`).
+- T40: Eve not adopted (waits for T21); Python worker service not built; Delegate not tried on a live model.
 - T44: final docs pass at the end.
 
-## Blocked (waiting for the owner) and what to ask, ONE at a time
-- Q3 free durable database (I recommend after checking current free plans: e.g. Cloudflare D1/KV or a free Postgres): blocks T09, T10, T21-T25, T29, T37.
-- Q6 yes to edit protected files (`lib/auth.ts` rate limit T13, `.github` CI T11/T05).
-- Q1 may the phone runner run model-proposed commands after approval (T26-T35).
-- Q5 rename Privacy/Terms pages to EDITH?
-- Q8 owner-side steps (Cloudflare, Termux, Ollama): give exact steps, never ask for secrets in chat.
-- T02/T03: owner to test PWA install and one real chat ("remember that I like short answers"; a note on the Whiteboard that EDITH follows).
-Q2 (DeepSeek) is decided: keep it, with its switch (it has no balance, so it fails and the chain moves on).
-
-## Free tasks you can start now (no owner input), in this order
-T04 polish pass, T05 file splits and housekeeping, T44 final docs pass. Then everything else is blocked above.
-
 ## Known facts and surprises (save yourself time)
-- Live Health (owner's recording, 2026-12-16): Mistral Large 4 is "Not available" because the owner's free key does not have that preview model (the id is valid; it is skipped automatically). GPT-6 Luna needs a card: removed. DeepSeek has no balance. `deepseek-v4.1-flash-1017` (Experiential Labs) is untested.
-- The sandbox cannot open the live site; use Vercel MCP or ask for screenshots/recordings.
-- Playwright tests fake the chat stream; see RULES.md section 4.
-- Stale local `main` trap: always branch from `origin/main`.
-- Sidebar now has Knowledge; Connectors drawer has the mode switches at the top.
-- The owner pasted new GitHub tokens in chat several times (old ones expire). Always ask for a fresh one if a push returns 401.
+- GitHub token: the owner pastes it in chat each time. Keep it in `/tmp/.ghtok` only and delete it at the end. Push with `git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$(cat /tmp/.ghtok)" | base64 -w0)" push origin HEAD:refs/heads/main`.
+- Cloudflare MCP (connected by the owner, account `3c4c89c6...`): `whoami` needs the owner to approve a prompt (it timed out once; wait for "go"). The OAuth connection CANNOT create API tokens. Worker redeploy: gzip+base64 the file, decode with `DecompressionStream` in `execute`, PUT multipart to `/accounts/{id}/workers/scripts/edith-durable` with `keep_bindings: ["secret_text"]` and the `d1` binding (this keeps the secret). Account has another Worker, `dead-bot-scheduler`: not ours, do not touch. workers.dev subdomain: `baddie-angelasolos`.
+- Vercel MCP: `list_deployments` (projectId `hybrid-ai-agent`, slug `dead-bot`, `target: production`) to confirm READY; `create_project_env` works (use `type: sensitive` for secrets, which cannot be read back).
+- Sandbox tool traps: NEVER `pkill -f <text that is in your own command line>` (it kills your own shell, tool returns -1); stop servers with `ps aux | grep "[n]ext-server" | awk '{print $2}' | xargs -r kill` in its own call; one tool call is limited to 300 s, so build, start the server and run each browser script in separate calls (smoke needs ~100 s). dash's `kill` cannot signal a process group: do group handling in Node (`process.kill(-pid)`).
+- Live Health (owner's recording 12-16): Mistral Large 4 "Not available" (free key lacks the preview model), GPT-6 Luna removed (needs a card), DeepSeek has no balance. The sandbox cannot open the live site.
+- Playwright tests fake the chat stream; see RULES.md section 4. Local E2E password is any value you set with `APP_PASSWORD=...` for your own local server.
+- Stale local `main` trap: `git fetch origin main && git checkout -B main origin/main` before work.
 
 ## Owner-side pending list (for the next report, only what applies)
-1. NVIDIA key. 2. Try Local Brain with Ollama (optional). 3. Test install + one real chat. 4. Answer Q3 and Q6 when asked. 5. Optionally deploy the skills Worker.
+1. NVIDIA key. 2. Try Local Brain with Ollama (optional). 3. Test install + one real chat. 4. Phone steps for the runner (when T33 bootstrap exists). 5. Optionally deploy the skills Worker. 6. Rotate the GitHub token and the `EDITH_KV_TOKEN` (both appeared in chat).
