@@ -17,6 +17,10 @@ export interface DurableStore {
   get(key: string): Promise<Res<DurableItem | null>>;
   put(key: string, value: string): Promise<Res<{ updatedAt: number }>>;
   delete(key: string): Promise<Res<boolean>>;
+  /** Insert only when the key does not exist yet (first writer wins). Used to dedupe events and idempotency keys. */
+  putNew(key: string, value: string): Promise<Res<{ created: boolean; updatedAt: number }>>;
+  /** Replace only when the stored updatedAt still equals `expected` (compare-and-swap). `swapped` is false when someone else changed it first. */
+  cas(key: string, value: string, expected: number): Promise<Res<{ swapped: boolean; updatedAt: number }>>;
   list(prefix: string, limit?: number): Promise<Res<{ key: string; updatedAt: number }[]>>;
   /** A cheap round trip: tells the Health screen whether the store answers. */
   health(): Promise<Res<{ rowsRead: number; rowsWritten: number }>>;
@@ -55,6 +59,24 @@ export class MemoryStore implements DurableStore {
   async delete(key: string): Promise<Res<boolean>> {
     const bad = checkKey(key);
     return bad ? { ok: false, error: bad } : { ok: true, value: this.m.delete(key) };
+  }
+  async putNew(key: string, value: string): Promise<Res<{ created: boolean; updatedAt: number }>> {
+    const bad = checkKey(key) ?? checkValue(value);
+    if (bad) return { ok: false, error: bad };
+    const old = this.m.get(key);
+    if (old) return { ok: true, value: { created: false, updatedAt: old.updatedAt } };
+    const updatedAt = this.now();
+    this.m.set(key, { key, value, updatedAt });
+    return { ok: true, value: { created: true, updatedAt } };
+  }
+  async cas(key: string, value: string, expected: number): Promise<Res<{ swapped: boolean; updatedAt: number }>> {
+    const bad = checkKey(key) ?? checkValue(value);
+    if (bad) return { ok: false, error: bad };
+    const old = this.m.get(key);
+    if (!old || old.updatedAt !== expected) return { ok: true, value: { swapped: false, updatedAt: old ? old.updatedAt : 0 } };
+    const updatedAt = Math.max(this.now(), expected + 1);
+    this.m.set(key, { key, value, updatedAt });
+    return { ok: true, value: { swapped: true, updatedAt } };
   }
   async list(prefix: string, limit = 100): Promise<Res<{ key: string; updatedAt: number }[]>> {
     const rows = [...this.m.values()].filter((i) => i.key.startsWith(prefix)).sort((a, b) => a.key.localeCompare(b.key)).slice(0, Math.min(Math.max(limit, 1), 500));
@@ -157,6 +179,24 @@ export class D1Store implements DurableStore {
     const r = await this.query('DELETE FROM kv WHERE k = ?', [key]);
     return r.ok ? { ok: true, value: r.value.written > 0 } : r;
   }
+  async putNew(key: string, value: string): Promise<Res<{ created: boolean; updatedAt: number }>> {
+    const bad = checkKey(key) ?? checkValue(value);
+    if (bad) return { ok: false, error: bad };
+    const i = await this.init();
+    if (!i.ok) return i;
+    const updatedAt = this.now();
+    const r = await this.query('INSERT INTO kv (k, v, updated_at) VALUES (?, ?, ?) ON CONFLICT(k) DO NOTHING', [key, value, updatedAt]);
+    return r.ok ? { ok: true, value: { created: r.value.written > 0, updatedAt } } : r;
+  }
+  async cas(key: string, value: string, expected: number): Promise<Res<{ swapped: boolean; updatedAt: number }>> {
+    const bad = checkKey(key) ?? checkValue(value);
+    if (bad) return { ok: false, error: bad };
+    const i = await this.init();
+    if (!i.ok) return i;
+    const updatedAt = Math.max(this.now(), expected + 1);
+    const r = await this.query('UPDATE kv SET v = ?, updated_at = ? WHERE k = ? AND updated_at = ?', [value, updatedAt, key, expected]);
+    return r.ok ? { ok: true, value: { swapped: r.value.written > 0, updatedAt } } : r;
+  }
   async list(prefix: string, limit = 100): Promise<Res<{ key: string; updatedAt: number }[]>> {
     if (prefix && checkKey(prefix + 'x')) return { ok: false, error: 'Bad prefix.' };
     const i = await this.init();
@@ -236,6 +276,18 @@ export class WorkerStore implements DurableStore {
     if (bad) return { ok: false, error: bad };
     const r = await this.call({ op: 'delete', key });
     return r.ok ? { ok: true, value: r.value.deleted === true } : r;
+  }
+  async putNew(key: string, value: string): Promise<Res<{ created: boolean; updatedAt: number }>> {
+    const bad = checkKey(key) ?? checkValue(value);
+    if (bad) return { ok: false, error: bad };
+    const r = await this.call({ op: 'putNew', key, value });
+    return r.ok ? { ok: true, value: { created: r.value.created === true, updatedAt: Number(r.value.updatedAt) } } : r;
+  }
+  async cas(key: string, value: string, expected: number): Promise<Res<{ swapped: boolean; updatedAt: number }>> {
+    const bad = checkKey(key) ?? checkValue(value);
+    if (bad) return { ok: false, error: bad };
+    const r = await this.call({ op: 'cas', key, value, expected });
+    return r.ok ? { ok: true, value: { swapped: r.value.swapped === true, updatedAt: Number(r.value.updatedAt) } } : r;
   }
   async list(prefix: string, limit = 100): Promise<Res<{ key: string; updatedAt: number }[]>> {
     if (prefix && checkKey(prefix + 'x')) return { ok: false, error: 'Bad prefix.' };

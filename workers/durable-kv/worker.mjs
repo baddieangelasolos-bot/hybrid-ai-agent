@@ -1,5 +1,5 @@
 // EDITH durable key-value Worker (T09). A tiny, narrow door in front of one Cloudflare D1 database.
-// It only knows five operations (get, put, delete, list, health). It cannot run free-form SQL, so a leaked secret can
+// It only knows seven operations (get, put, putNew, cas, delete, list, health). It cannot run free-form SQL, so a leaked secret can
 // read and write EDITH's own keys but cannot drop tables or touch anything else.
 // Binding: DB (the D1 database). Secret: EDITH_KV_TOKEN (the bearer token EDITH sends). Free plan limits checked 2026-12-21:
 // 500 MB per database, 5 million rows read and 100,000 rows written per day, 100,000 Worker requests per day.
@@ -71,6 +71,25 @@ export async function handle(request, env, now = Date.now) {
         const updatedAt = now();
         await env.DB.prepare('INSERT INTO kv (k, v, updated_at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, updated_at = excluded.updated_at').bind(body.key, body.value, updatedAt).run();
         return json(200, { ok: true, updatedAt });
+      }
+      case 'putNew': {
+        const bad = keyProblem(body.key);
+        if (bad) return fail(400, bad);
+        if (typeof body.value !== 'string') return fail(400, 'The value must be text.');
+        if (new TextEncoder().encode(body.value).length > MAX_VALUE) return fail(413, 'The value is too large (limit ' + MAX_VALUE + ' bytes).');
+        const updatedAt = now();
+        const r = await env.DB.prepare('INSERT INTO kv (k, v, updated_at) VALUES (?, ?, ?) ON CONFLICT(k) DO NOTHING').bind(body.key, body.value, updatedAt).run();
+        return json(200, { ok: true, created: ((r.meta && r.meta.changes) || 0) > 0, updatedAt });
+      }
+      case 'cas': {
+        const bad = keyProblem(body.key);
+        if (bad) return fail(400, bad);
+        if (typeof body.value !== 'string') return fail(400, 'The value must be text.');
+        if (!Number.isFinite(body.expected)) return fail(400, 'expected must be a number.');
+        if (new TextEncoder().encode(body.value).length > MAX_VALUE) return fail(413, 'The value is too large (limit ' + MAX_VALUE + ' bytes).');
+        const updatedAt = Math.max(now(), body.expected + 1);
+        const r = await env.DB.prepare('UPDATE kv SET v = ?, updated_at = ? WHERE k = ? AND updated_at = ?').bind(body.value, updatedAt, body.key, body.expected).run();
+        return json(200, { ok: true, swapped: ((r.meta && r.meta.changes) || 0) > 0, updatedAt });
       }
       case 'delete': {
         const bad = keyProblem(body.key);

@@ -132,6 +132,8 @@ function fakeDb(opts: { failOn?: RegExp } = {}) {
       const run = async () => {
         stmts.push({ sql, params });
         if (opts.failOn && opts.failOn.test(sql)) throw new Error('D1_ERROR: boom ' + WTOKEN);
+        if (/DO NOTHING/.test(sql)) { const had = rows.has(String(params[0])); if (!had) rows.set(String(params[0]), { v: String(params[1]), updated_at: Number(params[2]) }); return { results: [], meta: { changes: had ? 0 : 1 } }; }
+        if (/^UPDATE kv SET v/.test(sql)) { const r = rows.get(String(params[2])); if (r && r.updated_at === Number(params[3])) { rows.set(String(params[2]), { v: String(params[0]), updated_at: Number(params[1]) }); return { results: [], meta: { changes: 1 } }; } return { results: [], meta: { changes: 0 } }; }
         if (/^INSERT/.test(sql)) { rows.set(String(params[0]), { v: String(params[1]), updated_at: Number(params[2]) }); return { results: [], meta: { changes: 1 } }; }
         if (/^DELETE/.test(sql)) return { results: [], meta: { changes: rows.delete(String(params[0])) ? 1 : 0 } };
         if (/^SELECT k, v/.test(sql)) { const r = rows.get(String(params[0])); return { results: r ? [{ k: params[0], v: r.v, updated_at: r.updated_at }] : [], meta: { rows_read: 1 } }; }
@@ -232,4 +234,37 @@ test('adapter and Worker agree end to end (the adapter talks to the real Worker 
   const down = new WorkerStore({ url: 'https://w.example.workers.dev', token: WTOKEN }, async () => { throw new Error('ETIMEDOUT ' + WTOKEN); });
   const d = await down.get('a');
   assert.ok(!d.ok && !d.error.includes(WTOKEN));
+});
+
+test('putNew and cas: first writer wins, a stale writer is told so (memory store, worker, adapter, all agree)', async () => {
+  const mem = new MemoryStore(() => 500);
+  assert.deepEqual(await mem.putNew('k/1', 'a'), { ok: true, value: { created: true, updatedAt: 500 } });
+  assert.deepEqual(await mem.putNew('k/1', 'b'), { ok: true, value: { created: false, updatedAt: 500 } });
+  assert.deepEqual(await mem.cas('k/1', 'c', 123), { ok: true, value: { swapped: false, updatedAt: 500 } });
+  assert.deepEqual(await mem.cas('k/1', 'c', 500), { ok: true, value: { swapped: true, updatedAt: 501 } });
+  assert.deepEqual(await mem.cas('nope', 'c', 1), { ok: true, value: { swapped: false, updatedAt: 0 } });
+  const g = await mem.get('k/1');
+  assert.ok(g.ok && g.value?.value === 'c');
+  const { db } = fakeDb();
+  const fetcher = async (url: string, o?: { headers?: Record<string, string>; body?: string }) => {
+    const res = await handle(new Request(url, { method: 'POST', headers: o?.headers, body: o?.body }), { EDITH_KV_TOKEN: WTOKEN, DB: db }, () => 1000);
+    return { ok: res.ok, status: res.status, url, contentType: 'application/json', text: await res.text(), truncated: false };
+  };
+  const w = new WorkerStore({ url: 'https://w.example.workers.dev', token: WTOKEN }, fetcher);
+  assert.deepEqual(await w.putNew('evt/1', 'x'), { ok: true, value: { created: true, updatedAt: 1000 } });
+  const again = await w.putNew('evt/1', 'y');
+  assert.ok(again.ok && again.value.created === false);
+  const got = await w.get('evt/1');
+  assert.ok(got.ok && got.value?.value === 'x', 'the first writer is kept');
+  const stale = await w.cas('evt/1', 'z', 5);
+  assert.ok(stale.ok && stale.value.swapped === false);
+  assert.deepEqual(await w.cas('evt/1', 'z', 1000), { ok: true, value: { swapped: true, updatedAt: 1001 } });
+  assert.equal((await w.cas('../bad', 'z', 1)).ok, false);
+  const bad = await handle(post({ op: 'cas', key: 'a', value: 'v', expected: 'x' }), { EDITH_KV_TOKEN: WTOKEN, DB: db });
+  assert.equal(bad.status, 400);
+  const { calls, fetcher: f2 } = fakeD1((sql) => (/DO NOTHING|^UPDATE/.test(sql) ? { written: 1 } : {}));
+  const d1 = new D1Store(d1Config(ENV)!, f2, () => 7);
+  assert.deepEqual(await d1.putNew('a/1', 'v'), { ok: true, value: { created: true, updatedAt: 7 } });
+  assert.deepEqual(await d1.cas('a/1', 'v2', 3), { ok: true, value: { swapped: true, updatedAt: 7 } });
+  assert.deepEqual(calls.find((c) => /^UPDATE/.test(c.sql))!.params, ['v2', 7, 'a/1', 3]);
 });
