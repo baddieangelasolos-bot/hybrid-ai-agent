@@ -46,13 +46,11 @@ Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified.
 ## STATUS FOR THE NEXT CHAT (updated 2026-12-23; read this first)
 DONE and live (`main`): T01, T06, T07, T08, T08b, T12, T14-T17, T36, T38, T39, T40, T41 (Worker not deployed), T42, T43, T09 (D1 + Worker live, nothing uses it yet), T04 and T05 partly. BUILT but not on a phone: T26/T27(runner side)/T28(supervisor) in `runner/`. BUILT, waiting for the owner: T19 (NVIDIA key), T20 (Ollama + tunnel). Tests: `npm test` = 103 unit + 32 runner tests; `e2e/*.py` 7 browser scripts; all green locally.
 2026-12-25: T21 tested and fixed, T29 main routes built (not tried with a phone). 2026-12-26: T30-T35 code written and tested locally. Next: the owner's phone setup (runner/README.md), then fixes.
-Needs the OWNER before I can continue (ask ONE at a time, plain words):
-- T02/T03: owner tests install + a real chat that uses a whiteboard note / "remember ..." (live checks I cannot do from the sandbox).
-- T05: yes/no to rename Privacy/Terms to EDITH (Q5). (Q6 `.github` edits: answered YES.)
-- T09/T10: Q3 is decided (Cloudflare D1). They start once the owner does the Cloudflare steps (D1 database + API token, never pasted in chat). Blocks T10, T21-T25, T29.
-- T13 and T12-follow-ups in `lib/security.ts`/`lib/auth.ts`: protected files, need the owner's yes (Q6).
-- T26-T35: Q1 is YES since 2026-12-23; the owner asked for all of them. Order: runner (T26/T27/T28) -> cloud protocol + task engine (T21, T29) -> /api/cli (T31) -> app flow (T30) -> TUI (T32) -> dispatcher (T33) -> coding agent (T34) -> verification (T35).
-CONTINUE HERE (the owner asked for T26-T35, Q1 = yes): T27 cloud protocol is DONE (`lib/runner/protocol.ts`, 5 tests); `lib/tasks/` (T21) is written but UNTESTED: write `tests/tasks.test.ts` first (list in HANDOVER.md). Then T29 routes, T31, T30, T32, T33 (`runner/bootstrap.sh`), T34, T35. Exact design is in HANDOVER.md. Also free: T10 (use the durable store for provider cooldowns), rest of T04/T05, T44.
+Needs the OWNER (2026-12-26):
+- Phone setup: runner/README.md "Quick setup". Then report what the app shows.
+- Optional: live check of whiteboard/memory in chat; NVIDIA key (T19); DeepSeek balance.
+CONTINUE HERE: T26-T35 code is written (see HANDOVER). Fix what the phone setup shows; then the simpler-than-plan items.
+
 Lessons for any assistant: after every merge run `git checkout -B <branch> origin/main` (a stale local `main` caused 3 rebases); push to a NEW branch name instead of force-pushing; the Playwright E2E scripts fake the chat stream with `route.fulfill` (see `e2e/memory-save.py`), so no real model key is needed.
 
 ## PROGRESS BOARD (tick here AND in the task section)
