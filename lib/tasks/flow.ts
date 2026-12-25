@@ -47,10 +47,15 @@ export async function approveAndDispatch(deps: { store: TaskStore; runner: Runne
 
   const sent = await runner.submit({ command: task.command, cwd: task.cwd, timeoutMs: task.timeoutMs, idempotencyKey: taskId, approval });
   if (!sent.ok) {
-    const f = await store.transition(taskId, 'failed', { note: sent.error, attempts: task.attempts + 1 }, sent.code);
+    // no readable answer: the job may be running, so never call it failed
+    const to = sent.code === 'BRIDGE_OFFLINE' || sent.code === 'BAD_ANSWER' ? 'unknown' : 'failed';
+    const f = await store.transition(taskId, to, { note: sent.error, attempts: task.attempts + 1 }, sent.code);
     return f.ok ? { ok: false, error: sent.error, code: sent.code } : f;
   }
-  return store.transition(taskId, 'dispatched', { jobId: sent.value.jobId, attempts: task.attempts + 1 }, 'runner_accepted');
+  const d = await store.transition(taskId, 'dispatched', { jobId: sent.value.jobId, attempts: task.attempts + 1 }, 'runner_accepted');
+  if (d.ok || d.code !== 'bad_transition') return d;
+  // a runner event already moved it on
+  return store.update(taskId, (t) => ({ ...t, jobId: sent.value.jobId, attempts: task.attempts + 1 }));
 }
 
 /** Cancel: a task that never started is cancelled here; a running one is cancelled on the runner and settles when the runner reports back. */
@@ -73,21 +78,28 @@ const tail = (s: unknown, n = 4000) => redactSecrets(String(s ?? '')).slice(-n);
 
 /** One event from the runner. Safe to deliver twice and out of order: duplicates are dropped, impossible moves are logged and ignored. */
 export async function applyRunnerEvent(store: TaskStore, ev: RunnerEvent): Promise<Res<{ applied: boolean; note: string }>> {
+  // heartbeats are harmless to repeat, so they use no dedupe row
+  if (ev.type === 'device.heartbeat') {
+    const h = await store.heartbeat(ev.deviceId, ev.payload as { runnerVersion?: string; busy?: boolean; activeJobId?: string | null });
+    return h.ok ? { ok: true, value: { applied: true, note: 'heartbeat' } } : h;
+  }
   const first = await store.firstDelivery(ev.eventId);
   if (!first.ok) return first;
   if (!first.value) return { ok: true, value: { applied: false, note: 'duplicate' } };
 
-  if (ev.type === 'device.heartbeat') {
-    const p = ev.payload as { runnerVersion?: string; busy?: boolean; activeJobId?: string | null };
-    const h = await store.heartbeat(ev.deviceId, p);
-    return h.ok ? { ok: true, value: { applied: true, note: 'heartbeat' } } : h;
-  }
+  const r = await applyJobEvent(store, ev);
+  if (!r.ok) await store.forgetDelivery(ev.eventId); // let the runner deliver it again
+  return r;
+}
+
+async function applyJobEvent(store: TaskStore, ev: RunnerEvent): Promise<Res<{ applied: boolean; note: string }>> {
   if (ev.type !== 'job.started' && ev.type !== 'job.completed') return { ok: true, value: { applied: false, note: 'ignored ' + ev.type } };
 
   const job = (ev.payload.job ?? {}) as Record<string, unknown>;
   const taskId = typeof job.taskId === 'string' ? job.taskId : '';
   const got = taskId ? await store.getTask(taskId) : null;
-  if (!got || !got.ok || !got.value) return { ok: true, value: { applied: false, note: 'unknown task' } };
+  if (got && !got.ok) return got;
+  if (!got || !got.value) return { ok: true, value: { applied: false, note: 'unknown task' } };
   const task = got.value;
   if (task.deviceId !== ev.deviceId || (task.jobId && typeof job.jobId === 'string' && task.jobId !== job.jobId)) {
     await store.event(taskId, 'task.event_rejected', { reason: 'device or job mismatch', eventType: ev.type });
@@ -101,6 +113,7 @@ export async function applyRunnerEvent(store: TaskStore, ev: RunnerEvent): Promi
     : null;
   const r = await store.transition(taskId, to, { jobId: typeof job.jobId === 'string' ? job.jobId : task.jobId, ...(result ? { result } : {}) }, ev.type);
   if (!r.ok) {
+    if (r.code !== 'bad_transition') return r;
     await store.event(taskId, 'task.late_event', { eventType: ev.type, jobStatus: job.status, state: task.state });
     return { ok: true, value: { applied: false, note: r.error } };
   }

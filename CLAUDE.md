@@ -9,5 +9,6 @@ Essentials if you read nothing else:
 - Protected files (auth, security, settings route, oauth, `.github`): the owner said YES to `.github` and auth files when a task needs it (Q6); say what changed in the commit message.
 - The phone runner (`runner/`) is the only allowed place that runs model-proposed commands (owner decision Q1 = yes, phone only, each action approved, never on Vercel). Nothing under `app/`, `lib/`, `components/` may spawn a process.
 - Current job: T26-T35 (phone runner program). Read `claude/HANDOVER.md` section "The plan for T26-T35" for exactly what is done and what is next.
+- Give the owner direct clickable links to the exact page whenever possible (permanent rule).
 - Owner is not a programmer: plain words, one question at a time, reply only when done.
 - After every task update `claude/TODO.md`; when the owner says "update the claude folder", do the full refresh in `claude/README.md`.

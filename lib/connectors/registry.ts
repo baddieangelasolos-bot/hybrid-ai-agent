@@ -109,6 +109,23 @@ export const CONNECTORS: ConnectorDef[] = [
     accent: '#e879f9',
   },
   {
+    id: 'phone_runner',
+    name: 'Phone runner',
+    category: 'Productivity',
+    description: 'Lets EDITH run commands on your own phone, only after you approve each one. Needs the runner program on the phone (runner/README.md) and Durable storage. Off until all three values are set.',
+    status: 'active',
+    method: 'token',
+    fields: [
+      { env: 'CLI_BRIDGE_URL', label: 'Runner address (tunnel)', secret: false, placeholder: 'https://runner.example.com', help: 'The https address of the tunnel that points at the runner on your phone.' },
+      { env: 'CLI_BRIDGE_SECRET', label: 'Runner secret', secret: true, placeholder: '32 or more random characters', help: 'The same secret that is in the runner env file on the phone.' },
+      { env: 'EDITH_RUNNER_CALLBACK_SECRET', label: 'Callback secret', secret: true, placeholder: '32 or more random characters', help: 'The phone signs its reports with this. Same value as on the phone.' },
+    ],
+    defaultPermission: 'ask',
+    tools: [],
+    docsUrl: 'https://github.com/baddieangelasolos-bot/hybrid-ai-agent/tree/main/runner',
+    accent: '#f59e0b',
+  },
+  {
     id: 'durable_db',
     name: 'Durable storage (Cloudflare D1)',
     category: 'Productivity',

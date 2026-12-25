@@ -139,6 +139,10 @@ export class TaskStore {
     return r.ok ? { ok: true, value: r.value.created } : fail(r.error);
   }
 
+  async forgetDelivery(eventId: string): Promise<void> {
+    await this.db.delete('cb/' + eventId);
+  }
+
   // ---- devices ---------------------------------------------------------------------------------------------------
   async heartbeat(deviceId: string, info: { runnerVersion?: string; busy?: boolean; activeJobId?: string | null }): Promise<Res<Device>> {
     const dev: Device = { deviceId, lastSeen: this.now(), runnerVersion: String(info.runnerVersion ?? '').slice(0, 20), busy: !!info.busy, activeJobId: info.activeJobId ?? null };

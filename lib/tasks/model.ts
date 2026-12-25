@@ -7,11 +7,12 @@ export type TaskState = (typeof TASK_STATES)[number];
 
 const NEXT: Record<TaskState, TaskState[]> = {
   awaiting_approval: ['approved', 'denied', 'expired', 'cancelled'],
-  approved: ['dispatched', 'failed', 'expired', 'cancelled'],
+  // the runner's event can arrive before its answer to our submit, and a lost answer means "unknown"
+  approved: ['dispatched', 'running', 'succeeded', 'failed', 'cancelled', 'timed_out', 'interrupted', 'unknown', 'expired'],
   dispatched: ['running', 'succeeded', 'failed', 'cancelled', 'timed_out', 'interrupted', 'unknown'],
   running: ['succeeded', 'failed', 'cancelled', 'timed_out', 'interrupted', 'unknown'],
   // after a restart the runner can only say "unknown"; a later real answer may still settle it
-  unknown: ['succeeded', 'failed', 'cancelled', 'timed_out', 'interrupted'],
+  unknown: ['running', 'succeeded', 'failed', 'cancelled', 'timed_out', 'interrupted'],
   interrupted: [],
   succeeded: [],
   failed: [],

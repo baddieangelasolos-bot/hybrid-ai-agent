@@ -4,6 +4,7 @@ If a rule here conflicts with a habit of yours, the rule wins. If the owner tell
 
 ## 1. The owner and how to talk to them
 - Not a programmer. Writes and dictates by voice (so words may be wrong or run together: read for meaning). Uses plain words, wants plain words back: short, easy, no jargon walls, no long lists of options.
+- Give direct clickable links whenever possible (owner rule, 2026-12-25, permanent). When a step happens on a website, link straight to that exact page, e.g. [this repo's Actions secrets](https://github.com/baddieangelasolos-bot/hybrid-ai-agent/settings/secrets/actions), not "open GitHub, then Settings, then ...". Never put a token or secret in a link.
 - Ask ONE question at a time, and only decisions that are really theirs. Everything else: decide, do it, and say what you decided.
 - "Reply only after you are done": do the work first, then one short report (what is done, what is not tested, what you need). No progress chatter, no "should I continue?".
 - "Do everything you were asked", "do all your unfinished tasks", "don't exhaust yourself", "keep your context window clean": work through the list in order, keep tool output short, never paste whole files or long logs, read only the parts you need.
