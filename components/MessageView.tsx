@@ -11,6 +11,7 @@ import AgentTraceAccordion, { type ToolPartLike } from './AgentTraceAccordion';
 import { Icon, type IconName } from './Icons';
 import Markdown from './Markdown';
 import MultiFileWorkspace from './MultiFileWorkspace';
+import { PhoneTaskCard } from './PhoneTaskCard';
 import { CopyCard, TodoCard, type TodoItem } from './ToolCards';
 import { FlashcardDeck, QuizCard, type DeckData, type QuizData } from './StudyCards';
 
@@ -29,7 +30,7 @@ interface Meta {
   model?: string;
 }
 
-const RICH = new Set(['tool-renderMultiFileWorkspace', 'tool-generateImage', 'tool-makeQuiz', 'tool-makeFlashcards', 'tool-saveMemoryFact', 'tool-todoWrite', 'tool-copyToClipboard']);
+const RICH = new Set(['tool-runOnPhone', 'tool-renderMultiFileWorkspace', 'tool-generateImage', 'tool-makeQuiz', 'tool-makeFlashcards', 'tool-saveMemoryFact', 'tool-todoWrite', 'tool-copyToClipboard']);
 
 function textOf(m: UIMessage): string {
   return (m.parts as unknown as Part[])
@@ -330,6 +331,7 @@ function MessageView({ message, isLast, busy }: { message: UIMessage; isLast: bo
     else if (p.type === 'tool-makeQuiz' && p.state === 'output-available') body.push(<QuizCard key={i} quiz={p.output as QuizData} quizId={p.toolCallId} />);
     else if (p.type === 'tool-makeFlashcards' && p.state === 'output-available') body.push(<FlashcardDeck key={i} deck={p.output as DeckData} />);
     else if (p.type === 'tool-todoWrite' && p.state === 'output-available' && i === lastTodo) body.push(<TodoCard key={i} items={(p.output as { items: TodoItem[] }).items} />);
+    else if (p.type === 'tool-runOnPhone' && p.state === 'output-available' && (p.output as { taskId?: string }).taskId) body.push(<PhoneTaskCard key={i} {...(p.output as { taskId: string; command: string; summary: string })} />);
     else if (p.type === 'tool-copyToClipboard' && p.state === 'output-available') body.push(<CopyCard key={i} text={String((p.output as { text?: string }).text ?? '')} label={String((p.output as { label?: string }).label ?? 'Text to copy')} />);
   });
   const empty = body.length === 0 && traceParts.length === 0;

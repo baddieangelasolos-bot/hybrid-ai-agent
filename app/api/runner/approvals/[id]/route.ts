@@ -7,6 +7,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const denied = requireAuth(req);
   if (denied) return denied;
   const body = await req.json().catch(() => null);
-  const r = await decide(depsFromEnv(), (await params).id, body);
+  const r = await decide(await depsFromEnv(), (await params).id, body);
   return Response.json(r.body, { status: r.status });
 }

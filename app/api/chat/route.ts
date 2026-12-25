@@ -22,12 +22,14 @@ import { BOARD_MAX } from '@/lib/board';
 import { discoverMcp, listMcpServers, mcpEntries, mcpSummary } from '@/lib/mcp';
 import { FILE_MARK } from '@/lib/markers';
 import { cleanZone } from '@/lib/tools/utility';
+import { loadRunnerConfig } from '@/lib/tasks/pairing';
 import { customToDef, leadList, validateCustomAgent, type CustomAgent } from '@/lib/custom';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
 
 interface Body {
+  id?: unknown;
   messages?: unknown;
   permissions?: Record<string, unknown>;
   /** Connectors Mode switches and the connections tagged with @ in the last message. */
@@ -146,7 +148,9 @@ export async function POST(req: Request): Promise<Response> {
   const mcpFound = mcpServers.length > 0 ? await discoverMcp(mcpServers) : [];
   const mcpTools = mcpEntries(mcpFound);
   const disabled = Array.isArray(body.disabledProviders) ? body.disabledProviders.filter((p): p is string => typeof p === 'string' && p in PROVIDER_LABEL) : [];
+  const runner = await loadRunnerConfig();
   const plan = planAgent({
+    phone: !incognito && runner.bridgeSecret ? (typeof body.id === 'string' ? body.id.slice(0, 80) : 'chat') : undefined,
     agent: agentId,
     mcp: mcpTools,
     controls: normalizeControls(body.connectorControls),

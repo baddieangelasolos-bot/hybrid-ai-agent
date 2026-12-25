@@ -8,6 +8,7 @@ import type { Permission } from '../types';
 import { makeBoardTools } from './board';
 import { renderMultiFileWorkspace, saveMemoryFact } from './core';
 import { makeFileTools } from './files';
+import { makePhoneTools } from './phone';
 import { makeUtilityTools } from './utility';
 import {
   createGitHubBranch,
@@ -96,7 +97,7 @@ export interface Toolset {
  * Builds only the tools one agent needs. Small toolsets keep prompts short, which matters on
  * free tiers with tight per-minute token limits.
  */
-export function buildToolsFor(groups: ToolGroup[], permissions: Record<string, Permission>, opts: { controls?: ConnectorControls; mentions?: string[]; memory: boolean; whiteboard?: string; tz?: string; messages?: UIMessage[]; mcp?: McpEntry[] }): Toolset {
+export function buildToolsFor(groups: ToolGroup[], permissions: Record<string, Permission>, opts: { controls?: ConnectorControls; mentions?: string[]; memory: boolean; whiteboard?: string; tz?: string; messages?: UIMessage[]; mcp?: McpEntry[]; phone?: string }): Toolset {
   const tools: Record<string, Tool> = {};
   const toolApproval: Toolset['toolApproval'] = {};
   const controls = opts.controls ?? DEFAULT_CONTROLS;
@@ -116,6 +117,8 @@ export function buildToolsFor(groups: ToolGroup[], permissions: Record<string, P
   // Built-in tools: they only touch this chat, the user's whiteboard or the screen, so they never need approval.
   if (groups.includes('utility')) Object.assign(tools, makeUtilityTools(opts.tz) as unknown as Record<string, Tool>);
   if (groups.includes('files')) Object.assign(tools, makeFileTools(opts.messages ?? []) as unknown as Record<string, Tool>);
+  // only when the phone is paired; filing a request is harmless, running needs the owner's tap on the card
+  if (groups.includes('phone') && opts.phone) Object.assign(tools, makePhoneTools(opts.phone) as unknown as Record<string, Tool>);
   if (groups.includes('board')) Object.assign(tools, makeBoardTools(opts.whiteboard ?? '') as unknown as Record<string, Tool>);
 
   const wanted = new Set<string>();

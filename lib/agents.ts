@@ -4,7 +4,7 @@ import { MODEL_BY_KEY } from './models';
 export type AgentId = 'auto' | 'coder' | 'selfmod' | 'researcher' | 'reasoner' | 'writer' | 'vision' | 'study' | 'image' | 'quick';
 export type Effort = 'minimal' | 'low' | 'medium' | 'high';
 /** utility = calculator, clock, to-do, clipboard, notices. files = files inside attached zips. board = the shared whiteboard. */
-export type ToolGroup = 'repo' | 'selfrepo' | 'web' | 'image' | 'study' | 'workspace' | 'utility' | 'files' | 'board' | 'mcp';
+export type ToolGroup = 'repo' | 'selfrepo' | 'web' | 'image' | 'study' | 'workspace' | 'utility' | 'files' | 'board' | 'mcp' | 'phone';
 
 export interface AgentDef {
   id: AgentId;
@@ -93,7 +93,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     effort: 'medium',
     ttftMs: 45000,
     maxSteps: 8,
-    tools: ['repo', 'workspace', 'board', 'mcp'],
+    tools: ['repo', 'workspace', 'board', 'mcp', 'phone'],
     prompt:
       BASE +
       ' You are the Coder agent, a senior engineer. Inspect existing files with readRepoFile before editing. Return COMPLETE files (no placeholders) through renderMultiFileWorkspace, never touch protected files (auth, security, settings, oauth, .github), and put requireAuth(req) at the top of every API route. Only call pushToGitHubRepo after the user approves the code. After a push, check the build with checkVercelDeployment and fix at most 2 rounds. Never retry a call the user denied.',

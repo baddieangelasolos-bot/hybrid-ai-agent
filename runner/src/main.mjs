@@ -47,7 +47,8 @@ const server = createServer({ manager, secret: cfg.CLI_BRIDGE_SECRET, deviceId, 
 server.listen(port, '127.0.0.1', () => log('edith-runner', VERSION, 'listening on 127.0.0.1:' + port, 'device', deviceId, recovered ? '(' + recovered + ' stale jobs marked)' : ''));
 if (outbox) {
   outbox.kick(0);
-  const beat = () => outbox.sendNow('device.heartbeat', { deviceId, runnerVersion: VERSION, busy: manager.active().length > 0, activeJobId: manager.active()[0] ?? null, capabilities: ['run', 'jobs', 'cancel'] });
+  const tunnelUrl = () => { try { return fs.readFileSync(path.join(dataDir, 'tunnel.url'), 'utf8').trim(); } catch { return ''; } };
+  const beat = () => outbox.sendNow('device.heartbeat', { deviceId, runnerVersion: VERSION, busy: manager.active().length > 0, activeJobId: manager.active()[0] ?? null, capabilities: ['run', 'jobs', 'cancel'], bridgeUrl: tunnelUrl() });
   setInterval(beat, 60_000).unref();
   beat();
 }

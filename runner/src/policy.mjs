@@ -174,7 +174,7 @@ export function resolveWorkspace({ allowedBase, workspaceRoot, cwd }) {
   if (root !== base && !root.startsWith(base + path.sep)) return { ok: false, reason: 'The workspace is outside the allowed workspace folder.' };
   let dir;
   try {
-    dir = fs.realpathSync(path.resolve(root, cwd || '.'));
+    dir = fs.realpathSync(path.resolve(/*turbopackIgnore: true*/ root, cwd || '.'));
   } catch {
     return { ok: false, reason: 'The working folder does not exist.' };
   }

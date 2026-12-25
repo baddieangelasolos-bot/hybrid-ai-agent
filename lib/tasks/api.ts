@@ -3,14 +3,17 @@ import { redactSecrets } from '../security';
 import { getDurableStore, type DurableStore } from '../durable/store';
 import { COMMAND_CLASSES, RunnerClient, parseRunnerEvent, verifyBody, type CommandClass } from '../runner/protocol';
 import { applyRunnerEvent, approveAndDispatch, cancelTask, denyTask, expireIfStale, type RunnerLike } from './flow';
+import { TUNNEL_RE, URL_KEY, loadRunnerConfig } from './pairing';
 import { TaskStore, isOnline, type Res } from './store';
 
 export const OWNER = 'owner'; // EDITH has a single signed-in user
 export interface Deps { db: DurableStore | null; runner: RunnerLike | null; secret: string; callbackSecret: string }
 export interface Out { status: number; body: Record<string, unknown> }
 
-export function depsFromEnv(env: Record<string, string | undefined> = process.env): Deps {
-  return { db: getDurableStore(env), runner: RunnerClient.fromEnv(env), secret: env.CLI_BRIDGE_SECRET?.trim() ?? '', callbackSecret: env.EDITH_RUNNER_CALLBACK_SECRET?.trim() ?? '' };
+export async function depsFromEnv(env: Record<string, string | undefined> = process.env): Promise<Deps> {
+  const db = getDurableStore(env);
+  const c = await loadRunnerConfig(env, db);
+  return { db, runner: RunnerClient.fromEnv({ CLI_BRIDGE_URL: c.bridgeUrl, CLI_BRIDGE_SECRET: c.bridgeSecret }), secret: c.bridgeSecret, callbackSecret: c.callbackSecret };
 }
 
 const out = (status: number, body: Record<string, unknown>): Out => ({ status, body });
@@ -27,6 +30,8 @@ export async function handleCallback(d: Deps, raw: string, headers: Headers): Pr
   if (!verifyBody(d.callbackSecret, headers.get('x-edith-timestamp'), raw, headers.get('x-edith-signature'))) return fail(401, 'Bad signature.', 'UNAUTHORIZED');
   const ev = parseRunnerEvent(raw);
   if (!ev || headers.get('x-edith-event-id') !== ev.eventId) return fail(400, 'Bad event.', 'bad_event');
+  const url = ev.type === 'device.heartbeat' ? String((ev.payload as { bridgeUrl?: unknown }).bridgeUrl ?? '') : '';
+  if (TUNNEL_RE.test(url)) await d.db.put(URL_KEY, url);
   const r = await applyRunnerEvent(new TaskStore(d.db), ev);
   // 503 makes the runner keep the event and try again
   return r.ok ? out(200, { ok: true, ...r.value }) : fail(503, r.error, 'retry');
@@ -64,7 +69,14 @@ export async function getTask(d: Deps, id: string): Promise<Out> {
   const t = await store.getTask(id);
   if (!t.ok) return from(t, 'task');
   if (!t.value || t.value.userId !== OWNER) return fail(404, 'No such task.', 'not_found');
-  const task = await expireIfStale(store, t.value);
+  let task = await expireIfStale(store, t.value);
+  if ((task.state === 'running' || task.state === 'dispatched') && Date.now() - task.updatedAt > 5 * 60_000) {
+    const dev = await store.device(task.deviceId);
+    if (dev.ok && !isOnline(dev.value)) {
+      const u = await store.transition(id, 'unknown', {}, 'phone_silent');
+      if (u.ok) task = u.value;
+    }
+  }
   const ev = await store.events(id);
   return out(200, { ok: true, task, events: ev.ok ? ev.value : [] });
 }

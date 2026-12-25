@@ -112,7 +112,7 @@ export const CONNECTORS: ConnectorDef[] = [
     id: 'phone_runner',
     name: 'Phone runner',
     category: 'Productivity',
-    description: 'Lets EDITH run commands on your own phone, only after you approve each one. Needs the runner program on the phone (runner/README.md) and Durable storage. Off until all three values are set.',
+    description: 'Lets EDITH run commands on your own phone, only after you approve each one. Easiest: run edith pair on the phone and leave these empty (runner/README.md).',
     status: 'active',
     method: 'token',
     fields: [

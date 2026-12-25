@@ -27,6 +27,8 @@ export interface PlanInput {
   extraGroups?: ToolGroup[];
   /** The user's whiteboard text and time zone, sent by the app. */
   whiteboard?: string;
+  /** Conversation id when a phone runner is paired. */
+  phone?: string;
   tz?: string;
   /** The whole conversation, for the file tools. */
   messages?: UIMessage[];
@@ -65,7 +67,7 @@ export function planAgent(input: PlanInput): AgentPlan {
   for (const g of input.extraGroups ?? []) if (!all.includes(g) && g !== 'repo' && g !== 'selfrepo') all.push(g);
   // An incognito chat must not write anything that outlives it.
   if (input.incognito) all = all.filter((g) => g !== 'board');
-  const toolset = buildToolsFor(all, input.permissions, { memory: input.wantMemoryTool && !input.incognito, whiteboard: input.whiteboard, tz: input.tz, messages: input.messages, mcp: input.mcp, controls: input.controls, mentions: input.mentions });
+  const toolset = buildToolsFor(all, input.permissions, { memory: input.wantMemoryTool && !input.incognito, whiteboard: input.whiteboard, phone: input.phone, tz: input.tz, messages: input.messages, mcp: input.mcp, controls: input.controls, mentions: input.mentions });
   if (input.delegate && input.agent === 'auto' && !input.def && !toolset.activeNames.includes('delegate')) {
     toolset.tools = { ...toolset.tools, delegate: makeDelegateTool(input.delegate) };
     toolset.activeNames = [...toolset.activeNames, 'delegate'];

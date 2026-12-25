@@ -45,7 +45,7 @@ Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified.
 
 ## STATUS FOR THE NEXT CHAT (updated 2026-12-23; read this first)
 DONE and live (`main`): T01, T06, T07, T08, T08b, T12, T14-T17, T36, T38, T39, T40, T41 (Worker not deployed), T42, T43, T09 (D1 + Worker live, nothing uses it yet), T04 and T05 partly. BUILT but not on a phone: T26/T27(runner side)/T28(supervisor) in `runner/`. BUILT, waiting for the owner: T19 (NVIDIA key), T20 (Ollama + tunnel). Tests: `npm test` = 103 unit + 32 runner tests; `e2e/*.py` 7 browser scripts; all green locally.
-2026-12-25: T21 tested and fixed, T29 main routes built (not tried with a phone). Next: T31, then T30, T32-T35.
+2026-12-25: T21 tested and fixed, T29 main routes built (not tried with a phone). 2026-12-26: T30-T35 code written and tested locally. Next: the owner's phone setup (runner/README.md), then fixes.
 Needs the OWNER before I can continue (ask ONE at a time, plain words):
 - T02/T03: owner tests install + a real chat that uses a whiteboard note / "remember ..." (live checks I cannot do from the sandbox).
 - T05: yes/no to rename Privacy/Terms to EDITH (Q5). (Q6 `.github` edits: answered YES.)
@@ -572,3 +572,4 @@ Source: U Phase 12 "Before release", U part 7 checklist, U part K, C 7.3.
 - 2026-12-23: T26 runner + T27 runner side + T28 supervisor built (`runner/`, 32 tests); durable store got putNew/cas (Worker redeployed); Q1 changed to YES; RULES, HANDOVER, BLUEPRINT refreshed for the chat switch. Next: T27 cloud protocol, T21 task engine, T29 routes (HANDOVER.md).
 - 2026-12-23 (late): `lib/runner/protocol.ts` + `tests/runner-protocol.test.ts` (tested) and `lib/tasks/{model,store,flow}.ts` (type-checked, NOT tested, not used by any route) added; owner asked to migrate chats, so work stopped here.
 - 2026-12-25 T21/T29: task engine tests + 3 fixes, app/api/runner routes. NOT tested: real phone, real D1 storage, live site. T31, T30, T32-T35 not started.
+- 2026-12-26 T30-T35: code + local tests. NOT tested: real phone, live pairing/card/terminal. Terminal UI and some plan extras are simpler than the spec (see HANDOVER).

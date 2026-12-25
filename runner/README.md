@@ -1,5 +1,14 @@
 # EDITH phone runner (T26-T28)
 
+## Quick setup on the phone (Termux)
+1. `pkg update -y && pkg install -y nodejs git cloudflared`
+2. `git clone https://github.com/baddieangelasolos-bot/hybrid-ai-agent ~/edith && sh ~/edith/runner/bootstrap.sh`
+3. `edith pair` (type the EDITH app password once)
+4. `edith cli` (keep open; starts the tunnel and the runner)
+5. In the app ask: "run `uname -a` on my phone", then tap Approve. Terminal chat: `edith code`.
+
+Pairing stores the secrets encrypted in EDITH's storage; no Vercel variables are needed. If the app password changes, run `edith pair` again. The sections below describe the parts in detail.
+
 Runs commands that the owner approved, on the owner's own phone, and nothing else. It is a Node program with no dependencies (Node 20 or newer), never deployed to Vercel, and not imported by the app.
 Status 2026-12-23: built and tested in a Linux sandbox (`node --test runner/test/*.test.mjs`, 32 tests). NOT yet run on a real phone.
 
