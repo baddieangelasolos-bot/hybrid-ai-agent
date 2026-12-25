@@ -16,7 +16,7 @@ Private, installable (PWA) multi-agent AI assistant on Vercel's free tier. Next.
 | Add or reorder a model or provider | lib/models.ts (single source of truth), lib/agents.ts (chains), lib/failover.ts (createNode per provider), lib/catalog.ts (live model lists), lib/connectors/registry.ts (key form) |
 | Hybrid SDK bridges, workflows, guardrails, Delegate tool, which SDK is used and why | lib/sdk/registry.ts (decisions and licenses), lib/sdk/flow.ts, lib/sdk/guard.ts, lib/sdk/structured.ts, lib/sdk/delegate.ts + delegate-host.ts (wired in lib/orchestrator.ts and app/api/chat/route.ts), lib/sdk/pyworker.ts (contract: workers/python-agents/README.md); tests/sdk.test.ts |
 | Durable database (shared state across instances), D1 | lib/durable/store.ts (`DurableStore`, `WorkerStore` preferred, `D1Store` alternative, `getDurableStore`); Worker in workers/durable-kv/ (deployed, README has ids and the contract); connector `durable_db` in lib/connectors/registry.ts; tests/durable.test.ts |
-| Phone runner (runs approved commands on the owner's phone), policy, approvals, jobs, callbacks, supervisor | runner/src/*.mjs (README: runner/README.md), tests runner/test/*.test.mjs; cloud side NOT built yet: lib/runner/ and app/api/runner/ (see HANDOVER.md) |
+| Phone runner (runs approved commands on the owner's phone), policy, approvals, jobs, callbacks, supervisor | runner/src/*.mjs (README: runner/README.md), tests runner/test/*.test.mjs; cloud side: lib/runner/protocol.ts (tested), lib/tasks/ (written, untested), app/api/runner/ NOT built yet (see HANDOVER.md) |
 | Agent prompts, tools, thinking level | lib/agents.ts |
 | Per-agent fallback order screen | app/(app)/agents/page.tsx (writes settings.chains); effectiveChain in lib/agents.ts |
 | Your own agents | lib/custom.ts, app/(app)/settings/custom-agents/page.tsx; limited to CUSTOM_TOOLS (never GitHub/Vercel/Self-Modifier) |
@@ -231,11 +231,11 @@ Browser keeps settings (`hya:settings`), cooldowns, profile, whiteboard and the 
 ## 8. Automatic facts (regenerate with `python3 claude/refresh.py`)
 
 <!-- AUTO:START (written by claude/refresh.py, do not edit by hand) -->
-Generated: 2026-12-24 12:17 UTC | branch `main` | HEAD `3b89c2b` feat: durable store putNew (first writer wins) and cas (compare-and-swap) in the adapter, 
+Generated: 2026-12-25 07:40 UTC | branch `main` | HEAD `ac3ce7f` docs: full claude folder refresh for the chat switch (HANDOVER, TODO, RULES, BLUEPRINT, CL
 
-Tracked files: 223 | code files: 173 | code lines: 21200
+Tracked files: 224 | code files: 173 | code lines: 21200
 
-Top-level folders (tracked files): `lib` 78, `app` 45, `components` 25, `runner` 17, `claude` 12, `tests` 12, `(root)` 10, `workers` 8, `e2e` 7, `skills` 5, `.github` 2, `public` 2
+Top-level folders (tracked files): `lib` 78, `app` 45, `components` 25, `runner` 18, `claude` 12, `tests` 12, `(root)` 10, `workers` 8, `e2e` 7, `skills` 5, `.github` 2, `public` 2
 
 Sidebar pages: Chat (`/`), History (`/history`), Agents (`/agents`), Whiteboard (`/whiteboard`), Knowledge (`/knowledge`), Health (`/health`), Settings (`/settings`)
 
