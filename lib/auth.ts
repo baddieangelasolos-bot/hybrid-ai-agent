@@ -34,9 +34,12 @@ export function signValue(value: string): string {
 }
 
 export function clientIp(req: Request): string {
+  // Vercel writes these itself; x-real-ip first, so a visitor cannot pick their own address for the limit
+  const real = req.headers.get('x-real-ip');
+  if (real) return real;
   const forwarded = req.headers.get('x-forwarded-for');
   if (forwarded) return forwarded.split(',')[0].trim();
-  return req.headers.get('x-real-ip') ?? 'unknown';
+  return 'unknown';
 }
 
 export function isThrottled(ip: string): boolean {

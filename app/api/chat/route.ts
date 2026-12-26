@@ -22,6 +22,8 @@ import { BOARD_MAX } from '@/lib/board';
 import { discoverMcp, listMcpServers, mcpEntries, mcpSummary } from '@/lib/mcp';
 import { FILE_MARK } from '@/lib/markers';
 import { cleanZone } from '@/lib/tools/utility';
+import { after } from 'next/server';
+import { pullCooldowns, pushCooldowns } from '@/lib/cooldown-sync';
 import { loadRunnerConfig } from '@/lib/tasks/pairing';
 import { customToDef, leadList, validateCustomAgent, type CustomAgent } from '@/lib/custom';
 
@@ -101,6 +103,8 @@ export async function POST(req: Request): Promise<Response> {
   const rawMessages = body.messages as UIMessage[];
   const messages = rawMessages.map(withReadableReplies);
   absorbClientCooldowns(body.cooldowns);
+  await pullCooldowns();
+  after(() => pushCooldowns());
 
   const lastUser = lastUserMessage(rawMessages);
   const lastParts = (lastUser?.parts ?? []) as unknown as PartLike[];

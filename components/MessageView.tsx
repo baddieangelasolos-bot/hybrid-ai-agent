@@ -350,6 +350,9 @@ function MessageView({ message, isLast, busy }: { message: UIMessage; isLast: bo
           <span className='dot' /><span className='dot' /><span className='dot' />
         </div>
       )}
+      {body.length === 0 && !streamingThis && pendingApprovals.length === 0 && (
+        <p className='py-1 text-sm text-[color:var(--muted)]'>No answer came back. Tap the retry button to try again.</p>
+      )}
       {settings.showTrace && traceParts.length > 0 && (
         <div className='mt-2'>
           <AgentTraceAccordion parts={traceParts} />

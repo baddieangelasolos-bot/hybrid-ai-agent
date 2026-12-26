@@ -93,7 +93,9 @@ export function planAgent(input: PlanInput): AgentPlan {
   if (input.incognito) parts.push('This is an incognito chat: nothing is saved.');
   else if (input.memory.length > 0) parts.push('Known about the user:\n' + input.memory.map((m) => '- ' + m).join('\n'));
   const instructions = parts.join('\n\n');
-  return { agent: input.agent, maxSteps: def.maxSteps, instructions, toolset, baseTokens: Math.ceil(instructions.length / 3.2) + toolset.activeNames.length * 180 };
+  // With any tool, one step is never enough: the model needs another to say something about the result.
+  const maxSteps = toolset.activeNames.length > 0 ? Math.max(def.maxSteps, 3) : def.maxSteps;
+  return { agent: input.agent, maxSteps, instructions, toolset, baseTokens: Math.ceil(instructions.length / 3.2) + toolset.activeNames.length * 180 };
 }
 
 export function instantiateAgent(plan: AgentPlan, model: LanguageModel) {
@@ -104,6 +106,8 @@ export function instantiateAgent(plan: AgentPlan, model: LanguageModel) {
     tools: plan.toolset.tools,
     toolApproval: plan.toolset.toolApproval as never,
     stopWhen: isStepCount(plan.maxSteps),
+    // the last step may not call another tool, so a turn always ends with an answer
+    prepareStep: ({ stepNumber }) => ((plan.toolset.activeNames?.length ?? 0) > 0 && stepNumber >= plan.maxSteps - 1 ? { toolChoice: 'none' as const } : {}),
     timeout: { totalMs: 270000 },
   });
 }
