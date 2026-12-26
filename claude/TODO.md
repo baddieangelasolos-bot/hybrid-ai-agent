@@ -68,10 +68,10 @@ Lessons for any assistant: after every merge run `git checkout -B <branch> origi
 - [x] T08 One shared provider policy for routing and Health (Kilo) + free-only allowlist, no paid fallback
 - [x] T08b On/off switch for every model provider (owner request 2026-12-16)
 - [ ] T09 Durable storage adapter + free database decision
-- [ ] T10 Durable provider quota/cooldown state (P0)
-- [ ] T11 Pin dependencies, deterministic CI, lint, type-check, tests
+- [~] T10 Durable provider quota/cooldown state (P0)
+- [~] T11 Pin dependencies, deterministic CI, lint, type-check, tests
 - [x] T12 Shared safe-fetch / SSRF protection
-- [ ] T13 Shared auth rate limiting
+- [x] T13 Shared auth rate limiting
 
 ### Wave 2 - Connectors Mode (D1-D4)
 - [x] T14 `@` trigger menu + automatic connector discovery (D1)
@@ -85,8 +85,8 @@ Lessons for any assistant: after every merge run `git checkout -B <branch> origi
 - [~] T20 Local Brain mode + local models in chains (D9)
 
 ### Wave 4 - durable tasks and app screens (U phase 2-4, 10, 11)
-- [ ] T21 Durable task engine
-- [ ] T22 Taskbar in the sidebar
+- [~] T21 Durable task engine
+- [~] T22 Taskbar in the sidebar
 - [ ] T23 Coding Sessions in the sidebar
 - [ ] T24 Notifications
 - [ ] T25 Storage, backup, restore, export
@@ -95,13 +95,13 @@ Lessons for any assistant: after every merge run `git checkout -B <branch> origi
 - [~] T26 Local runner service + durable local job manager (C 2.5-2.7). Built + 32 tests; owner phone test pending.
 - [~] T27 Credentials, device pairing, approval model (C 2.3, 2.4, 2.8). Runner side done; cloud side next.
 - [~] T28 Cloudflare Tunnel + supervisor + `start.sh` (C 2.9, 2.10). Supervisor done; tunnel is an owner step.
-- [ ] T29 Vercel job API, callbacks, heartbeats, events (C 2.5)
-- [ ] T30 App flow: decide cloud vs phone, approval, connect, return result to the original chat (C 0, 2.2, 2.6, 6)
-- [ ] T31 `/api/cli` backend with server-enforced Plan/Build (C 3.1, 3.4)
-- [ ] T32 Edith Code terminal app (TUI) (C 3.2-3.5)
-- [ ] T33 Dispatcher, aliases, paths, bootstrap (C 3.6)
-- [ ] T34 Coding agent: run, read errors, fix, retry loop (D5)
-- [ ] T35 End-to-end verification of EdithCLI/Edith Code (C 7.3 phase 7)
+- [~] T29 Vercel job API, callbacks, heartbeats, events (C 2.5)
+- [~] T30 App flow: decide cloud vs phone, approval, connect, return result to the original chat (C 0, 2.2, 2.6, 6)
+- [~] T31 `/api/cli` backend with server-enforced Plan/Build (C 3.1, 3.4)
+- [~] T32 Edith Code terminal app (TUI) (C 3.2-3.5)
+- [~] T33 Dispatcher, aliases, paths, bootstrap (C 3.6)
+- [~] T34 Coding agent: run, read errors, fix, retry loop (D5)
+- [~] T35 End-to-end verification of EdithCLI/Edith Code (C 7.3 phase 7)
 
 ### Wave 6 - capabilities (U phase 5-9)
 - [x] T36 Research: separate search and page-reader adapters
@@ -223,17 +223,17 @@ Source: U Phase 2 "Free-tier deployment behavior", U Phase 11, U part 5.
 
 ## T10 Durable provider quota/cooldown state (P0)
 Source: U 2.1 "P0 quota state". Files: `lib/failover.ts` (in-memory `Map`).
-- [ ] Persist cooldown/quota state in the durable adapter (T09); in-memory cache only as an optimization.
-- [ ] Multiple instances do not keep choosing a provider known to be unavailable.
-- [ ] If durable storage is down: degrade safely, do not claim global sync.
-- [ ] Tests.
+- [x] Persist cooldown/quota state in the durable adapter (T09); in-memory cache only as an optimization.
+- [x] Multiple instances do not keep choosing a provider known to be unavailable.
+- [x] If durable storage is down: degrade safely, do not claim global sync.
+- [x] Tests.
 
 ## T11 Dependencies, CI, tests
 Source: U 2.1 "P1 deps and CI", U Phase 12, C 5.10. (pnpm lockfile already exists.)
-- [ ] No `latest` ranges: pin compatible versions (check `package.json`); do not upgrade unrelated deps.
-- [ ] Pin/document the Node version verified against Next.js and AI SDK.
-- [ ] CI: deterministic install (the workflow still runs `npm install`; switch to the pnpm lockfile, owner's yes for `.github`, Q6), lint, type-check (`pnpm typecheck`), unit tests, build.
-- [ ] Add `lint` and `test` scripts. Bring the owner's earlier test suites (phase3, mcp, custom, selfmod, tools_github, router, voice; run with `npx tsx`) into the repo if the owner provides them.
+- [x] No `latest` ranges: pin compatible versions (check `package.json`); do not upgrade unrelated deps.
+- [x] Pin/document the Node version verified against Next.js and AI SDK.
+- [~] CI: deterministic install (the workflow still runs `npm install`; switch to the pnpm lockfile, owner's yes for `.github`, Q6), lint, type-check (`pnpm typecheck`), unit tests, build. | 12-26: lint not added
+- [~] Add `lint` and `test` scripts. Bring the owner's earlier test suites (phase3, mcp, custom, selfmod, tools_github, router, voice; run with `npx tsx`) into the repo if the owner provides them. | 12-26: no lint script, old suites not brought in
 
 ## T12 Shared safe-fetch / SSRF  (DONE 2026-12-16)
 Source: U 2.1 "P1 SSRF", C 2.7. New file `lib/safe-fetch.ts` (`lib/security.ts` untouched: protected).
@@ -247,9 +247,9 @@ Source: U 2.1 "P1 SSRF", C 2.7. New file `lib/safe-fetch.ts` (`lib/security.ts` 
 
 ## T13 Shared auth rate limiting
 Source: U 2.1 "P1 Auth throttling". File: `lib/auth.ts` (protected, owner's yes).
-- [ ] Shared rate-limit store when available (T09); conservative in-memory fallback.
-- [ ] Trust forwarded-IP headers only from the platform's trusted proxy; arbitrary client headers cannot bypass.
-- [ ] Tests incl. missing shared storage.
+- [x] Shared rate-limit store when available (T09); conservative in-memory fallback.
+- [x] Trust forwarded-IP headers only from the platform's trusted proxy; arbitrary client headers cannot bypass.
+- [x] Tests incl. missing shared storage.
 
 ---
 ## WAVE 2 - Connectors Mode (D1-D4). Registry file is `lib/connectors/registry.ts` (the plan says `lib/connect/registry.ts`; same thing). UI: `components/ConnectorsDrawer.tsx`; permissions: `lib/connectors/permissions.ts`; composer: `components/Composer.tsx`; tools: `lib/tools/index.ts`, `lib/orchestrator.ts`.
@@ -313,23 +313,23 @@ Source: D task 9. (U excludes local WebGPU/WASM inference; this is Ollama on the
 
 ## T21 Durable task engine
 Source: U 2.1 "P0 task engine", U Phase 2, C 2.5 (durable task record), C 7.1. Needs T09. Current chat route has `maxDuration = 300`, so tasks must not live in one request.
-- [ ] States: `queued`, `planning`, `running`, `waiting_approval`, `paused`, `retrying`, `completed`, `failed`, `cancelled` (plus C states: `awaiting_approval`, `waiting_for_terminal`, `connecting`, `accepted`, `waiting_for_user`, `cancelling`, `interrupted`, `unknown`). One well-defined state machine.
-- [ ] Task record: id, owner id, type, title, original request, plan/phase, status, progress (only if real), current step text, created/updated/started/completed times, last heartbeat, lease owner + expiry, retry count + next retry, checkpoint data, approval requirements + history, result summary + output refs, error category + safe message, idempotency key. C fields too: `conversationId`, `originatingMessageId`, `deviceId`, `surface` (`edith_app` | `edith_code`), `workspaceId`, `approvalId`, `estimatedDurationSeconds`, `actualDurationSeconds`, `currentPhase`, `lastProgressMessage`, `resultArtifactIds`, `finalAssistantMessageId`.
-- [ ] Append-only `TaskEvent` timeline (not only latest status).
-- [ ] Separate task creation from task execution; leases + heartbeats to recover abandoned tasks; checkpoints after meaningful steps.
+- [~] States: `queued`, `planning`, `running`, `waiting_approval`, `paused`, `retrying`, `completed`, `failed`, `cancelled` (plus C states: `awaiting_approval`, `waiting_for_terminal`, `connecting`, `accepted`, `waiting_for_user`, `cancelling`, `interrupted`, `unknown`). One well-defined state machine. | 12-26: approval states only, no planning/paused/retrying
+- [~] Task record: id, owner id, type, title, original request, plan/phase, status, progress (only if real), current step text, created/updated/started/completed times, last heartbeat, lease owner + expiry, retry count + next retry, checkpoint data, approval requirements + history, result summary + output refs, error category + safe message, idempotency key. C fields too: `conversationId`, `originatingMessageId`, `deviceId`, `surface` (`edith_app` | `edith_code`), `workspaceId`, `approvalId`, `estimatedDurationSeconds`, `actualDurationSeconds`, `currentPhase`, `lastProgressMessage`, `resultArtifactIds`, `finalAssistantMessageId`. | 12-26: command tasks only
+- [x] Append-only `TaskEvent` timeline (not only latest status).
+- [~] Separate task creation from task execution; leases + heartbeats to recover abandoned tasks; checkpoints after meaningful steps. | 12-26: no leases or checkpoints
 - [ ] Retry only transient failures (exponential backoff + jitter), max retry policy, dead-letter/failed state; pause, resume, cancel, manual retry.
-- [ ] Idempotency; never retry a consequential action without checking it already happened.
-- [ ] Structured, secret-redacted logs; per-user concurrency/resource limits; replaceable queue/db adapter.
+- [x] Idempotency; never retry a consequential action without checking it already happened.
+- [~] Structured, secret-redacted logs; per-user concurrency/resource limits; replaceable queue/db adapter. | 12-26: redaction only, no per-user limits
 - [ ] Foreground worker or manual "Resume pending tasks" when scheduled background execution is unavailable (needs owner's yes for Upstash/Vercel cron if used). Do not promise background execution the host cannot guarantee.
-- [ ] Tests: create, persist, interrupt, recover, resume, complete without duplicate side effects.
+- [~] Tests: create, persist, interrupt, recover, resume, complete without duplicate side effects. | 12-26: no interrupt/resume test
 
 ## T22 Taskbar (left sidebar)
 Source: U Phase 3, U 2.1 "P2 Task Center", U part 6, C 6. File: `components/AppShell.tsx` (`PAGES`, `NavPanel`).
-- [ ] Sidebar entry "Taskbar" with active-task count/unread badge; works in the mobile drawer.
-- [ ] Shows active, queued, waiting-for-approval, paused, retrying, recently completed, failed tasks.
-- [ ] Each row: title, status, progress only when measurable (never invented), current phase/step, last update, agent/provider when useful, short error/waiting reason. C extras: originating conversation, device/runner state, elapsed time, optional ETA range.
-- [ ] Actions: open details, pause, resume, cancel, retry, approve/reject, view logs/checkpoints, copy result, open chat, dismiss/archive without deleting the audit record.
-- [ ] Updates from persisted events/polling, not only React state. Useful empty, loading, offline, error states. No hover-only interaction.
+- [~] Sidebar entry "Taskbar" with active-task count/unread badge; works in the mobile drawer. | 12-26: sidebar entry, no badge
+- [~] Shows active, queued, waiting-for-approval, paused, retrying, recently completed, failed tasks. | 12-26: phone tasks only, last 20
+- [~] Each row: title, status, progress only when measurable (never invented), current phase/step, last update, agent/provider when useful, short error/waiting reason. C extras: originating conversation, device/runner state, elapsed time, optional ETA range. | 12-26: no progress or provider
+- [~] Actions: open details, pause, resume, cancel, retry, approve/reject, view logs/checkpoints, copy result, open chat, dismiss/archive without deleting the audit record. | 12-26: approve, deny, cancel only
+- [x] Updates from persisted events/polling, not only React state. Useful empty, loading, offline, error states. No hover-only interaction.
 
 ## T23 Coding Sessions (left sidebar)
 Source: U Phase 4, U 2.1 "P2 Coding Sessions", U part 6, C 6.
@@ -394,55 +394,55 @@ Source: C 2.9, 2.10, 5.2. Owner steps (Q8).
 
 ## T29 Vercel job API + callbacks
 Source: C 2.5, 7.1. Needs T21, T27.
-- [ ] Routes (names may follow repo conventions, semantics mandatory): create/dispatch job (validate user, device, approval, scope, schema), job status, job events (SSE is supplementary, DB is truth), cancel, device heartbeat, runner event/completion callback, device health.
-- [ ] Entities: `Device`, `Task`, `TaskEvent`, `Approval`, `CodingSession`, `Workspace`, `Artifact`, `ConversationTaskLink`.
-- [ ] Callbacks validated, deduped, saved durably; stale heartbeat -> `interrupted`/`unknown`; optional server reconcile only if the platform supports it reliably.
+- [~] Routes (names may follow repo conventions, semantics mandatory): create/dispatch job (validate user, device, approval, scope, schema), job status, job events (SSE is supplementary, DB is truth), cancel, device heartbeat, runner event/completion callback, device health. | 12-26: no SSE job events
+- [~] Entities: `Device`, `Task`, `TaskEvent`, `Approval`, `CodingSession`, `Workspace`, `Artifact`, `ConversationTaskLink`. | 12-26: no CodingSession/Workspace/Artifact
+- [x] Callbacks validated, deduped, saved durably; stale heartbeat -> `interrupted`/`unknown`; optional server reconcile only if the platform supports it reliably.
 - [ ] Model outage after a completed job: save raw result, retry interpretation without rerunning the job.
-- [ ] Auth failure stops retries and reports `UNAUTHORIZED`; re-pair/rotate without pasting secrets.
-- [ ] Tests.
+- [~] Auth failure stops retries and reports `UNAUTHORIZED`; re-pair/rotate without pasting secrets. | 12-26: no in-app re-pair notice
+- [x] Tests.
 
 ## T30 App flow: cloud vs phone, approval, connect, return to the original chat
 Source: C 0, 1.3, 2.2, 2.6, 4.4, 6.
 - [ ] Classify work: cloud-only / phone-terminal required / hybrid / needs clarification; use the tool capability registry, not the word "code".
-- [ ] Explain why the phone is needed, which workspace, command categories, qualified estimate only with a basis, whether more approvals may come; ask explicit approval; decline = nothing dispatched, offer cloud alternative.
+- [~] Explain why the phone is needed, which workspace, command categories, qualified estimate only with a basis, whether more approvals may come; ask explicit approval; decline = nothing dispatched, offer cloud alternative. | 12-26: command and summary shown only
 - [ ] Check runner health; if offline show "Waiting for your terminal" + exact action (`edith cli`) + "Check connection"; a user tap is not proof, verify with an authenticated handshake.
-- [ ] Create durable task, dispatch, tell the user they can close the app.
-- [ ] Task is not tied to a React component/tab/stream; app uses SSE + bounded polling fallback, loads tasks by `conversationId` on reopen; completion reply posts into the original conversation (`conversationId`, `originatingMessageId`, `taskId`, `finalAssistantMessageId`, `resultArtifactIds`); EDITH (not the raw terminal) interprets the result.
-- [ ] Honest statuses and phases (Queued, Preparing workspace, Checking dependencies, Inspecting project, Planning changes, Applying changes, Running tests, Verifying output, Uploading result, Completed); no percentage from elapsed time; ETA is a labelled range or "time estimate unavailable"; "No recent update, checking terminal connection"; cancel control; explicit waiting-for-user/approval.
-- [ ] Approval UI states which environment is used; cloud tools stay cloud, `execute_shell_command` is device-bound and named so; never claim it ran on the phone if it ran in Vercel or the reverse.
-- [ ] "Edith sets timers" = deterministic heartbeats/callbacks/polling, never an LLM call kept alive.
-- [ ] Optional completion notification (T24) never required for result persistence.
+- [~] Create durable task, dispatch, tell the user they can close the app. | 12-26: dispatch yes, no "you can close the app"
+- [~] Task is not tied to a React component/tab/stream; app uses SSE + bounded polling fallback, loads tasks by `conversationId` on reopen; completion reply posts into the original conversation (`conversationId`, `originatingMessageId`, `taskId`, `finalAssistantMessageId`, `resultArtifactIds`); EDITH (not the raw terminal) interprets the result. | 12-26: card polls, no SSE, no reply posted into chat
+- [~] Honest statuses and phases (Queued, Preparing workspace, Checking dependencies, Inspecting project, Planning changes, Applying changes, Running tests, Verifying output, Uploading result, Completed); no percentage from elapsed time; ETA is a labelled range or "time estimate unavailable"; "No recent update, checking terminal connection"; cancel control; explicit waiting-for-user/approval. | 12-26: state names only
+- [~] Approval UI states which environment is used; cloud tools stay cloud, `execute_shell_command` is device-bound and named so; never claim it ran on the phone if it ran in Vercel or the reverse. | 12-26: card names the phone
+- [x] "Edith sets timers" = deterministic heartbeats/callbacks/polling, never an LLM call kept alive.
+- [x] Optional completion notification (T24) never required for result persistence.
 
 ## T31 `/api/cli` backend (Part 2 server side)
 Source: C 3.1, 3.4, 4.3. Auth files protected: owner's yes.
-- [ ] Token verified with `timingSafeEqual`; scoped, separate from app auth and from the Part 1 secret.
-- [ ] Streams events (SSE/NDJSON) to the terminal client; same Edith model routing/orchestration/tools/memory policy.
-- [ ] Plan mode = server-enforced read-only: restricted tool registry (no writes, no shell, no Git mutation, no network mutation; read-only file inspection only inside the approved workspace). Build mode: proposes/performs allowed changes with approval per policy. Switching Plan->Build is explicit and visible; a model fallback never changes the permission level; permissions checked server-side and again locally.
-- [ ] Each request carries surface, task id, workspace, mode, approval record; the two surfaces do not share execution permissions implicitly.
-- [ ] Tests incl. Plan read-only.
+- [x] Token verified with `timingSafeEqual`; scoped, separate from app auth and from the Part 1 secret.
+- [~] Streams events (SSE/NDJSON) to the terminal client; same Edith model routing/orchestration/tools/memory policy. | 12-26: same model routing, no shared tools or memory
+- [x] Plan mode = server-enforced read-only: restricted tool registry (no writes, no shell, no Git mutation, no network mutation; read-only file inspection only inside the approved workspace). Build mode: proposes/performs allowed changes with approval per policy. Switching Plan->Build is explicit and visible; a model fallback never changes the permission level; permissions checked server-side and again locally.
+- [~] Each request carries surface, task id, workspace, mode, approval record; the two surfaces do not share execution permissions implicitly. | 12-26: no task id or approval record
+- [x] Tests incl. Plan read-only.
 
 ## T32 Edith Code terminal app (TUI)
 Source: C 3.2-3.5. Lives in the runner/CLI package, runs in Termux/Ubuntu (`/usr/local/lib/edith/edith.mjs`).
-- [ ] Interactive TUI + one-shot prompt mode; streamed output; visible tool activity cards; local file read/write with unified diffs; shell command proposals with approval; session/task resume; model selection/fallback display; cancellation; offline/auth errors; non-TTY mode.
+- [~] Interactive TUI + one-shot prompt mode; streamed output; visible tool activity cards; local file read/write with unified diffs; shell command proposals with approval; session/task resume; model selection/fallback display; cancellation; offline/auth errors; non-TTY mode. | 12-26: plain lines, not tried on a phone
 - [ ] Look from C 3.2: header block typography, mode/model badges, bordered tool cards, framed prompt box with block cursor, bottom status/keybinding bar; compact 38-50 column mobile layout; wide layout; approval card, diff card, task card.
-- [ ] Keys: `Tab` Plan/Build (with `/mode` fallback), `Ctrl+T` model, `Ctrl+P` quick actions, `Esc` cancel stream (never silently kill a durable task). Slash: `/clear` (does not delete persisted sessions), `/status`, `/diff`, `/git`, `/resume`, `/tasks`, `/cancel <taskId>`, `/model`, `/mode plan|build`, `/help`, `/exit`.
+- [~] Keys: `Tab` Plan/Build (with `/mode` fallback), `Ctrl+T` model, `Ctrl+P` quick actions, `Esc` cancel stream (never silently kill a durable task). Slash: `/clear` (does not delete persisted sessions), `/status`, `/diff`, `/git`, `/resume`, `/tasks`, `/cancel <taskId>`, `/model`, `/mode plan|build`, `/help`, `/exit`. | 12-26: /mode /status /clear /exit, Ctrl+C
 - [ ] Mature terminal rendering/input library for Node on Termux; rendering separate from agent/network logic; resize, UTF-8 width, ANSI detection, keyboard interrupt.
-- [ ] File change workflow: read -> diff -> approval -> atomic apply -> re-read verify -> optional tests -> report real results. Shell workflow: show command/cwd/reason/risk -> approval for the action class -> run with limits -> record output -> timeout/cancel with descendants -> structured result.
+- [~] File change workflow: read -> diff -> approval -> atomic apply -> re-read verify -> optional tests -> report real results. Shell workflow: show command/cwd/reason/risk -> approval for the action class -> run with limits -> record output -> timeout/cancel with descendants -> structured result. | 12-26: no optional test step
 
 ## T33 Dispatcher, aliases, paths, bootstrap
 Source: C 3.6.
-- [ ] `/usr/local/bin/edith` dispatcher (`cli`, `code`, `status`, `tasks`), `/usr/local/bin/edith-cli`, `/usr/local/bin/edith-code`, `/usr/local/lib/edith/edith.mjs`, `/root/edith-runner/`, `/root/edith-workspace/`, `~/.edith-code/`; no path collisions; aliases in `~/.bashrc`.
-- [ ] One bootstrap script/guide for the owner (manual account/device steps listed, no secrets asked in chat).
+- [~] `/usr/local/bin/edith` dispatcher (`cli`, `code`, `status`, `tasks`), `/usr/local/bin/edith-cli`, `/usr/local/bin/edith-code`, `/usr/local/lib/edith/edith.mjs`, `/root/edith-runner/`, `/root/edith-workspace/`, `~/.edith-code/`; no path collisions; aliases in `~/.bashrc`. | 12-26: Termux paths, edith pair/cli/code, no status/tasks
+- [x] One bootstrap script/guide for the owner (manual account/device steps listed, no secrets asked in chat).
 
 ## T34 Coding agent: run, read errors, fix, retry
 Source: D task 5. Needs T26/T32 (runner) and T21.
-- [ ] When the user asks for code, EDITH connects to a terminal/sandbox (phone runner via approval, or another external worker; never Vercel exec), executes the code, calls the needed CLIs, fetches the needed skills (T41), reads runtime/compiler errors, applies fixes, retries up to a safe cap, returns verified working code.
-- [ ] Strictly scoped to coding, environment/sandbox execution, debugging, returning working code.
-- [ ] Retry cap, honest report of failures and what was verified.
+- [~] When the user asks for code, EDITH connects to a terminal/sandbox (phone runner via approval, or another external worker; never Vercel exec), executes the code, calls the needed CLIs, fetches the needed skills (T41), reads runtime/compiler errors, applies fixes, retries up to a safe cap, returns verified working code. | 12-26: tested with a fake model, not a real one
+- [x] Strictly scoped to coding, environment/sandbox execution, debugging, returning working code.
+- [x] Retry cap, honest report of failures and what was verified.
 
 ## T35 End-to-end verification of Part 1 + Part 2
 Source: C 7.3 phase 7.
-- [ ] Offline terminal; connect/confirm; short job; 10 min to 1 h+ job with app closed; network loss; Termux kill; cancel; duplicate submit; Plan read-only; secret redaction; regression suite. Owner device steps: `[~]` until confirmed.
+- [~] Offline terminal; connect/confirm; short job; 10 min to 1 h+ job with app closed; network loss; Termux kill; cancel; duplicate submit; Plan read-only; secret redaction; regression suite. Owner device steps: `[~]` until confirmed. | 12-26: only a short local run, phone cases not run
 
 ---
 ## WAVE 6 - capabilities
@@ -571,3 +571,4 @@ Source: U Phase 12 "Before release", U part 7 checklist, U part K, C 7.3.
 - 2026-12-23 (late): `lib/runner/protocol.ts` + `tests/runner-protocol.test.ts` (tested) and `lib/tasks/{model,store,flow}.ts` (type-checked, NOT tested, not used by any route) added; owner asked to migrate chats, so work stopped here.
 - 2026-12-25 T21/T29: task engine tests + 3 fixes, app/api/runner routes. NOT tested: real phone, real D1 storage, live site. T31, T30, T32-T35 not started.
 - 2026-12-26 T30-T35: code + local tests. NOT tested: real phone, live pairing/card/terminal. Terminal UI and some plan extras are simpler than the spec (see HANDOVER).
+- 2026-12-26 fix + T10/T11/T13/T22 (3e8e218 and before): empty reply after a tool call fixed; shared cooldowns and login limit; Phone tasks page; pins + CI lockfile. Boxes audited T10-T35. NOT tested: live app, real storage, real model, phone.

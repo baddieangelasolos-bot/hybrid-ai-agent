@@ -42,3 +42,6 @@ NOT done: nothing run on a real phone; no live test of pairing, approval card or
 
 ## Owner-side pending list (for the next report, only what applies)
 1. NVIDIA key. 2. Try Local Brain with Ollama (optional). 3. Test install + one real chat. 4. Phone steps for the runner (when T33 bootstrap exists). 5. Optionally deploy the skills Worker. 6. Rotate the GitHub token and the `EDITH_KV_TOKEN` (both appeared in chat).
+
+## 2026-12-26 later
+Fixed: Lead agent ended tool turns with no text (maxSteps 1). Done: T10 `lib/cooldown-sync.ts`, T13 `lib/shared-throttle.ts`, T22 `/tasks` page, T11 pins + CI uses pnpm lockfile. Still open: see unticked boxes; biggest are T23-T25, T37, T44-T45, and everything that needs the owner's phone, PC or new keys.
