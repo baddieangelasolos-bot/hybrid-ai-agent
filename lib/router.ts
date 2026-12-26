@@ -35,6 +35,11 @@ const RULES: { agent: AgentId; reason: string; test: RegExp }[] = [
   },
   {
     agent: 'coder',
+    reason: 'Build something you can use',
+    test: /\b(make|build|create|code|develop|program)\b[^.\n]{0,50}\b(game|app|web ?site|web ?page|landing page|calculator|to-?do list|timer|clock|dashboard|simulator)s?\b|\b(show|open|see|play|run)\b[^.\n]{0,40}\bin (the )?(preview|workspace)\b/i,
+  },
+  {
+    agent: 'coder',
     reason: 'Code, repo or deployment task',
     test: /```|\b(code|coding|typescript|javascript|python|java|rust|golang|php|react|next\.?js|node(\.?js)?|npm|css|html|sql|regex|api|endpoint|repos?|repository|github|git|commit|push|pull request|branch|merge|vercel|deploy(ment)?|docker|compile|refactor|function|component|script|webhook|n8n|sandbox|terminal|bash|shell command)\b/i,
   },

@@ -21,12 +21,21 @@ function inline(text: string, key: string): ReactNode[] {
   });
 }
 
+/** Only a whole page is offered for preview, and it runs in a sandbox with no access to the app. */
+const isPage = (code: string) => /^\s*(<!doctype html|<html[\s>])/i.test(code) && /<\/html>\s*$/i.test(code);
+
 export function CodeBlock({ code, lang }: { code: string; lang?: string }) {
   const [copied, setCopied] = useState(false);
+  const [preview, setPreview] = useState(false);
   return (
     <div className='my-2 overflow-hidden rounded-xl' style={{ background: 'var(--code-bg)', border: '1px solid var(--line)' }}>
       <div className='flex items-center justify-between px-3 py-1.5 text-[11px] text-[color:var(--muted)]' style={{ borderBottom: '1px solid var(--line)' }}>
         <span className='font-mono'>{lang || 'code'}</span>
+        {isPage(code) && (
+          <button type='button' className='ml-auto mr-2 rounded-md px-2 py-0.5 hover:bg-[color:var(--hover)]' onClick={() => setPreview(!preview)}>
+            {preview ? 'Show code' : 'Preview'}
+          </button>
+        )}
         <button
           className='flex items-center gap-1 rounded-md px-1.5 py-0.5 hover:bg-[color:var(--hover)]'
           onClick={() => {
@@ -40,7 +49,11 @@ export function CodeBlock({ code, lang }: { code: string; lang?: string }) {
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
-      <pre className='code scroll-thin p-3'>{code}</pre>
+      {preview && isPage(code) ? (
+        <iframe title='Live preview' sandbox='allow-scripts' srcDoc={code} className='h-96 w-full bg-white' />
+      ) : (
+        <pre className='code scroll-thin p-3'>{code}</pre>
+      )}
     </div>
   );
 }
@@ -54,6 +67,11 @@ function renderBlocks(src: string, base: string): ReactNode[] {
     const line = lines[i];
     const key = base + '-b' + n++;
     if (!line.trim()) {
+      i++;
+      continue;
+    }
+    if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) {
+      out.push(<hr key={key} className='my-3 border-[color:var(--line)]' />);
       i++;
       continue;
     }
@@ -98,7 +116,7 @@ function renderBlocks(src: string, base: string): ReactNode[] {
       continue;
     }
     const para: string[] = [];
-    while (i < lines.length && lines[i].trim() && !/^(#{1,3}\s|\s*[-*]\s+|\s*\d+[.)]\s+|>)/.test(lines[i])) para.push(lines[i++]);
+    while (i < lines.length && lines[i].trim() && !/^(#{1,3}\s|\s*-{3,}\s*$|\s*[-*]\s+|\s*\d+[.)]\s+|>)/.test(lines[i])) para.push(lines[i++]);
     out.push(
       <p key={key}>
         {para.map((t, j) => (
@@ -129,7 +147,8 @@ function textBlocks(src: string, seg: number): ReactNode[] {
 
 function Markdown({ text }: { text: string }) {
   const nodes: ReactNode[] = [];
-  let rest = text;
+  // a whole page written without code fences still gets a code box with a Preview button
+  let rest = text.includes('```') ? text : text.replace(/<!doctype html[\s\S]*<\/html>/i, (page) => '\n```html\n' + page + '\n```\n');
   let n = 0;
   for (;;) {
     const open = rest.indexOf('```');

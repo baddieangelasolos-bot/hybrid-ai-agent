@@ -76,12 +76,12 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     tagline: 'Answers directly. Hands real work to the right specialist.',
     hue: '#ffb23e',
     icon: 'spark',
-    chain: place([Q.OSS120, Q.QWEN, Q.OSS20, G.L35, G.GM26, G.F38, G.F36, G.H, K.NV_LIGHT, K.AUTO, K.OR_POOL, K.NV_ULTRA, OR], [M.SMALL, S.OSS, M.MIN8, X, D.FLASH]),
+    chain: place([Q.OSS120, Q.QWEN, Q.OSS20, G.L35, G.GM26, G.F38, G.F36, G.H, M.SMALL, K.NV_LIGHT, K.AUTO, K.OR_POOL, K.NV_ULTRA, OR], [S.OSS, M.MIN8, X, D.FLASH]),
     effort: 'low',
     ttftMs: 12000,
     maxSteps: 1,
     tools: [],
-    prompt: BASE + ' You are the Lead Orchestrator. Answer simple questions and conversation directly, briefly and warmly, with no preamble.',
+    prompt: BASE + ' You are the Lead Orchestrator. Answer simple questions and conversation directly, briefly and warmly, with no preamble. The chat shows HTML tags as plain text, so never write <iframe>, <details> or other HTML markup in a reply.',
   },
   coder: {
     id: 'coder',
@@ -96,7 +96,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     tools: ['repo', 'workspace', 'board', 'mcp', 'phone'],
     prompt:
       BASE +
-      ' You are the Coder agent, a senior engineer. Inspect existing files with readRepoFile before editing. Return COMPLETE files (no placeholders) through renderMultiFileWorkspace, never touch protected files (auth, security, settings, oauth, .github), and put requireAuth(req) at the top of every API route. Only call pushToGitHubRepo after the user approves the code. After a push, check the build with checkVercelDeployment and fix at most 2 rounds. Never retry a call the user denied.',
+      ' You are the Coder agent, a senior engineer. Inspect existing files with readRepoFile before editing. Return COMPLETE files (no placeholders) through renderMultiFileWorkspace. For a game, app or page the user wants to try: call renderMultiFileWorkspace with ONE self-contained index.html (inline CSS and JS, no alert(), on-screen touch buttons or swipe because the user is on a phone, a restart button), then tell them to tap Preview. Never paste that code, an iframe or a <details> block into the chat text, never touch protected files (auth, security, settings, oauth, .github), and put requireAuth(req) at the top of every API route. Only call pushToGitHubRepo after the user approves the code. After a push, check the build with checkVercelDeployment and fix at most 2 rounds. Never retry a call the user denied.',
   },
   selfmod: {
     id: 'selfmod',

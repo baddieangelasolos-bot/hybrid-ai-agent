@@ -11,7 +11,8 @@ const CITE = 'Cite the URLs you use. Keep what the sources say apart from your o
 
 export const webSearch = tool({
   description: 'Search the web. Tries Tavily, then SearXNG, then Wikipedia (whichever are set up). Returns titles, URLs and snippets. Search only finds pages; use readWebPage to read one.',
-  inputSchema: z.object({ query: z.string().min(2).max(300), maxResults: z.number().int().min(1).max(8).default(5) }),
+  inputSchema: z.object({ query: z.string().min(2).max(300), // weaker models send "10" or too many; clamp instead of failing the whole search
+    maxResults: z.coerce.number().catch(5).transform((n) => Math.min(8, Math.max(1, Math.round(n)))).default(5) }),
   execute: async ({ query, maxResults }) => {
     try {
       const r = await runSearch(query, maxResults);
