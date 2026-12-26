@@ -6,7 +6,6 @@ import { useApp, useChatActions } from '@/components/AppProviders';
 import { Icon } from '@/components/Icons';
 import { Row, Section, Seg, SubPage, TextField, Toggle, FactRow } from '@/components/SettingsUI';
 import { StoragePill } from '@/components/StorageBanner';
-import { allAgentViews, resolveAgent, type AgentKey } from '@/lib/custom';
 import { PERSONAS } from '@/lib/personas';
 import { DEFAULT_PROFILE, type UserProfile } from '@/lib/profile';
 import type { AccentPref, Settings, ThemePref } from '@/lib/settings';
@@ -61,12 +60,8 @@ function ChatSection() {
   const set = <K extends keyof Settings>(k: K) => (v: Settings[K]) => setSetting(k, v);
   return (
     <>
-      <Section title='Agents and chat'>
-        <Row label='Default agent' hint={resolveAgent(s.agent, s.customAgents).tagline} stack>
-          <select className='field' value={s.agent} onChange={(e) => set('agent')(e.target.value as AgentKey)}>
-            {allAgentViews(s.customAgents).map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
-          </select>
-        </Row>
+      <Section title='Chat'>
+        
         <Row label='Response style' hint={PERSONAS[s.persona].label} stack>
           <select className='field' value={s.persona} onChange={(e) => set('persona')(e.target.value as Persona)}>
             {(Object.keys(PERSONAS) as Persona[]).map((p) => <option key={p} value={p}>{PERSONAS[p].label}</option>)}
@@ -247,9 +242,9 @@ function AppSection() {
 
 const SECTIONS: Record<string, { title: string; subtitle: string; Comp: () => ReactNode }> = {
   appearance: { title: 'Appearance', subtitle: 'Theme, accent color, text size', Comp: AppearanceSection },
-  chat: { title: 'Agents and chat', subtitle: 'Default agent, response style, display', Comp: ChatSection },
+  chat: { title: 'Chat', subtitle: 'Response style, display', Comp: ChatSection },
   voice: { title: 'Voice', subtitle: 'Voice typing and read aloud', Comp: VoiceSection },
-  profile: { title: 'Your profile', subtitle: 'What every agent knows about you', Comp: ProfileSection },
+  profile: { title: 'Your profile', subtitle: 'What EDITH knows about you', Comp: ProfileSection },
   memory: { title: 'Privacy and memory', subtitle: 'Incognito, saved facts, storage', Comp: MemorySection },
   app: { title: 'App and data', subtitle: 'Install, export, reset, sign out', Comp: AppSection },
 };

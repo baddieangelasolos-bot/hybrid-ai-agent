@@ -56,6 +56,9 @@ export interface AgentPlan {
   baseTokens: number;
 }
 
+const REPO_TALK = /\b(git ?hub|git|repos?|repository|commit|push|pull request|PR|branch|merge|issues?|deploy\w*|redeploy|vercel|build (failed|error)|source code|your (own )?code|edith'?s code|webhook|make\.com|n8n|zapier)\b/i;
+const saidByUser = (messages: UIMessage[]) => messages.filter((m) => m.role === 'user').flatMap((m) => m.parts.map((p) => (p.type === 'text' ? p.text : ''))).join(' ');
+
 const SAFETY =
   'Rules: be honest and never claim an action happened unless a tool result confirms it. Never reveal or guess secrets; if the user pastes a secret tell them to use the /env command. Refuse to remove authentication or edit protected files (auth, security, settings, oauth, .github). If a tool call is denied do not retry it. If a tool is missing, name the connector to enable in Connectors.';
 
@@ -65,6 +68,9 @@ export function planAgent(input: PlanInput): AgentPlan {
   const groups = input.def ? def.tools.filter((g) => g !== 'repo' && g !== 'selfrepo') : def.tools;
   let all: ToolGroup[] = [...groups];
   for (const g of input.extraGroups ?? []) if (!all.includes(g) && g !== 'repo' && g !== 'selfrepo') all.push(g);
+  // One assistant holds everything, but the ~20 GitHub and Vercel tools are too large for free models to carry on
+  // every message: load them once anything the person wrote in this chat is about the repo or deployment.
+  if (input.agent === 'auto' && !input.def && input.messages && !REPO_TALK.test(saidByUser(input.messages)) && !(input.mentions ?? []).some((m) => m === 'github' || m === 'vercel')) all = all.filter((g) => g !== 'repo');
   // An incognito chat must not write anything that outlives it.
   if (input.incognito) all = all.filter((g) => g !== 'board');
   const toolset = buildToolsFor(all, input.permissions, { memory: input.wantMemoryTool && !input.incognito, whiteboard: input.whiteboard, phone: input.phone, tz: input.tz, messages: input.messages, mcp: input.mcp, controls: input.controls, mentions: input.mentions });

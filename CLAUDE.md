@@ -1,5 +1,10 @@
 # CLAUDE.md (pointer)
 
+## DECISION 2026-12-26 (owner): ONE ASSISTANT, NO AGENTS
+The owner removed the agent system: one chat does everything. This overrides every older line, plan or task that mentions choosing agents, the Lead handing work to specialists, custom agents or the agent pages.
+How it works: every message uses the single `auto` entry in `lib/agents.ts` (name EDITH) with all everyday tools and one model order. `routeIntent` only sets how hard to think. GitHub/Vercel tools load once the chat is about the repo or deployment (keeps free models usable). Slash commands stay.
+
+
 Any AI assistant working on this repo: **read `claude/README.md` first, then `claude/RULES.md`, `claude/AUTONOMOUS.md`, `claude/HANDOVER.md`.** Everything else (to-do list, blueprint, prompts, rebuilding prompt, original plans) lives in the `claude/` folder.
 
 Essentials if you read nothing else:

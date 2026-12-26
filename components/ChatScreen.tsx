@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AGENTS, type AgentId } from '@/lib/agents';
-import { resolveAgent } from '@/lib/custom';
 import { titleFrom } from '@/lib/threads';
 import { useApp, useChatActions, useChatMessages, useChatMeta } from './AppProviders';
 import { NavButton } from './AppShell';
@@ -84,11 +83,9 @@ export default function ChatScreen() {
 
   const last = messages[messages.length - 1];
   const waiting = busy && (!last || last.role === 'user' || last.parts.length === 0);
-  const customAgents = useApp().settings.customAgents;
-  const a = resolveAgent(agent, customAgents);
   const saved = threads.find((t) => t.id === threadId);
   const title = incognito ? 'Incognito chat' : saved?.title ?? (messages.length > 0 ? titleFrom(messages) : 'New chat');
-  const status2 = busy && route ? route.name + (route.reason ? ' · ' + route.reason : '') : agent === 'auto' ? 'Auto · Lead Orchestrator' : a.name;
+  const status2 = busy && route?.reason ? route.reason : 'EDITH';
 
   return (
     <div className='flex h-full flex-col'>
@@ -134,7 +131,7 @@ export default function ChatScreen() {
               </span>
               <h2 className='display mt-6 text-[34px] font-semibold leading-[1.05] sm:text-[44px]'>{incognito ? 'Private chat' : hello}</h2>
               <p className='mt-2.5 max-w-md text-[15px] leading-relaxed text-[color:var(--muted)]'>
-                {incognito ? 'Nothing here is saved and memory is off.' : 'What are we working on? Auto sends each message to the right specialist.'}
+                {incognito ? 'Nothing here is saved and memory is off.' : 'What are we working on? Ask for anything: code, research, study help, games or phone tasks.'}
               </p>
               <div className='starter-grid mt-8'>
                 {STARTERS.map((s) => {
@@ -144,7 +141,6 @@ export default function ChatScreen() {
                       key={s.title}
                       className='starter'
                       onClick={() => {
-                        actions.setAgent(s.agent);
                         void actions.send(s.prompt);
                       }}
                     >
@@ -167,10 +163,10 @@ export default function ChatScreen() {
           ))}
 
           {waiting && (
-            <div className='fade-up agent-rail' style={{ ['--rail' as string]: route ? resolveAgent(route.agent, customAgents).hue : 'var(--accent)' }}>
+            <div className='fade-up agent-rail' style={{ ['--rail' as string]: route ? AGENTS.auto.hue : 'var(--accent)' }}>
               <div className='flex items-center gap-2 py-1 text-xs text-[color:var(--muted)]'>
                 <span className='orbit' aria-hidden='true' />
-                {settings.showRoute && route && <span>{route.name} · {route.node.replace(/^(Gemini|Groq|Kilo|OpenRouter|Mistral|DeepSeek|SambaNova|Lab) \/ /, '')}</span>}
+                {settings.showRoute && route && <span>{route.node.replace(/^(Gemini|Groq|Kilo|OpenRouter|Mistral|DeepSeek|SambaNova|Lab) \/ /, '')}</span>}
               </div>
             </div>
           )}

@@ -1,6 +1,6 @@
 # Hybrid AI Agent
 
-A private, installable (PWA) multi-agent AI assistant that runs on Vercel's free tier. A fast Groq **Lead Orchestrator** answers directly; specialist agents (Coder, Researcher, Reasoner, Writer, Vision & Docs, Study Tutor, Image Studio, Quick) run on Google Gemini 4 Hydrogen first, each with its own automatic fallback chain across Google, Groq and OpenRouter. Connectors let the agent read and improve its own GitHub repo, check Vercel builds, search the web and call automation webhooks.
+A private, installable (PWA) AI assistant that runs on Vercel's free tier. One chat does everything: conversation, code with live preview, web research, study, pictures, repo work and phone tasks.
 
 **Pages:** Chat, History (search, pin, branches), Agents (fallback chains), Health (free model/quota status), Settings (light/dark, accent, voice, privacy, data, install). Every message has a 3-dot menu: edit, retry (or retry with another model), branch, copy, read aloud, delete. Incognito chats are never saved.
 
@@ -11,7 +11,7 @@ A private, installable (PWA) multi-agent AI assistant that runs on Vercel's free
 | `app/api/chat` | Streams the agent (AI SDK 7 `ToolLoopAgent`, max 8 steps, 300s window) |
 | `lib/models.ts`, `lib/agents.ts` | Every model and each agent's ordered fallback chain (edit here to reorder) |
 | `lib/failover.ts` | Quota ledger, first-token timeout, empty-reply detection, per-model thinking level, token-limit aware chain building |
-| `lib/router.ts` | Free instant intent routing: plain chat stays on the Groq orchestrator, tasks go to a specialist |
+| `lib/router.ts` | Free instant intent routing: only decides how hard the one assistant thinks |
 | `app/api/health/models` | Zero-token health check (reads provider model lists only) |
 | `app/api/transcribe` | Voice and audio files: Groq Whisper, Gemini fallback |
 | `lib/tools/*` | GitHub (read + approved commits), Vercel (build logs, redeploy), web search/read, webhooks |
@@ -80,7 +80,7 @@ npm run dev
 | --- | --- | --- |
 | `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN` | for best free images | Workers AI (FLUX.1 schnell, SDXL Lightning). Free daily allowance. |
 | `HF_TOKEN` | optional | Hugging Face image fallback (free token) |
-| `AGENT_PRIMARY_GEMINI` / `AGENT_PRIMARY_GROQ` | no | Replace the first model of the specialist / orchestrator chains |
+| `AGENT_PRIMARY_GEMINI` / `AGENT_PRIMARY_GROQ` | no | Replace the first model of the model order |
 
 Install on a phone: open the site in Chrome, menu > Add to Home screen (iPhone: Share > Add to Home Screen).
 Voice typing uses the browser speech engine by default; switch to Whisper (Groq) in Settings for better Bangla accuracy.

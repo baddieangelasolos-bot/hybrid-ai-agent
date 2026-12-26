@@ -8,7 +8,7 @@ import LocalBrainCard from '@/components/LocalBrainCard';
 import { Icon } from '@/components/Icons';
 import { Chevron, Collapse } from '@/components/Collapse';
 import { apiRequest } from '@/lib/api';
-import { AGENTS, AGENT_ORDER } from '@/lib/agents';
+import { AGENTS } from '@/lib/agents';
 import { MODELS, MODEL_BY_KEY, type ModelDef, PROVIDER_LABEL, SPECIAL_MODELS, type Provider } from '@/lib/models';
 import { STATE_COLOR, STATE_LABEL, ago, formatReset, useModelHealth, type ModelStatus } from '@/lib/useHealth';
 
@@ -210,9 +210,9 @@ export default function HealthPage() {
             })}
           </div>
 
-          <h2 className='mb-2 mt-6 px-1 text-xs font-medium uppercase tracking-wide text-[color:var(--muted)]'>Agents: who answers right now</h2>
+          <h2 className='mb-2 mt-6 px-1 text-xs font-medium uppercase tracking-wide text-[color:var(--muted)]'>Model order: who answers right now</h2>
           <div className='card divide-y divide-[color:var(--line)]'>
-            {AGENT_ORDER.map((id) => {
+            {(['auto'] as const).map((id) => {
               const a = AGENTS[id];
               const first = a.chain.find((k) => !off.has(k.split(':')[0]) && ['ready', 'unknown'].includes(data.models[k]?.state ?? 'missing'));
               const expanded = open === id;

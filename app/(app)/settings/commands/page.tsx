@@ -1,11 +1,11 @@
 'use client';
 
+import { defaultCommands, validateCommand, type CommandDraft, type SlashCommand } from '@/lib/custom';
 import { useState } from 'react';
 import { useApp } from '@/components/AppProviders';
 import { Icon } from '@/components/Icons';
 import Sheet from '@/components/Sheet';
 import { Section, SubPage, Toggle } from '@/components/SettingsUI';
-import { allAgentViews, defaultCommands, validateCommand, type CommandDraft, type SlashCommand } from '@/lib/custom';
 
 const label = 'mb-1 block text-xs font-medium text-[color:var(--muted)]';
 
@@ -112,13 +112,7 @@ export default function CommandsPage() {
                   <label className={label} htmlFor='cmd-prompt'>Prompt ({(draft.prompt ?? '').length}/4000)</label>
                   <textarea id='cmd-prompt' className='field min-h-[130px] w-full' value={draft.prompt} maxLength={4000} placeholder={'Summarise the following in 5 short bullets:\n\n{{input}}'} onChange={(e) => setDraft({ ...draft, prompt: e.target.value })} />
                 </div>
-                <div>
-                  <label className={label} htmlFor='cmd-agent'>Send to agent</label>
-                  <select id='cmd-agent' className='field w-full' value={draft.agent ?? ''} onChange={(e) => setDraft({ ...draft, agent: e.target.value })}>
-                    <option value=''>Whatever agent is selected</option>
-                    {allAgentViews(settings.customAgents).map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
-                  </select>
-                </div>
+                
               </>
             )}
             {draft.kind === 'builtin' && <p className='text-xs text-[color:var(--muted)]'>This is a built-in action. You can rename it or change its description. If you delete it, that action stops working until you reset to the defaults.</p>}

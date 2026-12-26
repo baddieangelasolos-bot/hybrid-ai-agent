@@ -1,5 +1,10 @@
 # HANDOVER (where things stand; refresh at every "update the claude folder")
 
+## DECISION 2026-12-26 (owner): ONE ASSISTANT, NO AGENTS
+The owner removed the agent system: one chat does everything. This overrides every older line, plan or task that mentions choosing agents, the Lead handing work to specialists, custom agents or the agent pages.
+How it works: every message uses the single `auto` entry in `lib/agents.ts` (name EDITH) with all everyday tools and one model order. `routeIntent` only sets how hard to think. GitHub/Vercel tools load once the chat is about the repo or deployment (keeps free models usable). Slash commands stay.
+
+
 As of: 2026-12-23 (two work sessions, 2026-12-14 to 2026-12-23). Code on `main` up to `3b89c2b` (use `git log --oneline | head -5` for the real latest). Live: https://hybrid-ai-agent.vercel.app. Rollback tag of the old v20 state: `pre-upgrade-v20` (`606c7a0`).
 The owner said it is OK to work directly on `main` (no branch needed). They still want: test first, confirm Vercel production READY after each push.
 

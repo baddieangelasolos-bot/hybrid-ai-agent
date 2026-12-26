@@ -81,7 +81,8 @@ export const SETTINGS_STORE_KEY = 'prefs/settings';
 export function sanitizeSettings(s: Settings): Settings {
   const customAgents = normalizeCustomAgents(s.customAgents);
   const commands = normalizeCommands(s.commands);
-  const agent: AgentKey = isBuiltinAgent(s.agent) || customAgents.some((c) => c.id === s.agent) ? s.agent : 'auto';
+  // one assistant only: an agent saved by an older version is ignored
+  const agent: AgentKey = 'auto';
   const accent: AccentPref = s.accent === 'indigo' || s.accent === 'amber' || !s.accent ? 'signal' : s.accent;
   const disabledProviders = Array.isArray(s.disabledProviders) ? [...new Set(s.disabledProviders.filter((p) => typeof p === 'string' && p in PROVIDER_LABEL))] : [];
   return { ...s, accent, commands, customAgents, agent, disabledProviders, connectors: normalizeControls(s.connectors), localBrain: normalizeLocalBrain(s.localBrain), knowledgeEnabled: s.knowledgeEnabled !== false, glass: s.glass !== false, highContrast: s.highContrast === true };

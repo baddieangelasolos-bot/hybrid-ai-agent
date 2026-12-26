@@ -20,7 +20,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: 'Preferences',
     items: [
       { href: '/settings/appearance', label: 'Appearance', hint: 'Theme, accent color, text size', icon: 'sun' },
-      { href: '/settings/chat', label: 'Agents and chat', hint: 'Default agent, response style, display', icon: 'bot' },
+      { href: '/settings/chat', label: 'Chat', hint: 'Response style, display', icon: 'bot' },
       { href: '/settings/voice', label: 'Voice', hint: 'Voice typing and read aloud', icon: 'mic' },
     ],
   },
@@ -35,7 +35,6 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: 'Tools and automation',
     items: [
       { href: '/settings/commands', label: 'Slash commands', hint: 'See, edit, add and delete the commands you type in a chat', icon: 'terminal' },
-      { href: '/settings/custom-agents', label: 'Your own agents', hint: 'Create agents with your instructions, models and tools', icon: 'bot' },
       { action: 'connectors', label: 'Connectors and API keys', hint: 'Gemini, Groq, image generators, GitHub, Vercel, Drive', icon: 'plug' },
       { href: '/settings/env', label: 'Environment variables', hint: 'See, add, change and delete the live Vercel variables', icon: 'key' },
       { href: '/settings/self-modifier', label: 'Self-Modifier connection', hint: 'Its own GitHub and Vercel tokens, pinned to this app', icon: 'shield' },

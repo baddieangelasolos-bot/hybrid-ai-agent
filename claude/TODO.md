@@ -7,6 +7,20 @@ Merged from the owner's three plan files (kept word for word in `claude/plans/`)
 
 Nothing from the plans was dropped. This file turns every requirement into a checkbox. If a line here is ever shorter than the plan, the plan wins: open the plan section named in the task's `Source:` line.
 
+## DECISION 2026-12-26 (owner): ONE ASSISTANT, NO AGENTS
+The owner removed the agent system: one chat does everything. This overrides every older line, plan or task that mentions choosing agents, the Lead handing work to specialists, custom agents or the agent pages.
+How it works: every message uses the single `auto` entry in `lib/agents.ts` (name EDITH) with all everyday tools and one model order. `routeIntent` only sets how hard to think. GitHub/Vercel tools load once the chat is about the repo or deployment (keeps free models usable). Slash commands stay.
+
+### U1 One assistant (replaces the agent system)
+- [x] One assistant with all everyday tools, one model order (`tests/one-assistant.test.ts`)
+- [x] Agent picker, Agents page, custom agents page and default-agent setting removed
+- [x] Delegate and specialist routing switched off
+- [~] Not checked on the live app with real models
+- [ ] Delete the unused agent code: other `AGENTS` entries, `lib/custom.ts` agent parts, `lib/sdk/delegate*.ts`, `customAgents` setting, and their tests
+- [ ] Give the model order a reorder screen again (it lived on the removed Agents page; `/model` still works)
+- [ ] Decide what happens to the separate Self-Modifier tokens (its tool set is no longer loaded; normal GitHub tools are)
+Superseded: T40 "Lead delegates to specialists", custom agents, per-agent model order.
+
 ## HOW TO USE THIS FILE (any AI assistant, any new chat)
 This file lives in the `claude/` folder. Start with `claude/README.md`; the rules are in `claude/RULES.md`, the working style in `claude/AUTONOMOUS.md`, the overall state in `claude/HANDOVER.md`. Updating this file after every task is mandatory (see `claude/README.md`, "Keeping this folder alive").
 
@@ -572,3 +586,4 @@ Source: U Phase 12 "Before release", U part 7 checklist, U part K, C 7.3.
 - 2026-12-25 T21/T29: task engine tests + 3 fixes, app/api/runner routes. NOT tested: real phone, real D1 storage, live site. T31, T30, T32-T35 not started.
 - 2026-12-26 T30-T35: code + local tests. NOT tested: real phone, live pairing/card/terminal. Terminal UI and some plan extras are simpler than the spec (see HANDOVER).
 - 2026-12-26 fix + T10/T11/T13/T22 (3e8e218 and before): empty reply after a tool call fixed; shared cooldowns and login limit; Phone tasks page; pins + CI lockfile. Boxes audited T10-T35. NOT tested: live app, real storage, real model, phone.
+- 2026-12-26 U1: agent system removed from the app; empty replies, raw HTML game, preview and search input fixed. NOT tested on the live app.

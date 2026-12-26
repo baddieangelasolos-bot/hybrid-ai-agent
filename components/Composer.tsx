@@ -3,7 +3,6 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { AgentId } from '@/lib/agents';
-import { allAgentViews, resolveAgent, type AgentKey } from '@/lib/custom';
 import { ACCEPT, formatBytes, processFile, type Attachment } from '@/lib/files';
 import { useVoice } from '@/lib/voice';
 import { useApp, useChatActions, useChatMeta } from './AppProviders';
@@ -29,49 +28,6 @@ const MAX_FILES = 4;
 /** Keep the keyboard open and the layout still when a composer button is pressed. */
 const keepFocus = { onMouseDown: (e: { preventDefault: () => void }) => e.preventDefault() };
 
-export function AgentSheet({ onClose }: { onClose: () => void }) {
-  const { agent } = useChatMeta();
-  const { settings } = useApp();
-  const actions = useChatActions();
-  return createPortal(
-    <div className='fixed inset-0 z-[60] flex items-end justify-center' onClick={onClose}>
-      <div className='absolute inset-0 bg-black/55 backdrop-blur-[2px]' />
-      <div className='glass-strong sheet-in scroll-thin relative max-h-[82dvh] w-full max-w-md overflow-y-auto rounded-t-3xl p-2 sm:mb-6 sm:rounded-3xl' style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 8px)', boxShadow: 'var(--shadow)' }} onClick={(e) => e.stopPropagation()}>
-        <div className='mx-auto mb-1 mt-1 h-1 w-10 rounded-full' style={{ background: 'var(--line-strong)' }} />
-        <div className='px-4 pb-2 pt-2'>
-          <div className='text-base font-semibold'>Choose an agent</div>
-          <div className='text-xs text-[color:var(--muted)]'>Auto lets the Lead Orchestrator answer directly or route to a specialist.</div>
-        </div>
-        {allAgentViews(settings.customAgents).map((a) => {
-          const id = a.key as AgentKey;
-          const on = agent === id;
-          return (
-            <button
-              key={id}
-              className='flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition hover:bg-[color:var(--hover)] active:scale-[0.99]'
-              style={on ? { background: 'color-mix(in srgb, ' + a.hue + ' 14%, transparent)', outline: '1px solid ' + a.hue } : undefined}
-              onClick={() => {
-                actions.setAgent(id);
-                onClose();
-              }}
-            >
-              <span className='grid h-10 w-10 flex-none place-items-center rounded-xl text-white' style={{ background: a.hue }}>
-                <Icon name={a.icon} size={19} />
-              </span>
-              <span className='min-w-0 flex-1'>
-                <span className='block text-[15px] font-medium'>{a.name}</span>
-                <span className='block text-xs text-[color:var(--muted)]'>{a.tagline}</span>
-              </span>
-              {on && <Icon name='check' size={18} />}
-            </button>
-          );
-        })}
-      </div>
-    </div>,
-    document.body,
-  );
-}
-
 const DRAFT_KEY = 'hya:draft';
 
 function Composer() {
@@ -82,7 +38,6 @@ function Composer() {
   const [input, setInput] = useState('');
   const [files, setFiles] = useState<Attachment[]>([]);
   const [processing, setProcessing] = useState(0);
-  const [sheet, setSheet] = useState(false);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const voiceBase = useRef('');
@@ -203,7 +158,6 @@ function Composer() {
   }
 
   const canSend = (input.trim().length > 0 || files.length > 0) && processing === 0;
-  const a = resolveAgent(agent, settings.customAgents);
 
   return (
     <div className='px-3 pb-2 pt-1' style={{ paddingBottom: 'max(8px, env(safe-area-inset-bottom))' }}>
@@ -271,10 +225,7 @@ function Composer() {
             <Icon name='clip' size={20} />
           </button>
           <input ref={fileRef} type='file' multiple accept={ACCEPT} className='hidden' onChange={(e) => void addFiles(e.target.files)} />
-          <button className='flex h-10 flex-none items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition active:scale-95' style={{ background: 'color-mix(in srgb, ' + a.hue + ' 16%, transparent)', color: a.hue }} onClick={() => setSheet(true)} aria-label='Choose agent'>
-            <Icon name={a.icon} size={15} />
-            <span className='hidden min-[430px]:inline'>{agent === 'auto' ? 'Auto' : a.name.split(' ')[0]}</span>
-          </button>
+          
           <textarea
             ref={taRef}
             rows={1}
@@ -287,7 +238,7 @@ function Composer() {
                 void submit();
               }
             }}
-            placeholder={voice.listening ? 'Listening...' : (PLACEHOLDER[agent as AgentId] ?? (a.custom ? 'Message ' + a.name : 'Ask anything'))}
+            placeholder={voice.listening ? 'Listening...' : 'Ask anything'}
             className='max-h-[168px] min-h-[40px] flex-1 resize-none bg-transparent px-2 py-2.5 text-[16px] leading-snug outline-none placeholder:text-[color:var(--muted)]'
             enterKeyHint={settings.sendOnEnter ? 'send' : 'enter'}
             aria-label='Message'
@@ -321,7 +272,6 @@ function Composer() {
           </p>
         )}
       </div>
-      {sheet && <AgentSheet onClose={() => setSheet(false)} />}
     </div>
   );
 }

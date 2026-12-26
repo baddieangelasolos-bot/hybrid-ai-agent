@@ -5,7 +5,7 @@ os.makedirs('/tmp/e2e-shots', exist_ok=True)
 from playwright.sync_api import sync_playwright
 import os
 BASE=os.environ.get('E2E_BASE','http://localhost:3100'); PW=os.environ['APP_PASSWORD']  # never hardcode the password
-routes=['/','/agents','/health','/history','/whiteboard','/settings','/settings/appearance','/settings/chat','/settings/voice','/settings/profile','/settings/memory','/settings/app','/settings/env','/settings/custom-agents','/settings/commands','/settings/self-modifier']
+routes=['/','/health','/history','/whiteboard','/settings','/settings/appearance','/settings/chat','/settings/voice','/settings/profile','/settings/memory','/settings/app','/settings/env','/settings/commands','/settings/self-modifier']
 res=[]; errs=[]
 def rec(name, ok, note=''):
     res.append((name, ok, note)); print(('PASS' if ok else 'FAIL'), name, note, flush=True)
@@ -61,7 +61,7 @@ with sync_playwright() as p:
         pg.goto(BASE); pg.wait_for_load_state('networkidle')
         if pg.locator('input[type=password]').count():
             pg.locator('input[type=password]').first.fill(PW); pg.locator('input[type=password]').first.press('Enter'); pg.wait_for_timeout(1500)
-        for r_ in ['/','/agents','/health','/settings','/settings/appearance','/settings/env']:
+        for r_ in ['/','/health','/settings','/settings/appearance','/settings/env']:
             pg.goto(BASE+r_); pg.wait_for_load_state('networkidle'); pg.wait_for_timeout(400)
             ov=pg.evaluate('document.documentElement.scrollWidth - window.innerWidth')
             rec(f'mobile {scheme} {r_} no sideways scroll', ov<=2, f'overflow={ov}')
