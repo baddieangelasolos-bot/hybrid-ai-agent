@@ -165,7 +165,7 @@ function MemorySection() {
 }
 
 function AppSection() {
-  const { resetSettings, logout, notify } = useApp();
+  const { resetSettings, logout, notify, addFactManual } = useApp();
   const actions = useChatActions();
   const [installable, setInstallable] = useState(false);
   const [standalone, setStandalone] = useState(false);
@@ -187,6 +187,13 @@ function AppSection() {
     window.__hyaInstall = null;
     setInstallable(false);
     if (choice.outcome === 'accepted') notify('Installed. Open Hybrid AI from your home screen.');
+  }
+
+  async function restoreChats(file: File) {
+    const r = await actions.importAll(await file.text());
+    if (!r) return notify('That file is not an EDITH export.');
+    for (const f of r.facts) await addFactManual(f);
+    notify('Restored ' + r.chats + ' chat(s) and ' + r.facts.length + ' saved fact(s). Nothing was overwritten.');
   }
 
   async function exportChats() {
@@ -211,6 +218,12 @@ function AppSection() {
       <Section title='Your data'>
         <Row icon='download' label='Export all chats' hint='Downloads chats and memory as a JSON file'>
           <button className='ghost-btn rounded-xl px-3.5 py-2 text-sm' onClick={() => void exportChats()}>Export</button>
+        </Row>
+        <Row icon='download' label='Restore from export' hint='Adds chats and facts from an export file. Never overwrites'>
+          <label className='ghost-btn cursor-pointer rounded-xl px-3.5 py-2 text-sm'>
+            Choose file
+            <input type='file' accept='application/json,.json' className='hidden' onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void restoreChats(f); }} />
+          </label>
         </Row>
         <Row icon='trash' label='Delete all chats' hint='Removes every saved chat from this device and Drive'>
           <button

@@ -17,7 +17,7 @@ How it works: every message uses the single `auto` entry in `lib/agents.ts` (nam
 - [x] Delegate and specialist routing switched off
 - [~] Not checked on the live app with real models
 - [ ] Delete the unused agent code: other `AGENTS` entries, `lib/custom.ts` agent parts, `lib/sdk/delegate*.ts`, `customAgents` setting, and their tests
-- [ ] Give the model order a reorder screen again (it lived on the removed Agents page; `/model` still works)
+- [x] Give the model order a reorder screen again (it lived on the removed Agents page; `/model` still works) | 12-27: up buttons on the Health page
 - [ ] Decide what happens to the separate Self-Modifier tokens (its tool set is no longer loaded; normal GitHub tools are)
 Superseded: T40 "Lead delegates to specialists", custom agents, per-agent model order.
 
@@ -365,9 +365,9 @@ Source: U Phase 10, U 2.1 "P2 notifications".
 
 ## T25 Storage, backup, restore, export
 Source: U Phase 11. Needs T09.
-- [ ] Keep Google Drive + IndexedDB paths; storage adapter in use for tasks/sessions.
-- [ ] Versioned exports/backups of important EDITH data; restore with conflict detection; never overwrite newer data with an older backup silently.
-- [ ] Encrypt sensitive data where supported; NEVER include provider secrets in exports.
+- [~] Keep Google Drive + IndexedDB paths; storage adapter in use for tasks/sessions. | 12-27: kept; tasks use durable storage; no coding sessions yet
+- [~] Versioned exports/backups of important EDITH data; restore with conflict detection; never overwrite newer data with an older backup silently. | 12-27: restore from export added, never overwrites; export has no version number; settings not included
+- [~] Encrypt sensitive data where supported; NEVER include provider secrets in exports. | 12-27: exports hold no provider secrets; export file itself is not encrypted
 - [ ] Explain in the UI what is local-only, cloud-persisted, backed up.
 
 ---
@@ -419,7 +419,7 @@ Source: C 2.5, 7.1. Needs T21, T27.
 Source: C 0, 1.3, 2.2, 2.6, 4.4, 6.
 - [ ] Classify work: cloud-only / phone-terminal required / hybrid / needs clarification; use the tool capability registry, not the word "code".
 - [~] Explain why the phone is needed, which workspace, command categories, qualified estimate only with a basis, whether more approvals may come; ask explicit approval; decline = nothing dispatched, offer cloud alternative. | 12-26: command and summary shown only
-- [ ] Check runner health; if offline show "Waiting for your terminal" + exact action (`edith cli`) + "Check connection"; a user tap is not proof, verify with an authenticated handshake.
+- [~] Check runner health; if offline show "Waiting for your terminal" + exact action (`edith cli`) + "Check connection"; a user tap is not proof, verify with an authenticated handshake. | 12-27: waiting message + Check connection on the task card; not tried with a phone
 - [~] Create durable task, dispatch, tell the user they can close the app. | 12-26: dispatch yes, no "you can close the app"
 - [~] Task is not tied to a React component/tab/stream; app uses SSE + bounded polling fallback, loads tasks by `conversationId` on reopen; completion reply posts into the original conversation (`conversationId`, `originatingMessageId`, `taskId`, `finalAssistantMessageId`, `resultArtifactIds`); EDITH (not the raw terminal) interprets the result. | 12-26: card polls, no SSE, no reply posted into chat
 - [~] Honest statuses and phases (Queued, Preparing workspace, Checking dependencies, Inspecting project, Planning changes, Applying changes, Running tests, Verifying output, Uploading result, Completed); no percentage from elapsed time; ETA is a labelled range or "time estimate unavailable"; "No recent update, checking terminal connection"; cancel control; explicit waiting-for-user/approval. | 12-26: state names only
@@ -587,3 +587,4 @@ Source: U Phase 12 "Before release", U part 7 checklist, U part K, C 7.3.
 - 2026-12-26 T30-T35: code + local tests. NOT tested: real phone, live pairing/card/terminal. Terminal UI and some plan extras are simpler than the spec (see HANDOVER).
 - 2026-12-26 fix + T10/T11/T13/T22 (3e8e218 and before): empty reply after a tool call fixed; shared cooldowns and login limit; Phone tasks page; pins + CI lockfile. Boxes audited T10-T35. NOT tested: live app, real storage, real model, phone.
 - 2026-12-26 U1: agent system removed from the app; empty replies, raw HTML game, preview and search input fixed. NOT tested on the live app.
+- 2026-12-27: restore from backup, phone-offline help, model reorder buttons. Checked locally in a browser; not on the live app.

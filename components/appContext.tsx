@@ -98,6 +98,7 @@ export interface ChatActions {
   pinThread: (id: string) => Promise<void>;
   deleteAllThreads: () => Promise<void>;
   exportAll: () => Promise<string>;
+  importAll: (raw: string) => Promise<{ chats: number; facts: string[] } | null>;
   setAgent: (a: AgentKey) => void;
   setReplyTo: (r: ReplyTarget | null) => void;
   resume: () => void;

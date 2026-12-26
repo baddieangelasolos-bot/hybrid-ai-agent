@@ -38,6 +38,12 @@ export function PhoneTaskCard({ taskId, command, summary }: { taskId: string; co
       )}
       {['dispatched', 'running'].includes(state) && <button type='button' className='chip' onClick={() => act('/api/runner/tasks/' + taskId + '/cancel')}>Cancel</button>}
       {out && <pre className='mt-2 max-h-48 overflow-auto text-xs'>{out}</pre>}
+      {state === 'awaiting_approval' && note && (
+        <div className='mt-2 text-xs'>
+          <p>Waiting for your terminal. On your phone, open Termux and run <code>edith cli</code>.</p>
+          <button type='button' className='chip mt-1' onClick={async () => { const d = await fetch('/api/runner/device').then((r) => r.json()).catch(() => null); setNote(d?.online ? 'Phone is connected. Tap Approve again.' : (d?.message ?? 'Still not connected.')); }}>Check connection</button>
+        </div>
+      )}
       {note && <p className='mt-1 text-xs text-[color:var(--bad)]'>{note}</p>}
     </div>
   );

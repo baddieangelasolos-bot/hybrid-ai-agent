@@ -1,5 +1,6 @@
 'use client';
 
+import { parseBackup, planRestore } from '@/lib/restore';
 import { Chat, useChat } from '@ai-sdk/react';
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithApprovalResponses, type UIMessage } from 'ai';
 import { useRouter } from 'next/navigation';
@@ -79,7 +80,7 @@ const MAX_BODY = 4_300_000;
 /*                                chat engine                                 */
 /* -------------------------------------------------------------------------- */
 
-const ACTION_KEYS = ['send', 'edit', 'retry', 'branch', 'remove', 'stop', 'clearError', 'decide', 'newChat', 'openThread', 'deleteThread', 'renameThread', 'pinThread', 'deleteAllThreads', 'exportAll', 'setAgent', 'setReplyTo', 'resume', 'dismissInterrupt'] as const;
+const ACTION_KEYS = ['send', 'edit', 'retry', 'branch', 'remove', 'stop', 'clearError', 'decide', 'newChat', 'openThread', 'deleteThread', 'renameThread', 'pinThread', 'deleteAllThreads', 'exportAll', 'importAll', 'setAgent', 'setReplyTo', 'resume', 'dismissInterrupt'] as const;
 const NETWORK_ERR = /network|failed to fetch|load failed|terminated|connection|abort|econnreset|socket|timed? ?out/i;
 
 export default function ChatEngine({ children, facts, saveMemory }: { children: ReactNode; facts: MemoryFact[]; saveMemory: (f: { fact: string; tag?: string }) => Promise<VerifiedSave> }) {
@@ -538,6 +539,17 @@ export default function ChatEngine({ children, facts, saveMemory }: { children: 
     return JSON.stringify({ exportedAt: new Date().toISOString(), app: 'Hybrid AI Agent', memory: facts, profile, threads: out }, null, 2);
   }, [facts, profile]);
 
+  const importAll = useCallback(async (raw: string): Promise<{ chats: number; facts: string[] } | null> => {
+    const backup = parseBackup(raw);
+    if (!backup) return null;
+    const add = await planRestore(backup, threadsRef.current, loadThread);
+    for (const t of add) await storage.save(threadKey(t.meta.id), t.messages);
+    const next = [...add.map((t) => t.meta), ...threadsRef.current];
+    setThreads(next);
+    await storage.save(THREAD_INDEX_KEY, next);
+    return { chats: add.length, facts: backup.facts.filter((f) => !facts.some((x) => x.fact === f)) };
+  }, [facts]);
+
   /* ---------- url hooks: PWA shortcut ---------- */
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('new') === '1') {
@@ -574,6 +586,7 @@ export default function ChatEngine({ children, facts, saveMemory }: { children: 
     pinThread,
     deleteAllThreads,
     exportAll,
+    importAll,
     setAgent,
     setReplyTo,
     resume,

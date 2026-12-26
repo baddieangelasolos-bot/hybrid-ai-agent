@@ -8,7 +8,7 @@ import LocalBrainCard from '@/components/LocalBrainCard';
 import { Icon } from '@/components/Icons';
 import { Chevron, Collapse } from '@/components/Collapse';
 import { apiRequest } from '@/lib/api';
-import { AGENTS } from '@/lib/agents';
+import { AGENTS, effectiveChain } from '@/lib/agents';
 import { MODELS, MODEL_BY_KEY, type ModelDef, PROVIDER_LABEL, SPECIAL_MODELS, type Provider } from '@/lib/models';
 import { STATE_COLOR, STATE_LABEL, ago, formatReset, useModelHealth, type ModelStatus } from '@/lib/useHealth';
 
@@ -214,7 +214,7 @@ export default function HealthPage() {
           <div className='card divide-y divide-[color:var(--line)]'>
             {(['auto'] as const).map((id) => {
               const a = AGENTS[id];
-              const first = a.chain.find((k) => !off.has(k.split(':')[0]) && ['ready', 'unknown'].includes(data.models[k]?.state ?? 'missing'));
+              const first = effectiveChain(id, settings.chains[id]).find((k) => !off.has(k.split(':')[0]) && ['ready', 'unknown'].includes(data.models[k]?.state ?? 'missing'));
               const expanded = open === id;
               return (
                 <div key={id}>
@@ -228,7 +228,7 @@ export default function HealthPage() {
                   </button>
                   {expanded && (
                     <ol className='fade-up px-3.5 pb-3.5'>
-                      {a.chain.map((k, i) => {
+                      {effectiveChain(id, settings.chains[id]).map((k, i, order) => {
                         const m = MODEL_BY_KEY[k];
                         const s = data.models[k];
                         return (
@@ -236,6 +236,7 @@ export default function HealthPage() {
                             <span className='w-5 text-right font-mono text-xs text-[color:var(--muted)]'>{i + 1}</span>
                             <span className='min-w-0 flex-1 truncate'>{m.label} <span className='text-xs text-[color:var(--muted)]'>{PROVIDER_LABEL[m.provider]}</span></span>
                             {s && <StateChip s={s} />}
+                            <button type='button' className='chip' disabled={i === 0} aria-label={'Move ' + m.label + ' up'} onClick={() => { const next = [...order]; [next[i - 1], next[i]] = [next[i], next[i - 1]]; setSetting('chains', { ...settings.chains, [id]: next }); }}>↑</button>
                           </li>
                         );
                       })}
