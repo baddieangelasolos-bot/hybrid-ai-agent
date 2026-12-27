@@ -324,6 +324,8 @@ export interface FailoverOptions {
   ttftMs: number;
   /** Silence allowed between chunks after the first one (default: the larger of 25 s and ttftMs). */
   idleMs?: number;
+  /** Longest a model may only "think" before writing anything (default 60 s). */
+  thinkMs?: number;
   /** Called with the node that finally answered. */
   onModel?: (node: ModelNode) => void;
 }
@@ -368,6 +370,12 @@ export function createFailoverModel(nodes: ModelNode[], opts: FailoverOptions): 
     let reader = first.stream.getReader();
     const openReasoning = new Set<string>();
 
+    // Thinking counts as life for the idle timer, so it needs its own limit or a model can think forever.
+    const thinkMs = opts.thinkMs ?? 60_000;
+    let thinkingFor = reader;
+    let since = Date.now();
+    let wrote = false;
+
     const readWithIdle = async (): Promise<ReadableStreamReadResult<StreamPart>> => {
       let timer: ReturnType<typeof setTimeout> | undefined;
       const idle = new Promise<never>((_, reject) => {
@@ -378,7 +386,16 @@ export function createFailoverModel(nodes: ModelNode[], opts: FailoverOptions): 
         }, idleMs);
       });
       try {
-        return await Promise.race([reader.read(), idle]);
+        if (thinkingFor !== reader) { thinkingFor = reader; since = Date.now(); wrote = false; }
+        const got = await Promise.race([reader.read(), idle]);
+        const type = got.done ? '' : got.value.type;
+        if (type === 'text-delta' || type === 'tool-input-start' || type === 'tool-input-delta' || type === 'tool-call' || type === 'file' || type === 'finish') wrote = true;
+        if (!wrote && type === 'reasoning-delta' && Date.now() - since > thinkMs) {
+          const err = new Error('Only thinking for ' + Math.round(thinkMs / 1000) + 's');
+          err.name = 'AttemptTimeout';
+          throw err;
+        }
+        return got;
       } finally {
         clearTimeout(timer);
       }

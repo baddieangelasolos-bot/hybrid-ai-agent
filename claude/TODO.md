@@ -592,3 +592,4 @@ Source: U Phase 12 "Before release", U part 7 checklist, U part K, C 7.3.
 - 2026-12-27: restore from backup, phone-offline help, model reorder buttons. Checked locally in a browser; not on the live app.
 - 2026-12-27 U2: agent team + redesign pass 1. Checked locally; not on the live app.
 - 2026-12-27 U3: team routing, preview height, skills and agent playbooks. Local tests only.
+- 2026-12-27 U4: stuck reply fixed (thinking limit, team time limits, status text). Test-proven; live check waiting for browser approval.

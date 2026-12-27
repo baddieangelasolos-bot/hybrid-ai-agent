@@ -51,3 +51,7 @@ NOT done: nothing run on a real phone; no live test of pairing, approval card or
 
 ## 2026-12-26 later
 Fixed: Lead agent ended tool turns with no text (maxSteps 1). Done: T10 `lib/cooldown-sync.ts`, T13 `lib/shared-throttle.ts`, T22 `/tasks` page, T11 pins + CI uses pnpm lockfile. Still open: see unticked boxes; biggest are T23-T25, T37, T44-T45, and everything that needs the owner's phone, PC or new keys.
+
+## Testing the live app yourself (owner wants this)
+`e2e/live.py` logs in and sends one message; the password is in the assistant's memory notes, never in this public repo. The assistant's own computer cannot reach vercel.app: use a Vercel sandbox desktop (the owner must approve the prompt) or ask the owner to allow the domain in network settings.
+2026-12-27: stall fix (a model that only thinks is replaced after 60 s; team time limits). NOT yet checked on the live app.

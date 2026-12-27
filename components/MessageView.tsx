@@ -337,6 +337,8 @@ function MessageView({ message, isLast, busy }: { message: UIMessage; isLast: bo
     else if (p.type === 'tool-copyToClipboard' && p.state === 'output-available') body.push(<CopyCard key={i} text={String((p.output as { text?: string }).text ?? '')} label={String((p.output as { label?: string }).label ?? 'Text to copy')} />);
   });
   const empty = body.length === 0 && traceParts.length === 0;
+  const busyPart = toolParts.find((p) => p.state === 'input-streaming' || p.state === 'input-available');
+  const running = !busyPart ? null : busyPart.type === 'tool-askTeam' ? 'The team is working. This can take a few minutes…' : busyPart.type === 'tool-renderMultiFileWorkspace' ? 'Writing the files…' : 'Working…';
 
   return (
     <div className='fade-up agent-rail' style={{ ['--rail' as string]: agent?.hue ?? 'var(--accent)' }}>
@@ -347,9 +349,10 @@ function MessageView({ message, isLast, busy }: { message: UIMessage; isLast: bo
         </div>
       )}
       {body}
-      {empty && streamingThis && (
-        <div className='flex items-center gap-1.5 py-2'>
+      {streamingThis && (empty || running) && (
+        <div className='flex items-center gap-1.5 py-2' role='status'>
           <span className='dot' /><span className='dot' /><span className='dot' />
+          <span className='ml-1 text-xs text-[color:var(--muted)]'>{running ?? 'Thinking… a slow model is replaced after a minute'}</span>
         </div>
       )}
       {body.length === 0 && !streamingThis && pendingApprovals.length === 0 && (

@@ -6,6 +6,15 @@ import { z } from 'zod';
 import { checkHandoff, maxLength, noSecrets, runGuardrails } from './guard';
 import { DELEGATE_POLICY, DELEGATE_TARGETS, type DelegateHost } from './delegate';
 
+/** One member, and the whole team, must finish in time: the server request itself ends after 5 minutes. */
+const MEMBER_MS = 60_000;
+const TEAM_MS = 150_000;
+const within = <T,>(p: Promise<T>, ms: number): Promise<T> =>
+  new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('took too long')), ms);
+    p.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+
 export interface TeamNote { specialist: string; task: string; ok: boolean; answer: string }
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n) + '…' : s);
 
@@ -22,6 +31,7 @@ export function makeTeamTool(host: DelegateHost) {
       const room = 6 - used; // per request
       if (members.length > room) return { ok: false as const, error: 'The team limit for this request is reached. Answer with what you have.' };
       used += members.length;
+      const end = Date.now() + TEAM_MS;
       const notes: TeamNote[] = [];
       const work = async ({ specialist, task }: (typeof members)[number], earlier: TeamNote[]): Promise<TeamNote> => {
         const hand = checkHandoff({ ...DELEGATE_POLICY, maxPerTurn: 6 }, { count: 0, depth: 0 }, specialist);
@@ -29,7 +39,9 @@ export function makeTeamTool(host: DelegateHost) {
         if (!hand.ok || !guard.ok) return { specialist, task, ok: false, answer: (!hand.ok ? hand.reason : !guard.ok ? guard.reason : '') };
         const shared = earlier.filter((n) => n.ok).map((n) => '[' + n.specialist + ' wrote]\n' + clip(n.answer, 2000)).join('\n\n');
         try {
-          const answer = (await host.run(specialist, shared ? task + '\n\nWork from your teammates (check it, do not just repeat it):\n' + shared : task)).trim();
+          const left = end - Date.now();
+          if (left < 5_000) return { specialist, task, ok: false, answer: 'Skipped: the team ran out of time.' };
+          const answer = (await within(host.run(specialist, shared ? task + '\n\nWork from your teammates (check it, do not just repeat it):\n' + shared : task), Math.min(MEMBER_MS, left))).trim();
           return { specialist, task, ok: !!answer, answer: clip(answer || 'Gave an empty answer.', 4000) };
         } catch (e) {
           return { specialist, task, ok: false, answer: 'Could not answer: ' + clip(e instanceof Error ? e.message : String(e), 200) };

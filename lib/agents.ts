@@ -77,7 +77,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     tagline: 'Does everything itself, and leads the team for big work.',
     hue: '#ffb23e',
     icon: 'spark',
-    chain: place([G.H, G.F38, Q.OSS120, G.F36, Q.QWEN, G.GM26, Q.OSS20, M.SMALL, K.NV_ULTRA, K.NV_LIGHT, K.AUTO, K.OR_POOL, OR], [S.OSS, M.MIN8, X, D.FLASH]),
+    chain: place([G.H, G.F38, Q.OSS120, G.F36, Q.QWEN, G.GM26, Q.OSS20, M.SMALL, K.NV_LIGHT, K.AUTO, K.OR_POOL, OR], [K.NV_ULTRA, S.OSS, M.MIN8, X, D.FLASH]),
     effort: 'low',
     ttftMs: 20000,
     maxSteps: 8,
