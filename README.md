@@ -1,6 +1,6 @@
 # Hybrid AI Agent
 
-A private, installable (PWA) AI assistant that runs on Vercel's free tier. One chat does everything: conversation, code with live preview, web research, study, pictures, repo work and phone tasks.
+A private, installable (PWA) AI assistant that runs on Vercel's free tier. A Lead assistant does everyday work itself and brings in a team of specialist agents for big requests.
 
 **Pages:** Chat, History (search, pin, branches), Agents (fallback chains), Health (free model/quota status), Settings (light/dark, accent, voice, privacy, data, install). Every message has a 3-dot menu: edit, retry (or retry with another model), branch, copy, read aloud, delete. Incognito chats are never saved.
 

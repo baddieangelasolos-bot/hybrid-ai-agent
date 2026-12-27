@@ -1,8 +1,9 @@
 # RULES (binding for every assistant working on this repo)
 
-## DECISION 2026-12-26 (owner): ONE ASSISTANT, NO AGENTS
-The owner removed the agent system: one chat does everything. This overrides every older line, plan or task that mentions choosing agents, the Lead handing work to specialists, custom agents or the agent pages.
-How it works: every message uses the single `auto` entry in `lib/agents.ts` (name EDITH) with all everyday tools and one model order. `routeIntent` only sets how hard to think. GitHub/Vercel tools load once the chat is about the repo or deployment (keeps free models usable). Slash commands stay.
+## DECISION 2026-12-27 (owner): AGENTS ARE BACK, AS A TEAM
+This replaces the 2026-12-26 "one assistant, no agents" decision (text about it below is history).
+The Lead (Auto) has the everyday tools itself and can call `askTeam` (`lib/sdk/team.ts`): up to 4 specialists, "relay" (each reads earlier work) or "parallel". Picking one agent by hand, custom agents and the Agents page are back.
+Also wanted: a continually improved, professional interface. New layer: `app/styles/polish.css`; design skills in `skills/ui-design.md` and `skills/web-interface.md`.
 
 
 If a rule here conflicts with a habit of yours, the rule wins. If the owner tells you a new rule in chat, follow it and add it here when they ask you to update the claude folder (or at once if they say it is permanent).

@@ -7,19 +7,18 @@ Merged from the owner's three plan files (kept word for word in `claude/plans/`)
 
 Nothing from the plans was dropped. This file turns every requirement into a checkbox. If a line here is ever shorter than the plan, the plan wins: open the plan section named in the task's `Source:` line.
 
-## DECISION 2026-12-26 (owner): ONE ASSISTANT, NO AGENTS
-The owner removed the agent system: one chat does everything. This overrides every older line, plan or task that mentions choosing agents, the Lead handing work to specialists, custom agents or the agent pages.
-How it works: every message uses the single `auto` entry in `lib/agents.ts` (name EDITH) with all everyday tools and one model order. `routeIntent` only sets how hard to think. GitHub/Vercel tools load once the chat is about the repo or deployment (keeps free models usable). Slash commands stay.
+## DECISION 2026-12-27 (owner): AGENTS ARE BACK, AS A TEAM
+This replaces the 2026-12-26 "one assistant, no agents" decision (text about it below is history).
+The Lead (Auto) has the everyday tools itself and can call `askTeam` (`lib/sdk/team.ts`): up to 4 specialists, "relay" (each reads earlier work) or "parallel". Picking one agent by hand, custom agents and the Agents page are back.
+Also wanted: a continually improved, professional interface. New layer: `app/styles/polish.css`; design skills in `skills/ui-design.md` and `skills/web-interface.md`.
 
-### U1 One assistant (replaces the agent system)
-- [x] One assistant with all everyday tools, one model order (`tests/one-assistant.test.ts`)
-- [x] Agent picker, Agents page, custom agents page and default-agent setting removed
-- [x] Delegate and specialist routing switched off
-- [~] Not checked on the live app with real models
-- [ ] Delete the unused agent code: other `AGENTS` entries, `lib/custom.ts` agent parts, `lib/sdk/delegate*.ts`, `customAgents` setting, and their tests
-- [x] Give the model order a reorder screen again (it lived on the removed Agents page; `/model` still works) | 12-27: up buttons on the Health page
-- [ ] Decide what happens to the separate Self-Modifier tokens (its tool set is no longer loaded; normal GitHub tools are)
-Superseded: T40 "Lead delegates to specialists", custom agents, per-agent model order.
+### U2 Agent team and redesign
+- [x] Agents restored (picker, pages, custom agents); Lead keeps everyday tools
+- [x] `askTeam` relay and parallel teamwork with a team card (`tests/team.test.ts`)
+- [~] Not tried with real models on the live app
+- [~] Redesign pass 1: home agent row, starter board, composer, bubbles, background, focus, reduced motion. Chat messages, sidebar, settings, health and history pages still need their own pass
+- [x] Two design skills added from public sources (condensed)
+- [ ] Redesign pass 2 after the remaining features are built (owner asked)
 
 ## HOW TO USE THIS FILE (any AI assistant, any new chat)
 This file lives in the `claude/` folder. Start with `claude/README.md`; the rules are in `claude/RULES.md`, the working style in `claude/AUTONOMOUS.md`, the overall state in `claude/HANDOVER.md`. Updating this file after every task is mandatory (see `claude/README.md`, "Keeping this folder alive").
@@ -588,3 +587,4 @@ Source: U Phase 12 "Before release", U part 7 checklist, U part K, C 7.3.
 - 2026-12-26 fix + T10/T11/T13/T22 (3e8e218 and before): empty reply after a tool call fixed; shared cooldowns and login limit; Phone tasks page; pins + CI lockfile. Boxes audited T10-T35. NOT tested: live app, real storage, real model, phone.
 - 2026-12-26 U1: agent system removed from the app; empty replies, raw HTML game, preview and search input fixed. NOT tested on the live app.
 - 2026-12-27: restore from backup, phone-offline help, model reorder buttons. Checked locally in a browser; not on the live app.
+- 2026-12-27 U2: agent team + redesign pass 1. Checked locally; not on the live app.

@@ -183,10 +183,10 @@ test('the Lead gets the delegate tool only when a host is given; specialists and
   const base = { persona: 'default' as never, skill: null, permissions: resolvePermissions({}), memory: [], incognito: false, wantMemoryTool: false };
   const host = { run: async () => 'x' };
   const lead = planAgent({ ...base, agent: 'auto', delegate: host });
-  assert.ok(lead.toolset.activeNames.includes('delegate') && lead.toolset.tools.delegate);
-  assert.match(lead.instructions, /call delegate/);
-  assert.ok(!planAgent({ ...base, agent: 'auto' }).toolset.activeNames.includes('delegate'));
-  assert.ok(!planAgent({ ...base, agent: 'coder', delegate: host }).toolset.activeNames.includes('delegate'));
+  assert.ok(lead.toolset.activeNames.includes('askTeam') && lead.toolset.tools.askTeam);
+  assert.match(lead.instructions, /use askTeam/);
+  assert.ok(!planAgent({ ...base, agent: 'auto' }).toolset.activeNames.includes('askTeam'));
+  assert.ok(!planAgent({ ...base, agent: 'coder', delegate: host }).toolset.activeNames.includes('askTeam'));
 });
 
 test('registry: 11 SDKs, Python only as external workers, the non-MIT Claude Agent SDK is not added', () => {
