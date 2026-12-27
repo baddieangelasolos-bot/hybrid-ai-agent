@@ -50,7 +50,7 @@ export function CodeBlock({ code, lang }: { code: string; lang?: string }) {
         </button>
       </div>
       {preview && isPage(code) ? (
-        <iframe title='Live preview' sandbox='allow-scripts' srcDoc={code} className='h-96 w-full bg-white' />
+        <iframe title='Live preview' sandbox='allow-scripts' srcDoc={code} className='preview-frame w-full bg-white' />
       ) : (
         <pre className='code scroll-thin p-3'>{code}</pre>
       )}

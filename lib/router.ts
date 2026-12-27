@@ -24,6 +24,11 @@ const CODE_ERROR = /\b(error|exception|traceback|stack ?trace|crash(ed|es|ing)?|
 
 const RULES: { agent: AgentId; reason: string; test: RegExp }[] = [
   {
+    agent: 'auto',
+    reason: 'Team request',
+    test: /\b(as a team|(use|with|ask) (your|the) team|team ?work|all (the )?agents|agents (to )?(work )?together)\b/i,
+  },
+  {
     agent: 'image',
     reason: 'Looks like an image request',
     test: /^(please |can you |could you )?(draw|paint|sketch|illustrate)\b|\b(draw|paint|sketch|render|generate|create|make|design|imagine)\b[^.\n]{0,40}\b(image|picture|photo|pic|logo|icon|wallpaper|illustration|poster|artwork|portrait|banner|avatar|sticker)s?\b|\b(image|picture|photo) of\b/i,

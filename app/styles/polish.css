@@ -21,7 +21,7 @@ button, a, summary { touch-action: manipulation; }
 .starter-grid > .starter:first-child { grid-column: 1 / -1; flex-direction: row; }
 .starter-grid > .starter * { min-width: 0; }
 
-.team-strip { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0 14px; }
+.team-strip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 14px; mask-image: linear-gradient(90deg, #000 88%, transparent); overscroll-behavior-x: contain; }
 .team-strip button { flex: none; display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px 0 8px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); font-size: 13px; }
 .team-strip button[aria-pressed='true'] { border-color: var(--hue); background: color-mix(in srgb, var(--hue) 18%, var(--surface)); }
 .team-strip span, .team-dot { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 999px; color: var(--hue); background: color-mix(in srgb, var(--hue) 20%, transparent); }
@@ -38,3 +38,7 @@ button, a, summary { touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* games and pages need real height on a phone */
+.preview-frame { height: max(30rem, 72dvh); border: 0; }
+.preview-frame:fullscreen { height: 100dvh; }

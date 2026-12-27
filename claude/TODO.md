@@ -18,6 +18,9 @@ Also wanted: a continually improved, professional interface. New layer: `app/sty
 - [~] Not tried with real models on the live app
 - [~] Redesign pass 1: home agent row, starter board, composer, bubbles, background, focus, reduced motion. Chat messages, sidebar, settings, health and history pages still need their own pass
 - [x] Two design skills added from public sources (condensed)
+- [x] A team request goes to the Lead, not the Coder alone (`tests/team-route.test.ts`)
+- [~] Taller game preview with Full screen; agent row scrolls in one line (not tried on the phone)
+- [x] Skills condensed from obra/superpowers and vercel-labs/agent-skills; a working method built into every agent (`lib/playbooks.ts`)
 - [ ] Redesign pass 2 after the remaining features are built (owner asked)
 
 ## HOW TO USE THIS FILE (any AI assistant, any new chat)
@@ -588,3 +591,4 @@ Source: U Phase 12 "Before release", U part 7 checklist, U part K, C 7.3.
 - 2026-12-26 U1: agent system removed from the app; empty replies, raw HTML game, preview and search input fixed. NOT tested on the live app.
 - 2026-12-27: restore from backup, phone-offline help, model reorder buttons. Checked locally in a browser; not on the live app.
 - 2026-12-27 U2: agent team + redesign pass 1. Checked locally; not on the live app.
+- 2026-12-27 U3: team routing, preview height, skills and agent playbooks. Local tests only.

@@ -108,7 +108,10 @@ export default function MultiFileWorkspace({ title, files, note }: { title: stri
         ))}
       </div>
       {preview && previewDoc ? (
-        <iframe title='Live preview' sandbox='allow-scripts' srcDoc={previewDoc} className='mt-2 h-80 w-full bg-white' />
+        <div className='mt-2'>
+          <button type='button' className='ghost-btn mb-1 ml-2 rounded-lg px-2.5 py-1 text-xs' onClick={(e) => void e.currentTarget.parentElement?.querySelector('iframe')?.requestFullscreen?.()}>Full screen</button>
+          <iframe title='Live preview' sandbox='allow-scripts' allow='fullscreen' srcDoc={previewDoc} className='preview-frame w-full bg-white' />
+        </div>
       ) : (
         <div className='relative m-2 rounded-xl bg-black/40'>
           <button type='button' className='ghost-btn absolute right-2 top-2 rounded-lg p-1.5' onClick={() => void copy(file.content, 'Copied')} aria-label={'Copy ' + file.path}>

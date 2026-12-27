@@ -1,3 +1,4 @@
+import { PLAYBOOKS } from './playbooks';
 import type { IconName } from '@/components/Icons';
 import { MODEL_BY_KEY } from './models';
 
@@ -211,6 +212,9 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     prompt: BASE + ' You are the Quick agent. Answer in one to three sentences unless asked for more.',
   },
 };
+
+// the working method is part of each agent, not something it has to look up
+for (const [id, a] of Object.entries(AGENTS)) a.prompt += ' ' + PLAYBOOKS[id as AgentId];
 
 export const AGENT_ORDER: AgentId[] = ['auto', 'coder', 'selfmod', 'researcher', 'reasoner', 'writer', 'vision', 'study', 'image', 'quick'];
 
