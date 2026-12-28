@@ -1,5 +1,11 @@
 # RULES (binding for every assistant working on this repo)
 
+## Testing the live app (owner, 2026-12-27)
+- Test the app yourself; do not ask the owner to check what you can check. Use `e2e/live.py`.
+- Use the Vercel Sandbox desktop only when nothing cheaper works (owner, 2026-12-28), and close it afterwards.
+- This repo is public: never write the app password, tokens or keys into any file or commit.
+
+
 ## DECISION 2026-12-27 (owner): AGENTS ARE BACK, AS A TEAM
 This replaces the 2026-12-26 "one assistant, no agents" decision (text about it below is history).
 The Lead (Auto) has the everyday tools itself and can call `askTeam` (`lib/sdk/team.ts`): up to 4 specialists, "relay" (each reads earlier work) or "parallel". Picking one agent by hand, custom agents and the Agents page are back.

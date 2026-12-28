@@ -1,5 +1,32 @@
 # HANDOVER (where things stand; refresh at every "update the claude folder")
 
+## START HERE (2026-12-28, chat migrated)
+Read this block first; older notes below are history.
+
+**Current product decisions**
+- Agents are a team: the Lead (Auto) has everyday tools and `askTeam` (`lib/sdk/team.ts`). Replaces "one assistant, no agents".
+- Every agent has a built-in method (`lib/playbooks.ts`). Skills in `skills/` (under 3000 characters each, `tests/skills.test.ts` checks).
+- Owner wants a professional, creative interface and a SECOND full design pass after features are built.
+- Owner wants direct clickable links, short plain replies, and the assistant to test the app itself.
+
+**Last live test (production, 2026-12-28)**
+- Login works; "17 times 23" answered in 9 s by Gemini 4 Hydrogen.
+- Team request (commit ac4e3c5): finished after 273 s, team card shown, members timed out, NO game built.
+- Fix pushed (08393be + 8ea092f): members give short notes (max 4 per request) and the Lead builds. **NOT VERIFIED LIVE** (test was stopped). Do this first.
+- `/api/health`: GitHub token in the app is rejected (401), so in-app repo tools fail. Owner must set a new `GITHUB_TOKEN` in Vercel. Images: Cloudflare/Hugging Face keys not set (optional). Tavily, Vercel, Drive OK.
+
+**How to test the live app**
+- `EDITH_PASSWORD=... python3 e2e/live.py "message"`. The password and the GitHub token are NEVER written in this public repo.
+- The chat container cannot resolve `*.vercel.app` unless the owner allows the domain in network settings. Otherwise a Vercel Sandbox desktop works but costs the owner's quota: use it only when needed, and close it after. Python there needs `python3.14-venv`; run headless, in the background, and poll.
+
+**Next, in order**
+1. Verify the team request live (card, then a game with Preview).
+2. Health page check for why the Lead falls to slow models (Nemotron Ultra was seen).
+3. Redesign: chat messages, sidebar, Settings, Health, History.
+4. Unbuilt: notification center, coding sessions, browser agent, delete dead code, final docs/release check; then design pass 2.
+5. Owner steps pending: phone setup (`runner/README.md` "Quick setup"), new `GITHUB_TOKEN` in Vercel, delete the token pasted in chat.
+
+
 ## DECISION 2026-12-27 (owner): AGENTS ARE BACK, AS A TEAM
 This replaces the 2026-12-26 "one assistant, no agents" decision (text about it below is history).
 The Lead (Auto) has the everyday tools itself and can call `askTeam` (`lib/sdk/team.ts`): up to 4 specialists, "relay" (each reads earlier work) or "parallel". Picking one agent by hand, custom agents and the Agents page are back.

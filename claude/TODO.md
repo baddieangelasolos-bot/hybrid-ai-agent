@@ -21,6 +21,9 @@ Also wanted: a continually improved, professional interface. New layer: `app/sty
 - [x] A team request goes to the Lead, not the Coder alone (`tests/team-route.test.ts`)
 - [~] Taller game preview with Full screen; agent row scrolls in one line (not tried on the phone)
 - [x] Skills condensed from obra/superpowers and vercel-labs/agent-skills; a working method built into every agent (`lib/playbooks.ts`)
+- [x] A model that only "thinks" is replaced after 60 s; the chat says what is running (`tests/think-limit.test.ts`)
+- [ ] Verify live: team request gives a team card and a playable game (fix 8ea092f not yet tried)
+- [ ] New `GITHUB_TOKEN` in Vercel (owner): the app's current one is rejected (401)
 - [ ] Redesign pass 2 after the remaining features are built (owner asked)
 
 ## HOW TO USE THIS FILE (any AI assistant, any new chat)
@@ -65,7 +68,7 @@ DONE and live (`main`): T01, T06, T07, T08, T08b, T12, T14-T17, T36, T38, T39, T
 Needs the OWNER (2026-12-26):
 - Phone setup: runner/README.md "Quick setup". Then report what the app shows.
 - Optional: live check of whiteboard/memory in chat; NVIDIA key (T19); DeepSeek balance.
-CONTINUE HERE: T26-T35 code is written (see HANDOVER). Fix what the phone setup shows; then the simpler-than-plan items.
+CONTINUE HERE: see the START HERE block at the top of HANDOVER.md.
 
 Lessons for any assistant: after every merge run `git checkout -B <branch> origin/main` (a stale local `main` caused 3 rebases); push to a NEW branch name instead of force-pushing; the Playwright E2E scripts fake the chat stream with `route.fulfill` (see `e2e/memory-save.py`), so no real model key is needed.
 
@@ -593,3 +596,4 @@ Source: U Phase 12 "Before release", U part 7 checklist, U part K, C 7.3.
 - 2026-12-27 U2: agent team + redesign pass 1. Checked locally; not on the live app.
 - 2026-12-27 U3: team routing, preview height, skills and agent playbooks. Local tests only.
 - 2026-12-27 U4: stuck reply fixed (thinking limit, team time limits, status text). Test-proven; live check waiting for browser approval.
+- 2026-12-28 first live testing by the assistant: simple chat OK; team run slow with no game, fix pushed but not verified; GitHub token in app rejected.

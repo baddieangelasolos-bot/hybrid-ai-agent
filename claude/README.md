@@ -1,5 +1,7 @@
 # CLAUDE FOLDER: START HERE
 
+Start with the START HERE block in [HANDOVER.md](HANDOVER.md), then RULES.md, then TODO.md.
+
 This folder is the brain of the repo for any AI assistant (Claude or another). The owner starts every new chat with a short prompt (see `PROMPTS.md`), gives you the repo name and a GitHub token, and says "read the claude folder and start working". Do exactly what this file says.
 
 Repo: `baddieangelasolos-bot/hybrid-ai-agent` (public, default branch `main`). App name: **EDITH**. Live: https://hybrid-ai-agent.vercel.app. Vercel project `hybrid-ai-agent`, team slug `dead-bot`.

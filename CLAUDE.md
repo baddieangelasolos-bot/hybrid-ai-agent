@@ -1,5 +1,7 @@
 # CLAUDE.md (pointer)
 
+New session: read the START HERE block in `claude/HANDOVER.md`. Test the live app yourself (`e2e/live.py`); never commit secrets.
+
 ## DECISION 2026-12-27 (owner): AGENTS ARE BACK, AS A TEAM
 This replaces the 2026-12-26 "one assistant, no agents" decision (text about it below is history).
 The Lead (Auto) has the everyday tools itself and can call `askTeam` (`lib/sdk/team.ts`): up to 4 specialists, "relay" (each reads earlier work) or "parallel". Picking one agent by hand, custom agents and the Agents page are back.

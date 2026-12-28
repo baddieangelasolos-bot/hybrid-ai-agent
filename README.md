@@ -127,3 +127,7 @@ Facts have categories (preference, about you, project, decision, summary, tempor
 
 Sidebar > Knowledge: paste text, add a text file or a web page. EDITH searches them for every answer and cites the passages it used ([1], [2]). Search is keywords plus meaning (free embeddings from `GEMINI_API_KEY`, else `MISTRAL_API_KEY`, else `NVIDIA_API_KEY`; with none, keywords only). Documents stay on your device and your Drive backup. Optional skills: `skills/` folder and `workers/skills/` (Cloudflare Worker, see its README).
 
+## Testing
+- `npm test`: unit and phone-runner tests.
+- `e2e/smoke.py`, `e2e/connectors.py`: browser tests against a local build.
+- `EDITH_PASSWORD=... python3 e2e/live.py "message"`: uses the live app.
