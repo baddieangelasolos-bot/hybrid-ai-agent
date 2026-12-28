@@ -7,11 +7,6 @@ Merged from the owner's three plan files (kept word for word in `claude/plans/`)
 
 Nothing from the plans was dropped. This file turns every requirement into a checkbox. If a line here is ever shorter than the plan, the plan wins: open the plan section named in the task's `Source:` line.
 
-## DECISION 2026-12-27 (owner): AGENTS ARE BACK, AS A TEAM
-This replaces the 2026-12-26 "one assistant, no agents" decision (text about it below is history).
-The Lead (Auto) has the everyday tools itself and can call `askTeam` (`lib/sdk/team.ts`): up to 4 specialists, "relay" (each reads earlier work) or "parallel". Picking one agent by hand, custom agents and the Agents page are back.
-Also wanted: a continually improved, professional interface. New layer: `app/styles/polish.css`; design skills in `skills/ui-design.md` and `skills/web-interface.md`.
-
 ### U2 Agent team and redesign
 - [x] Agents restored (picker, pages, custom agents); Lead keeps everyday tools
 - [x] `askTeam` relay and parallel teamwork with a team card (`tests/team.test.ts`)
@@ -27,7 +22,7 @@ Also wanted: a continually improved, professional interface. New layer: `app/sty
 - [ ] Redesign pass 2 after the remaining features are built (owner asked)
 
 ## HOW TO USE THIS FILE (any AI assistant, any new chat)
-This file lives in the `claude/` folder. Start with `claude/README.md`; the rules are in `claude/RULES.md`, the working style in `claude/AUTONOMOUS.md`, the overall state in `claude/HANDOVER.md`. Updating this file after every task is mandatory (see `claude/README.md`, "Keeping this folder alive").
+This file lives in the `claude/` folder. Start with `CLAUDE.md`; the rules are in `claude/RULES.md`, the working style in `claude/AUTONOMOUS.md`, the overall state in `claude/HANDOVER.md`. Updating this file after every task is mandatory (see `CLAUDE.md`, "Keeping this folder alive").
 
 1. Read ONLY the "PROGRESS BOARD" below (cheap). Do NOT read the whole file or the whole repo.
 2. Take the first unchecked task. Read only that task's section: `grep -n '^## T' claude/TODO.md` then `sed -n 'A,Bp' claude/TODO.md`. Then the matching row of `claude/BLUEPRINT.md` section 2 ("Where to edit for X"). Open only the source files you need (`grep -n`, `sed -n`).

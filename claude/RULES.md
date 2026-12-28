@@ -1,4 +1,6 @@
-# RULES (binding for every assistant working on this repo)
+# Rules (standing rules, read all of them)
+
+Add a rule here whenever the owner gives an instruction or a correction. If a rule conflicts with a habit of yours, the rule wins. Never delete a rule unless the owner withdraws it.
 
 ## Testing the live app (owner, 2026-12-27)
 - Test the app yourself; do not ask the owner to check what you can check. Use `e2e/live.py`.
@@ -6,13 +8,6 @@
 - This repo is public: never write the app password, tokens or keys into any file or commit.
 
 
-## DECISION 2026-12-27 (owner): AGENTS ARE BACK, AS A TEAM
-This replaces the 2026-12-26 "one assistant, no agents" decision (text about it below is history).
-The Lead (Auto) has the everyday tools itself and can call `askTeam` (`lib/sdk/team.ts`): up to 4 specialists, "relay" (each reads earlier work) or "parallel". Picking one agent by hand, custom agents and the Agents page are back.
-Also wanted: a continually improved, professional interface. New layer: `app/styles/polish.css`; design skills in `skills/ui-design.md` and `skills/web-interface.md`.
-
-
-If a rule here conflicts with a habit of yours, the rule wins. If the owner tells you a new rule in chat, follow it and add it here when they ask you to update the claude folder (or at once if they say it is permanent).
 
 ## 1. The owner and how to talk to them
 - Not a programmer. Writes and dictates by voice (so words may be wrong or run together: read for meaning). Uses plain words, wants plain words back: short, easy, no jargon walls, no long lists of options.
@@ -54,8 +49,8 @@ If a rule here conflicts with a habit of yours, the rule wins. If the owner tell
 - In every report say what was NOT tested (real Zapier hook, real Ollama, real NVIDIA key, a phone, the live site, ...).
 
 ## 5. Sandbox and tool gotchas
-- The sandbox network cannot reach `*.vercel.app` or font CDNs, and some public APIs rate-limit its address (api.github.com anonymous = 403). You cannot log in to the live app. For live facts use: Vercel MCP (`list_deployments`, `get_runtime_errors`, env NAMES only), or ask the owner for a screenshot or screen recording (extract frames with `ffmpeg -vf fps=1/3`, build contact sheets with PIL, then `view`).
-- The "Network settings" of the owner's Claude plan cannot be changed to allow vercel.app; do not ask again.
+- The sandbox network cannot reach `*.vercel.app` or font CDNs, and some public APIs rate-limit its address (api.github.com anonymous = 403). From this sandbox you cannot log in to the live app (use the Vercel desktop, see AUTONOMOUS.md). Other sources: Vercel MCP (`list_deployments`, `get_runtime_errors`, env NAMES only), or ask the owner for a screenshot or screen recording (extract frames with `ffmpeg -vf fps=1/3`, build contact sheets with PIL, then `view`).
+- The owner may or may not be able to allow `hybrid-ai-agent.vercel.app` in network settings: try once, do not nag.
 - Allowed domains for bash include github.com, raw.githubusercontent.com, registry.npmjs.org, pypi.org.
 - There is no sub-agent tool in these chats. If a skill like `subagent-driven-development` is invoked, follow its inline sibling `executing-plans` (see `AUTONOMOUS.md`); never fabricate a dispatch.
 - Skills: before creating files or code, read the matching `SKILL.md` under `/mnt/skills/...` when one applies.
@@ -71,8 +66,8 @@ If a rule here conflicts with a habit of yours, the rule wins. If the owner tell
 - New settings fields: add to `Settings` + defaults + `sanitizeSettings` in `lib/settings.ts`; send to the server in the chat request body if the server must enforce them; validate on the server.
 - Every external provider is optional behind an adapter; a provider failure must never crash the app.
 
-## 7. Memory notes (the assistant's own memory feature, if present)
-Memory holds repo names and how the owner wants work done. The token and the password are NOT stored anywhere.
+## 7. Memory notes
+Memory holds how the owner wants work done. The owner asked (2026-12-27) for the app password to be remembered there for live testing. Tokens are not stored. Neither ever goes into this public repo.
 
 ## Owner preferences added 2026-12-23 (keep)
 - Working directly on `main` is OK (owner said so). Still: tsc + unit tests + runner tests + build + browser scripts first, push, wait for CI and Vercel production READY.
@@ -80,3 +75,8 @@ Memory holds repo names and how the owner wants work done. The token and the pas
 - Keep the context window clean: print only short results (grep/tail/counts), never whole files or long tool output; write long content to files.
 - Never remind the owner about the Google OAuth consent screen rename (they said forget it).
 - The owner pastes the GitHub token in chat: use it only via a private temp file, delete it at the end, and suggest rotating it.
+
+## Standing decisions about the product
+- Agents work as a team (2026-12-27, replaces "one assistant, no agents"): the Lead has everyday tools and `askTeam`.
+- The interface must be professional and creative; do a second full design pass after the features are built.
+- "I wanna migrate" means stop at once, push what is green, run `claude/UPDATE_PROTOCOL.md`.

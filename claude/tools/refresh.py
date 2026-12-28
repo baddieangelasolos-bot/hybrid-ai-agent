@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Regenerates the AUTO FACTS block of claude/BLUEPRINT.md from the repo (names and counts only, never secret values).
-Run from the repo root:  python3 claude/refresh.py"""
+Run from the repo root:  python3 claude/tools/refresh.py"""
 import datetime, os, re, subprocess, sys
 
 ROOT = subprocess.check_output(['git', 'rev-parse', '--show-toplevel'], text=True).strip()
@@ -38,7 +38,7 @@ e2e = sorted(f for f in files if f.startswith('e2e/') and f.endswith('.py'))
 big = sorted(((lines(f), f) for f in code), reverse=True)[:8]
 
 out = []
-out.append('<!-- AUTO:START (written by claude/refresh.py, do not edit by hand) -->')
+out.append('<!-- AUTO:START (written by claude/tools/refresh.py, do not edit by hand) -->')
 out.append('Generated: %s UTC | branch `%s` | HEAD `%s` %s' % (datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M'), sh('git', 'rev-parse', '--abbrev-ref', 'HEAD'), sh('git', 'rev-parse', '--short', 'HEAD'), sh('git', 'log', '-1', '--format=%s')[:90]))
 out.append('')
 out.append('Tracked files: %d | code files: %d | code lines: %d' % (len(files), len(code), sum(lines(f) for f in code)))
@@ -64,6 +64,6 @@ s = open(p, encoding='utf-8').read()
 if '<!-- AUTO:START' in s:
     s = re.sub(r'<!-- AUTO:START.*?<!-- AUTO:END -->', lambda m: block, s, flags=re.S)
 else:
-    s = s.rstrip('\n') + '\n\n## 8. Automatic facts (regenerate with `python3 claude/refresh.py`)\n\n' + block + '\n'
+    s = s.rstrip('\n') + '\n\n## 8. Automatic facts (regenerate with `python3 claude/tools/refresh.py`)\n\n' + block + '\n'
 open(p, 'w', encoding='utf-8').write(s)
 print('updated', p, '(%d env names, %d API routes)' % (len(env), len(api)))
