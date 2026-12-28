@@ -19,5 +19,5 @@ test('one failure does not stop the team, and the team has a limit', async () =>
   const t = makeTeamTool({ run: async (a: string) => { if (a === 'coder') throw new Error('busy'); return 'ok'; } } as never);
   const r = await run(t, 'relay', ['coder', 'writer', 'study', 'quick']);
   assert.deepEqual(r.notes?.map((n) => n.ok), [false, true, true, true]);
-  assert.equal((await run(t, 'relay', ['coder', 'writer', 'quick'])).ok, false);
+  assert.equal((await run(t, 'relay', ['quick'])).ok, false);
 });
