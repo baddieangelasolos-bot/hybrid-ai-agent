@@ -314,8 +314,10 @@ export default function ChatEngine({ children, facts, saveMemory }: { children: 
   }, [messages, incognito, app]);
 
   /* ---------- thread actions ---------- */
+  const pendingFirst = useRef<{ id: string; text: string; agent?: AgentKey } | null>(null);
+
   const newChat = useCallback(
-    (opts?: { incognito?: boolean }) => {
+    (opts?: { incognito?: boolean; id?: string; first?: { text: string; agent?: AgentKey } }) => {
       chat.stop();
       const inc = Boolean(opts?.incognito);
       setIncognito(inc);
@@ -323,7 +325,10 @@ export default function ChatEngine({ children, facts, saveMemory }: { children: 
       setReplyTo(null);
       setInterrupted(false);
       ref.current.rotation = 0;
-      setChat(makeChat((inc ? 'incognito-' : '') + newId(), []));
+      const id = opts?.id ?? (inc ? 'incognito-' : '') + newId();
+      // sent by the effect below once the new chat is the active one
+      pendingFirst.current = opts?.first ? { id, ...opts.first } : null;
+      setChat(makeChat(id, []));
     },
     [chat, makeChat],
   );
@@ -438,6 +443,13 @@ export default function ChatEngine({ children, facts, saveMemory }: { children: 
     },
     [app, clearError, facts, handleEnv, newChat, runCommand, sendMessage],
   );
+
+  useEffect(() => {
+    const p = pendingFirst.current;
+    if (!p || p.id !== chat.id) return;
+    pendingFirst.current = null;
+    void send(p.text, undefined, { agent: p.agent });
+  }, [chat.id, send]);
 
   const edit = useCallback(
     async (messageId: string, text: string) => {

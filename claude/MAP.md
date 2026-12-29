@@ -49,6 +49,9 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 **app/(app)**
 - `app/(app)/page.tsx` 5: has Page
 
+**app/(app)/sessions**
+- `app/(app)/sessions/page.tsx` 84: has SessionsPage
+
 **app/(app)/settings/[section]**
 - `app/(app)/settings/[section]/page.tsx` 286: has SettingsSectionPage
 
@@ -171,9 +174,9 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 **components**
 - `components/AgentTraceAccordion.tsx` 106: has ToolPartLike, toolNameOf, ApprovalCard, AgentTraceAccordion
 - `components/AppProviders.tsx` 219: has AppProviders
-- `components/AppShell.tsx` 346: has NavButton, AppShell, PageScroll
+- `components/AppShell.tsx` 347: has NavButton, AppShell, PageScroll
 - `components/ApprovalModal.tsx` 124: has ApprovalModal
-- `components/ChatEngine.tsx` 616: has ChatEngine
+- `components/ChatEngine.tsx` 628: has ChatEngine
 - `components/ChatScreen.tsx` 225: has ChatScreen
 - `components/Collapse.tsx` 21: Smoothly animated open/close region (height animates through grid rows). Closed content is
 - `components/Composer.tsx` 330: has AgentSheet
@@ -221,6 +224,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `lib/cli/server.ts` 57: T31: the server side of the Edith Code terminal. The server only DECLARES tools (no execut
 
 **lib**
+- `lib/codesessions.ts` 70: Coding Sessions (T23): a session is a chat with a goal. Everything shown is read from that
 - `lib/commands.ts` 157: has ChatCommand, resolveModel, recognizeAgent, resolveAgent, parseCommand
 
 **lib/connectors**

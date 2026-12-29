@@ -91,7 +91,7 @@ export interface ChatActions {
   stop: () => void;
   clearError: () => void;
   decide: (approvalId: string, approved: boolean) => void;
-  newChat: (opts?: { incognito?: boolean }) => void;
+  newChat: (opts?: { incognito?: boolean; id?: string; first?: { text: string; agent?: AgentKey } }) => void;
   openThread: (id: string) => Promise<void>;
   deleteThread: (id: string) => Promise<void>;
   renameThread: (id: string, title: string) => Promise<void>;
