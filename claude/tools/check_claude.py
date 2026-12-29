@@ -4,7 +4,7 @@ Required files exist, the handover is dated, no secrets are tracked, and file pa
 import os, re, subprocess, sys
 
 os.chdir(subprocess.check_output(['git', 'rev-parse', '--show-toplevel'], text=True).strip())
-NAMES = ['RULES', 'HANDOVER', 'AUTONOMOUS', 'HOW_CLAUDE_WORKS', 'BLUEPRINT', 'TODO', 'IDEAS', 'CHANGELOG', 'SECRETS_MAP', 'START_PROMPT', 'UPDATE_PROTOCOL', 'REBUILD_PROMPT']
+NAMES = ['NOW', 'MAP', 'RULES', 'HANDOVER', 'AUTONOMOUS', 'HOW_CLAUDE_WORKS', 'BLUEPRINT', 'TODO', 'IDEAS', 'CHANGELOG', 'SECRETS_MAP', 'START_PROMPT', 'UPDATE_PROTOCOL', 'REBUILD_PROMPT']
 DOCS = ['CLAUDE.md'] + ['claude/%s.md' % n for n in NAMES]
 problems = ['missing or empty: ' + f for f in DOCS + ['claude/tools/check_claude.py', 'claude/tools/screenshot.py', 'claude/tools/refresh.py'] if not os.path.isfile(f) or os.path.getsize(f) < 100]
 if not problems and 'Last updated: 20' not in open('claude/HANDOVER.md').read():
@@ -23,6 +23,12 @@ for doc in [d for d in DOCS if d not in ('claude/TODO.md', 'claude/BLUEPRINT.md'
     for p in PATH.findall(open(doc).read()):
         if p != 'claude/NEXT_TASK.md' and not os.path.exists(p):  # optional hand-over file
             problems.append('%s names a missing path: %s' % (doc, p))
+
+if os.path.isfile('claude/NOW.md') and os.path.getsize('claude/NOW.md') > 4096:
+    problems.append('claude/NOW.md is over 4 KB: remove finished items')
+m = subprocess.run([sys.executable, 'claude/tools/map.py', '--check'], capture_output=True, text=True)
+if m.returncode:
+    problems.append(m.stdout.strip() or 'map check failed')
 
 print('\n'.join(problems) if problems else 'OK')
 sys.exit(1 if problems else 0)

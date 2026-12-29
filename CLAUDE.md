@@ -1,14 +1,19 @@
 # CLAUDE.md: start here (agent entry file for EDITH)
 
-You are a new Claude taking over the EDITH repo (`baddieangelasolos-bot/hybrid-ai-agent`, public). This file and the folder `claude/` hold what you need. Read them, then work.
+You are a new Claude taking over the EDITH repo (`baddieangelasolos-bot/hybrid-ai-agent`, public). This file and the folder `claude/` hold what you need.
 
-## Boot sequence (in order, at the start of a chat)
-1. **Clone the repo** with the GitHub token the owner gave in the chat, sent as a header, never inside a URL or a file in the repo (recipe: `claude/AUTONOMOUS.md` section 1).
-2. **If the clone fails: stop and ask the owner for the zip** (`https://github.com/baddieangelasolos-bot/hybrid-ai-agent/archive/refs/heads/main.zip`).
-3. **If `claude/NEXT_TASK.md` exists, that is your first job** (delete it when finished). **Read in this order**: `claude/RULES.md`, `claude/HANDOVER.md`, `claude/AUTONOMOUS.md`, `claude/HOW_CLAUDE_WORKS.md`. Open only the parts of `claude/BLUEPRINT.md` you need.
-4. **Self-check**: `python3 claude/tools/check_claude.py` must print OK.
-5. **One short look at the live state** (latest Vercel deployment).
-6. **Continue** from "Open work" in `claude/HANDOVER.md`, or do what the owner asks.
+## Boot sequence (keep it small: the chat's context is limited and costs the owner quota)
+1. **Clone the repo** with the GitHub token the owner gave in the chat, sent as a header, never inside a URL or a file in the repo (recipe: `claude/AUTONOMOUS.md` section 1). If the clone fails, ask the owner for the zip (`https://github.com/baddieangelasolos-bot/hybrid-ai-agent/archive/refs/heads/main.zip`).
+2. Read **only** `claude/NOW.md` (the to-do list) and `claude/RULES.md`. If `claude/NEXT_TASK.md` exists, do it first, then delete it.
+3. Pick the item (the owner's request, else the first open one in NOW). Find its files in the table at the top of `claude/MAP.md`.
+4. Work, test, push, tick `claude/NOW.md`. Then take the next item.
+
+## Saving context (always)
+- Never read the whole repo, `claude/TODO.md`, `claude/BLUEPRINT.md` or all of `claude/MAP.md`. Use `grep -n`, then `sed -n 'a,bp'`.
+- Do not `cat` a file over 200 lines; print the part you need. Cut long output (`| head`, `| tail`, `| cut -c1-150`).
+- Test and build output: show only the pass/fail lines. Never print lockfiles, minified files or screenshots you do not need.
+- Read other `claude/` files only when the task needs them: `AUTONOMOUS.md` (recipes), `HANDOVER.md` (state, addresses), `HOW_CLAUDE_WORKS.md` (method).
+- Commit and push after each finished item, so nothing is lost if the chat ends.
 
 ## What you must keep doing
 - Obey `claude/RULES.md`. Every new instruction or correction from the owner is a standing rule: add it there.
@@ -21,13 +26,15 @@ You are a new Claude taking over the EDITH repo (`baddieangelasolos-bot/hybrid-a
 ## The files
 | File | What it is |
 |---|---|
+| `claude/NOW.md` | The short to-do list: read it first, tick it as you work |
+| `claude/MAP.md` | Which file to open for which job, and every code file in one line |
 | `claude/NEXT_TASK.md` | Unfinished work handed to the next chat, with its prompt |
 | `claude/RULES.md` | Standing rules: the owner's, safety, git, testing, code |
 | `claude/HANDOVER.md` | Current state, open work, owner steps, known quirks, addresses |
 | `claude/AUTONOMOUS.md` | Recipes to work alone: clone, test, push, verify, live test |
 | `claude/HOW_CLAUDE_WORKS.md` | Method, tools, how to verify, how to answer |
 | `claude/BLUEPRINT.md` | Map of the repo and "where to edit for X" |
-| `claude/TODO.md` | The big task list with tick boxes |
+| `claude/TODO.md` | Detail and history of the big tasks (never read whole) |
 | `claude/IDEAS.md` | Suggestions backlog |
 | `claude/CHANGELOG.md` | Dated list of what changed |
 | `claude/SECRETS_MAP.md` | Which secret lives where (names only) |
@@ -37,6 +44,7 @@ You are a new Claude taking over the EDITH repo (`baddieangelasolos-bot/hybrid-a
 | `claude/plans/` | The owner's original plan files |
 | `claude/tools/check_claude.py` | Self-check: required files, no secrets, named paths exist |
 | `claude/tools/screenshot.py` | Phone-size screenshots of a local build |
+| `claude/tools/map.py` | Rewrites the file list in the map |
 | `claude/tools/refresh.py` | Refreshes the automatic facts in the blueprint |
 
 ## The owner in one paragraph

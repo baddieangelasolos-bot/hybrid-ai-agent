@@ -24,6 +24,9 @@ Add a rule here whenever the owner gives an instruction or a correction. If a ru
 - Never delete branches, never force-push, never rewrite shared history. Owner/agent branches that must never be deleted: `archive/main-before-restore`, `fix-chat`, `edith-fix-model-chains`, `edith-upgrade-v3`, `Kilo-cli-work`. Tag `pre-upgrade-v20` is the rollback point of the v20 state.
 - Do not copy code from `archive/main-before-restore` (old line; contains arbitrary-code tools). Ideas only.
 
+## Working size (owner, 2026-12-29)
+The context must not fill up with the repo or with finished work: follow "Saving context" in `CLAUDE.md`. `claude/NOW.md` is the to-do list every chat updates.
+
 ## 3. Git and deploy flow (follow exactly)
 1. Working directly on `main` is OK (owner). Start from fresh `origin/main`: `git fetch origin main && git checkout -B main origin/main`.
 2. Before pushing, fix everything red: `npx tsc --noEmit`; `npm test`; `APP_PASSWORD=x npx next build`; the browser tests that cover the change (section 4). Then `git checkout tsconfig.json` (Next rewrites it); never commit `tsconfig.tsbuildinfo`.

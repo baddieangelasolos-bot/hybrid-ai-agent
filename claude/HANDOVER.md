@@ -21,12 +21,8 @@
 3. Phone setup: `runner/README.md`, "Quick setup".
 4. Optional: image keys (Cloudflare, Hugging Face), NVIDIA key.
 
-## 4. Open work, in order
-1. Play the generated team game by hand (does it start?).
-2. Find why the Lead sometimes falls to slow models (Health page).
-3. Redesign: chat messages, sidebar, Settings, Health, History.
-4. Unbuilt: notification center, coding sessions, browser agent, delete dead code, final docs and release check.
-5. Design pass 2. All detail and tick boxes: `claude/TODO.md`.
+## 4. Open work
+The live list is `claude/NOW.md`.
 
 ## 5. Known quirks
 - Some `TODO.md` text is older than the current decisions; the "Standing decisions" in `claude/RULES.md` win.

@@ -1,6 +1,6 @@
 # Autonomous mode: how to work on your own
 
-The owner usually says "continue", "do everything until you are finished", "reply only after you are done". That means: run the TODO list yourself, in order, without pausing.
+The owner usually says "continue", "do everything until you are finished", "reply only after you are done". That means: run `claude/NOW.md` yourself, in order, without pausing.
 
 ## 1. Token and git
 ```bash
@@ -23,11 +23,11 @@ Browser tests: `e2e/smoke.py`, `e2e/connectors.py` against `next start -p 3100`,
 `EDITH_PASSWORD=... python3 e2e/live.py "message"`. If this sandbox cannot resolve the address, ask the owner before creating a Vercel sandbox (it is slow and costs their quota).
 
 ## The loop (one task at a time)
-1. Open `claude/TODO.md`: read the status block and progress board. Pick the first task that is NOT done and NOT blocked. (If every free task is done, go to "When nothing is left" below.)
-2. Read only that task's section (`grep -n '^## T' claude/TODO.md`, then `sed -n 'A,Bp'`) and the matching row in `claude/BLUEPRINT.md` ("Where to edit for X"). Open only the source files you need.
+1. Open `claude/NOW.md`. Pick the first item that is not done and not blocked. (If all are done, go to "When nothing is left" below.)
+2. Find its files in the table at the top of `claude/MAP.md`. For old task detail read one section of `claude/TODO.md` (`grep -n '^## T'`, then `sed -n 'A,Bp'`). Open only the source files you need.
 3. Start from fresh `origin/main` (`claude/RULES.md` section 3). Write the failing test first, then the code. Keep outputs short.
 4. Run the checks (tsc, unit, build, browser tests). Look at screenshots for visible changes.
-5. Update `claude/TODO.md` in the same commit: tick boxes (only what you verified), add one SESSION LOG line, keep the status block true; add "Not tested" notes honestly.
+5. Tick `claude/NOW.md` in the same commit (only what you verified), add new files to the map (`python3 claude/tools/map.py`), and say honestly what was not tested.
 6. Commit, push to `main`, confirm CI and production are READY.
 7. Next task. Do not report between tasks.
 
@@ -39,13 +39,13 @@ Conflicts, unclear plan lines, small design choices: decide, and record `Ruling:
 2. A security-sensitive action (protected files, auth, secrets, allowing code execution).
 3. A side effect outside the repo that needs the owner's accounts or money (Cloudflare, a paid plan, a card, new accounts).
 4. A plan so broken that every path is a guess.
-Everything else: decide and go on. When blocked on the owner, mark the task blocked in `TODO.md`, ask ONE plain question at the very end of your report, and continue with the next free task.
+Everything else: decide and go on. When blocked on the owner, move the item to "Waiting for the owner" in `claude/NOW.md`, ask ONE plain question at the very end of your report, and continue with the next free task.
 
 ## Context hygiene
 - Never read the whole chat history or the whole repo. Read only what the current task needs.
 - Cap tool output (`head`, `tail`, `cut -c1-160`, `grep -c`). No file dumps in the chat.
 - Prefer one tool call that does several things (edit, test, build) over many small ones, but keep each command's output small.
-- Do not re-do finished tasks after a context reset: trust `TODO.md` + `git log` over your memory.
+- Do not re-do finished tasks after a context reset: trust `claude/NOW.md` + `git log` over your memory.
 
 ## Sub-agents
 These chats have no sub-agent tool. If the owner invokes a skill that needs one (for example `superpowers:subagent-driven-development`), say so in one line and follow the inline route (`executing-plans`): you are the implementer, `TODO.md` is the ledger, tests are the per-task gate. Never pretend a sub-agent ran.

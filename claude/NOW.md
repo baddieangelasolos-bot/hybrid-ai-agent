@@ -1,0 +1,18 @@
+# NOW: the live to-do list (every chat updates this file)
+
+Keep it under 4 KB. Before starting an item mark it `[~]`; when it is tested and pushed mark it `[x]`, in the same commit as the code. At the next chat delete the `[x]` lines (they are recorded in `claude/CHANGELOG.md`). New requests from the owner go in here first. Long detail for old tasks: `claude/TODO.md` (read one section only, by `grep -n '^## T23' claude/TODO.md`).
+
+## Build (no owner needed), in order
+- [~] N1 Notification center + unread badge (T24)
+- [ ] N2 Coding Sessions page (T23)
+- [ ] N3 Browser Agent page, read-only (T37)
+- [ ] N4 `lib/mcp.ts` and webhook use `safeFetch`; `/api/transcribe` and Health "Test" obey the provider switch (T12, T08b)
+- [ ] N5 Delete dead code (prove it is unused first), README and BLUEPRINT up to date (T05, T44)
+- [ ] N6 Why the Lead sometimes falls to slow models (`lib/failover.ts`, Health page)
+- [ ] N7 Redesign: chat messages, sidebar, Settings, Health, History (T04, design pass 2)
+
+## Waiting for the owner
+- New `GITHUB_TOKEN` in Vercel, then redeploy (in-app repo tools fail with 401).
+- Phone setup (`runner/README.md`): T26-T35 have never run on a phone.
+- Play a generated team game by hand: in the last test it did not visibly start.
+- PWA install test, a whiteboard-note chat, optional keys (NVIDIA, Cloudflare, Hugging Face), Local Brain (Ollama).
