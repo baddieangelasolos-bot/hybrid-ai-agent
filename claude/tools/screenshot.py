@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Phone-size screenshots of a local build, saved to /tmp/shot-*.png. Start the app first:
-APP_PASSWORD=x npx next build && APP_PASSWORD=x npx next start -p 3100
-Then: APP_PASSWORD=x python3 claude/tools/screenshot.py [/path ...]"""
+APP_PASSWORD=localtest123 npx next build && APP_PASSWORD=localtest123 npx next start -p 3100
+Then: APP_PASSWORD=localtest123 python3 claude/tools/screenshot.py [/path ...]"""
 import os, sys
 from playwright.sync_api import sync_playwright
 

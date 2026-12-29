@@ -1,6 +1,6 @@
 # Handover (living file: refresh it with `claude/UPDATE_PROTOCOL.md`)
 
-**Last updated: 2026-12-29** (claude folder rebuilt). Earlier history: `claude/CHANGELOG.md` and git.
+**Last updated: 2026-12-29** (claude folder rebuilt and reviewed). Earlier history: `claude/CHANGELOG.md` and git.
 
 ## 1. What EDITH is
 - A personal AI assistant web app used from an Android phone: chat, a team of agents, code with live preview, web research, study help, pictures, memory, phone tasks.
@@ -21,7 +21,6 @@
 4. Optional: image keys (Cloudflare, Hugging Face), NVIDIA key.
 
 ## 4. Open work, in order
-0. **Unfinished task first: `claude/NEXT_TASK.md`** (claude folder rebuild needs review).
 1. Verify the team request live: team card, then a game with Preview.
 2. Find why the Lead sometimes falls to slow models (Health page).
 3. Redesign: chat messages, sidebar, Settings, Health, History.

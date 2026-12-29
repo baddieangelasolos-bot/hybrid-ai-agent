@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "npx tsx --test tests/*.test.ts && node --test runner/test/*.test.mjs"
+    "test": "npx tsx --test tests/*.test.ts && node --test runner/test/*.test.mjs && python3 claude/tools/check_claude.py"
   },
   "engines": {
     "node": ">=22"

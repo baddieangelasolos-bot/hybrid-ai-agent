@@ -16,8 +16,9 @@ Private, installable (PWA) multi-agent AI assistant on Vercel's free tier. Next.
 | Add or reorder a model or provider | lib/models.ts (single source of truth), lib/agents.ts (chains), lib/failover.ts (createNode per provider), lib/catalog.ts (live model lists), lib/connectors/registry.ts (key form) |
 | Hybrid SDK bridges, workflows, guardrails, Delegate tool, which SDK is used and why | lib/sdk/registry.ts (decisions and licenses), lib/sdk/flow.ts, lib/sdk/guard.ts, lib/sdk/structured.ts, lib/sdk/delegate.ts + delegate-host.ts (wired in lib/orchestrator.ts and app/api/chat/route.ts), lib/sdk/pyworker.ts (contract: workers/python-agents/README.md); tests/sdk.test.ts |
 | Durable database (shared state across instances), D1 | lib/durable/store.ts (`DurableStore`, `WorkerStore` preferred, `D1Store` alternative, `getDurableStore`); Worker in workers/durable-kv/ (deployed, README has ids and the contract); connector `durable_db` in lib/connectors/registry.ts; tests/durable.test.ts |
-| Phone runner (runs approved commands on the owner's phone), policy, approvals, jobs, callbacks, supervisor | runner/src/*.mjs (README: runner/README.md), tests runner/test/*.test.mjs; cloud side: lib/runner/protocol.ts (tested), lib/tasks/ (written, untested), app/api/runner/ NOT built yet (see HANDOVER.md) |
-| Agent prompts, tools, thinking level | lib/agents.ts |
+| Phone runner (runs approved commands on the owner's phone), policy, approvals, jobs, callbacks, supervisor | runner/src/*.mjs (README: runner/README.md), tests runner/test/*.test.mjs; cloud side: lib/runner/protocol.ts, lib/tasks/, app/api/runner/, app/api/cli (none tried with a phone) |
+| Agent prompts, tools, thinking level | lib/agents.ts, lib/playbooks.ts (working method) |
+| Team of agents (`askTeam`) | lib/orchestrator.ts (adds the tool in Auto mode), lib/sdk/delegate-host.ts, components/MessageView.tsx (team card); tests/team*.test.ts |
 | Per-agent fallback order screen | app/(app)/agents/page.tsx (writes settings.chains); effectiveChain in lib/agents.ts |
 | Your own agents | lib/custom.ts, app/(app)/settings/custom-agents/page.tsx; limited to CUSTOM_TOOLS (never GitHub/Vercel/Self-Modifier) |
 | Slash commands (editable) | lib/commands.ts, lib/custom.ts (command defaults), app/(app)/settings/commands/page.tsx |
@@ -60,12 +61,12 @@ Browser keeps settings (`hya:settings`), cooldowns, profile, whiteboard and the 
 - Emblem: `lib/logo.ts` (SVG) and `lib/png.ts` (PNG icons) draw the same open-aperture mark; bump the `?v=` on icon URLs when it changes.
 
 ## 6. Known state (update at the end of each session)
-- main = the state of `fef6476` + the two small tool commits (`2dd9f06`, last fully green build) + restored phases 2b-4 + free models from four more providers + the redesign. Done with forward commits; nothing was rewritten.
+- `main` is the permanent state (restored from `fef6476`, then built forward). Current state and open work: `claude/HANDOVER.md`; task boxes: `claude/TODO.md`.
 - The previous main (v3 task engine, taskbar, coding sessions, CLI bridge, research, RAG, Self-Modifier line) is kept on branch `archive/main-before-restore` (5319ea8). Port pieces from it only when the owner asks, one at a time.
-- Tests live in the owner's zip (`workpack/tests/unit`, run with `npx tsx`): phase3 95, mcp 71, custom 70, selfmod 30, tools_github 31, router 28, voice 22.
+- Tests are in the repo: `tests/` and `runner/test/` (`npm test`), `e2e/` (browser).
 
-- Upgrade plan: the owner's three plan files are merged into `claude/TODO.md` (45 tasks, progress board at the top); originals in `claude/plans/`. Built and live by 2026-12-16: T01, T06, T07, T08, T08b, T12, T14-T17, T19 (models), T20, T36, T38, T39, T41 (built), T42 (see the "STATUS FOR THE NEXT CHAT" block in `claude/TODO.md`).
-- 2026-12-23: durable storage live (D1 + Worker `edith-durable`, `lib/durable/store.ts`); runner built in `runner/` (not on a phone); cloud side of the runner (lib/runner, lib/tasks, app/api/runner) is the next work. Only `lib/connectors/registry.ts` lists env names for the settings screen: add `CLI_BRIDGE_URL`, `CLI_BRIDGE_SECRET`, `EDITH_RUNNER_CALLBACK_SECRET` there when the routes exist.
+- The owner's three plan files are merged into `claude/TODO.md`; originals in `claude/plans/`.
+- Durable storage is live (D1 + Worker `edith-durable`, `lib/durable/store.ts`). The phone runner and its cloud side are built but never run on a phone.
 
 ## 7. File map (generated from the tree; size shown when 8K or more)
 **app/**
@@ -231,11 +232,11 @@ Browser keeps settings (`hya:settings`), cooldowns, profile, whiteboard and the 
 ## 8. Automatic facts (regenerate with `python3 claude/tools/refresh.py`)
 
 <!-- AUTO:START (written by claude/tools/refresh.py, do not edit by hand) -->
-Generated: 2026-12-28 18:40 UTC | branch `main` | HEAD `e62113f` docs: handover for the next chat; live test script; skills sources; env example
+Generated: 2026-12-29 09:03 UTC | branch `main` | HEAD `639b819` docs: rebuild claude folder (entry file, self-check, tools); hand over unfinished review i
 
-Tracked files: 288 | code files: 218 | code lines: 23470
+Tracked files: 289 | code files: 218 | code lines: 23470
 
-Top-level folders (tracked files): `lib` 91, `app` 55, `runner` 29, `components` 27, `tests` 24, `claude` 18, `skills` 13, `(root)` 11, `e2e` 8, `workers` 8, `.github` 2, `public` 2
+Top-level folders (tracked files): `lib` 91, `app` 55, `runner` 29, `components` 27, `tests` 24, `claude` 19, `skills` 13, `(root)` 11, `e2e` 8, `workers` 8, `.github` 2, `public` 2
 
 Sidebar pages: Chat (`/`), History (`/history`), Agents (`/agents`), Phone tasks (`/tasks`), Whiteboard (`/whiteboard`), Knowledge (`/knowledge`), Health (`/health`), Settings (`/settings`)
 

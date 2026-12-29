@@ -7,31 +7,10 @@ Merged from the owner's three plan files (kept word for word in `claude/plans/`)
 
 Nothing from the plans was dropped. This file turns every requirement into a checkbox. If a line here is ever shorter than the plan, the plan wins: open the plan section named in the task's `Source:` line.
 
-### U2 Agent team and redesign
-- [x] Agents restored (picker, pages, custom agents); Lead keeps everyday tools
-- [x] `askTeam` relay and parallel teamwork with a team card (`tests/team.test.ts`)
-- [~] Not tried with real models on the live app
-- [~] Redesign pass 1: home agent row, starter board, composer, bubbles, background, focus, reduced motion. Chat messages, sidebar, settings, health and history pages still need their own pass
-- [x] Two design skills added from public sources (condensed)
-- [x] A team request goes to the Lead, not the Coder alone (`tests/team-route.test.ts`)
-- [~] Taller game preview with Full screen; agent row scrolls in one line (not tried on the phone)
-- [x] Skills condensed from obra/superpowers and vercel-labs/agent-skills; a working method built into every agent (`lib/playbooks.ts`)
-- [x] A model that only "thinks" is replaced after 60 s; the chat says what is running (`tests/think-limit.test.ts`)
-- [ ] Verify live: team request gives a team card and a playable game (fix 8ea092f not yet tried)
-- [ ] New `GITHUB_TOKEN` in Vercel (owner): the app's current one is rejected (401)
-- [ ] Redesign pass 2 after the remaining features are built (owner asked)
+## HOW TO USE THIS FILE
+Start with `CLAUDE.md`. Read the STATUS block and PROGRESS BOARD, then only the section of the task you take (`grep -n '^## T' claude/TODO.md`). The work loop is in `claude/AUTONOMOUS.md`, the git flow in `claude/RULES.md`. After each task tick the board and sub-boxes, add one SESSION LOG line and say what was not tested.
 
-## HOW TO USE THIS FILE (any AI assistant, any new chat)
-This file lives in the `claude/` folder. Start with `CLAUDE.md`; the rules are in `claude/RULES.md`, the working style in `claude/AUTONOMOUS.md`, the overall state in `claude/HANDOVER.md`. Updating this file after every task is mandatory (see `CLAUDE.md`, "Keeping this folder alive").
-
-1. Read ONLY the "PROGRESS BOARD" below (cheap). Do NOT read the whole file or the whole repo.
-2. Take the first unchecked task. Read only that task's section: `grep -n '^## T' claude/TODO.md` then `sed -n 'A,Bp' claude/TODO.md`. Then the matching row of `claude/BLUEPRINT.md` section 2 ("Where to edit for X"). Open only the source files you need (`grep -n`, `sed -n`).
-3. Work on a branch `feat/<task-id>-<slug>` from the latest `main`. Never push to `main` directly without the flow in `CLAUDE.md` (tsc, build, E2E, Vercel preview READY, fast-forward, production READY).
-4. Tick boxes as parts are really done: `[x]` = built, tested, merged, production READY. `[~]` = partly done (write what is left in the same line). Never tick a box you did not verify. Things that need the owner's phone or accounts stay `[~]` until the owner confirms.
-5. After each task: tick the board row, tick the sub-boxes, add ONE line to "SESSION LOG" at the bottom (date, task id, commit sha, what was NOT tested), update "Known state" in `claude/BLUEPRINT.md` (2-3 lines), commit. Then report to the owner in 3 short lines and ask "next?" (if the owner says "keep going", continue with the next task without asking until told to stop).
-6. Handover to a new chat: attach the newest HANDOVER file + this `claude/TODO.md` (and the repo's `CLAUDE.md`/`claude/BLUEPRINT.md`). The board + session log tell the next chat exactly what is done and what is not.
-
-Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified.
+Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified. Never tick what you did not verify.
 
 ## STANDING RULES (every task must obey; merged from D, U, C and the owner)
 - Free only, zero cost, no credit card. Never a paid fallback. Unknown pricing = provider disabled until verified. Never call a quota-limited free tier "unlimited". If all free routes fail: queue/pause and say why. (D rule 3, U 1.2 #9-11, U 1.3)
@@ -47,25 +26,33 @@ Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified.
 - Plain words for the owner, ONE question at a time, no jargon walls.
 
 ## DECISIONS NEEDED FROM THE OWNER (ask one at a time, only when the task reaches it)
-- Q1 (before T26): CLAUDE.md says "No tool may run arbitrary code or build shell commands from model input". EdithCLI runs model-proposed commands, but only on the owner's own phone, only after approval, never on Vercel. Proposed: keep the rule for the server, add one line allowing the device-bound runner. Needs the owner's yes. FIRST ANSWERED NO on 2026-12-21, CHANGED TO YES on 2026-12-23 (phone only, each action approved, never on Vercel). The rule "no tool may run arbitrary code or build shell commands from model input" stays everywhere, including the phone. So T26-T35 (phone runner, coding sessions that run commands) cannot be built as written; they need a redesign without command execution or must be dropped. Ask the owner which later. Also: `smolagents` (runs model-written code) stays unused in T40.
+- Q1: DECIDED by the owner: YES. Model-proposed commands run only on the owner's own phone, only after approval, never on Vercel.
 - Q2 (T08): DECIDED 2026-12-16 by the owner: keep ALL model providers (DeepSeek included) in EDITH and give each provider an on/off switch (T08b). DeepSeek currently has no balance ("Insufficient Balance"), so it fails and the chain moves on; the owner can switch it off. T08 must still never ADD a paid model by automatic fallback.
 - Q3 (T09): which free durable database (decide after checking current free plans: Supabase, Neon, Cloudflare D1/KV, Upstash, etc.). I recommend, the owner approves. DECIDED 2026-12-21 by the owner: Cloudflare D1 (my recommendation was Neon; the owner chose D1). Facts checked 2026-12-21 for the Workers Free plan: 500 MB per database, 5 GB per account, 10 databases, 5 million rows read and 100,000 rows written per day (queries fail after that until 00:00 UTC), Time Travel restore 7 days, at most 50 queries per Worker call. Vercel reaches D1 only through Cloudflare's web API (needs an account id, a database id and an API token, owner-side steps Q8) or a small Cloudflare Worker in front. Never call this unlimited.
-- Q4 (now): U says work on branch `edith-upgrade-v3`. The existing `main` is already the permanent state, so I use one branch per task off `main` and leave `edith-upgrade-v3` alone (never delete it). Assumed yes unless the owner objects.
+- Q4: DECIDED by the owner: working directly on `main` is OK. Never delete `edith-upgrade-v3`.
 - Q5 (T05): rename Privacy/Terms pages from "Hybrid AI Agent" to EDITH? (must match the Google OAuth consent screen). Ask once. DECIDED 2026-12-21 by the owner: EDITH. DONE: both pages now say EDITH (the Drive folder name "Hybrid AI Agent - App Data" is left as is, so existing backups are not orphaned). The owner said to forget the Google consent screen rename; do not remind them.
 - Q6 (T05, T11, T13): edits to `.github` and auth files need a yes. DECIDED 2026-12-21 by the owner: YES for `.github` and auth files when a task needs it (still say what changed in the commit message).
 - Q7 (T43): D asks for glassmorphism; the owner approved the "aperture" redesign (graphite + signal amber). Proposed: add glass layers, light-catcher borders, bento layout on top of aperture instead of replacing it.
 - Q8 (T20, T28, T41): owner-side steps I cannot do: Cloudflare account/domain/tunnel, Cloudflare Worker + KV, Ollama on a PC, Termux/Ubuntu setup on the phone. I give exact steps, never ask for secrets in chat.
 - Q9 (note): earlier the owner said "do not port old v3 features from `archive/main-before-restore`". These plans now ask for the same features. The plans are the latest instruction: build them fresh on current `main`. The archive branch may be read for ideas only. Never copy `lib/tools/code.ts` / `typescript.ts` (arbitrary code from model input).
 
-## STATUS FOR THE NEXT CHAT (updated 2026-12-23; read this first)
-DONE and live (`main`): T01, T06, T07, T08, T08b, T12, T14-T17, T36, T38, T39, T40, T41 (Worker not deployed), T42, T43, T09 (D1 + Worker live, nothing uses it yet), T04 and T05 partly. BUILT but not on a phone: T26/T27(runner side)/T28(supervisor) in `runner/`. BUILT, waiting for the owner: T19 (NVIDIA key), T20 (Ollama + tunnel). Tests: `npm test` = 103 unit + 32 runner tests; `e2e/*.py` 7 browser scripts; all green locally.
-2026-12-25: T21 tested and fixed, T29 main routes built (not tried with a phone). 2026-12-26: T30-T35 code written and tested locally. Next: the owner's phone setup (runner/README.md), then fixes.
-Needs the OWNER (2026-12-26):
-- Phone setup: runner/README.md "Quick setup". Then report what the app shows.
-- Optional: live check of whiteboard/memory in chat; NVIDIA key (T19); DeepSeek balance.
-CONTINUE HERE: see the START HERE block at the top of HANDOVER.md.
+## STATUS FOR THE NEXT CHAT (updated 2026-12-29; read this first)
+Current state, owner steps and order of work: `claude/HANDOVER.md`. First item: verify the team request live (U2 below).
+Built but never run on a phone: the runner and Edith Code (T26-T35). Needs the owner: phone setup (`runner/README.md`), new `GITHUB_TOKEN` in Vercel.
 
-Lessons for any assistant: after every merge run `git checkout -B <branch> origin/main` (a stale local `main` caused 3 rebases); push to a NEW branch name instead of force-pushing; the Playwright E2E scripts fake the chat stream with `route.fulfill` (see `e2e/memory-save.py`), so no real model key is needed.
+## U2 Agent team and redesign
+- [x] Agents restored (picker, pages, custom agents); Lead keeps everyday tools
+- [x] `askTeam` relay and parallel teamwork with a team card (`tests/team.test.ts`)
+- [~] Not tried with real models on the live app
+- [~] Redesign pass 1: home agent row, starter board, composer, bubbles, background, focus, reduced motion. Chat messages, sidebar, settings, health and history pages still need their own pass
+- [x] Two design skills added from public sources (condensed)
+- [x] A team request goes to the Lead, not the Coder alone (`tests/team-route.test.ts`)
+- [~] Taller game preview with Full screen; agent row scrolls in one line (not tried on the phone)
+- [x] Skills condensed from obra/superpowers and vercel-labs/agent-skills; a working method built into every agent (`lib/playbooks.ts`)
+- [x] A model that only "thinks" is replaced after 60 s; the chat says what is running (`tests/think-limit.test.ts`)
+- [ ] Verify live: team request gives a team card and a playable game (fix 8ea092f not yet tried)
+- [ ] New `GITHUB_TOKEN` in Vercel (owner): the app's current one is rejected (401)
+- [ ] Redesign pass 2 after the remaining features are built (owner asked)
 
 ## PROGRESS BOARD (tick here AND in the task section)
 

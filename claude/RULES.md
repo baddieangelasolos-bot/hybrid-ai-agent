@@ -2,13 +2,6 @@
 
 Add a rule here whenever the owner gives an instruction or a correction. If a rule conflicts with a habit of yours, the rule wins. Never delete a rule unless the owner withdraws it.
 
-## Testing the live app (owner, 2026-12-27)
-- Test the app yourself; do not ask the owner to check what you can check. Use `e2e/live.py`.
-- Use the Vercel Sandbox desktop only when nothing cheaper works (owner, 2026-12-28), and close it afterwards.
-- This repo is public: never write the app password, tokens or keys into any file or commit.
-
-
-
 ## 1. The owner and how to talk to them
 - Not a programmer. Writes and dictates by voice (so words may be wrong or run together: read for meaning). Uses plain words, wants plain words back: short, easy, no jargon walls, no long lists of options.
 - Give direct clickable links whenever possible (owner rule, 2026-12-25, permanent). When a step happens on a website, link straight to that exact page, e.g. [this repo's Actions secrets](https://github.com/baddieangelasolos-bot/hybrid-ai-agent/settings/secrets/actions), not "open GitHub, then Settings, then ...". Never put a token or secret in a link.
@@ -16,27 +9,27 @@ Add a rule here whenever the owner gives an instruction or a correction. If a ru
 - "Reply only after you are done": do the work first, then one short report (what is done, what is not tested, what you need). No progress chatter, no "should I continue?".
 - "Do everything you were asked", "do all your unfinished tasks", "don't exhaust yourself", "keep your context window clean": work through the list in order, keep tool output short, never paste whole files or long logs, read only the parts you need.
 - Calls the memory feature "whiteboard". Wants the app to look professional and cool. Wants everything free (no card, no paid plan).
+- "Keep continuing without stopping": give ONE final message with the percent done and left of the agreed scope.
+- Never remind the owner about the Google OAuth consent screen rename (they said forget it).
+- The owner pastes the GitHub token in chat: keep it in a private temp file, delete it at the end, suggest rotating it.
 - Prefers ONE batch commit per task or per work session. Two commits only if strictly needed, and say why.
 - Be honest: say plainly what you did NOT test. Never claim something works unless you saw it work.
 
 ## 2. Security and safety (never break these)
 - Secrets (GitHub token, app password, API keys) never go into the repo, commits, logs, test output, chat replies or memory notes. The owner pasting a token into chat is their choice; you still never write it anywhere except a private temp file outside the repo (`/tmp/.ghtok`, `umask 077`).
-- Protected files (list in `lib/security.ts`: auth, security, settings route, oauth, `.github`): do not edit without the owner's explicit yes. Ask once, plainly.
-- No tool or code path may run arbitrary code or shell commands from model input on the Vercel server. The phone runner (`runner/`, EdithCLI) is the one allowed exception: owner decision Q1 is YES (changed from no on 2026-12-23). It runs model-proposed commands ONLY on the owner's own phone, ONLY after the owner approved that action (a signed, expiring, scoped approval the runner checks itself), NEVER on Vercel, with hard blocks that no approval can lift (see `runner/src/policy.mjs`). Nothing under `app/`, `lib/` or `components/` may spawn a process or exec a command.
+- Protected files (list in `lib/security.ts`: auth, security, settings route, oauth, `.github`): the owner allowed edits when a task needs it (Q6, 2026-12-21); say what changed in the commit message.
+- No tool or code path may run arbitrary code or shell commands from model input on the Vercel server. The phone runner (`runner/`, EdithCLI) is the one allowed exception: owner decision Q1 is YES (first no, then yes). It runs model-proposed commands ONLY on the owner's own phone, ONLY after the owner approved that action (a signed, expiring, scoped approval the runner checks itself), NEVER on Vercel, with hard blocks that no approval can lift (see `runner/src/policy.mjs`). Nothing under `app/`, `lib/` or `components/` may spawn a process or exec a command.
 - Free only: no paid model as an automatic fallback, no billing code, unknown pricing = disabled. Never call a free tier "unlimited".
 - All outgoing server calls to user/model-supplied URLs go through `lib/safe-fetch.ts` (`safeFetch`, `assertPublicUrl`).
 - Never delete branches, never force-push, never rewrite shared history. Owner/agent branches that must never be deleted: `archive/main-before-restore`, `fix-chat`, `edith-fix-model-chains`, `edith-upgrade-v3`, `Kilo-cli-work`. Tag `pre-upgrade-v20` is the rollback point of the v20 state.
 - Do not copy code from `archive/main-before-restore` (old line; contains arbitrary-code tools). Ideas only.
 
 ## 3. Git and deploy flow (follow exactly)
-1. After EVERY merge or when starting new work: `git fetch origin main && git checkout -B <branch> origin/main`. (A stale local `main` caused three painful rebases. Never branch from local `main`.)
-2. Branch names: `feat/<task-id>-<slug>`, `fix/<slug>`, `chore/<slug>`.
-3. Checks before pushing, in this order: `npx tsc --noEmit`; `pnpm test` (unit); `APP_PASSWORD=x npx next build`; browser tests (section 4). Fix everything red. `git checkout tsconfig.json` after a build (Next rewrites it); never commit `tsconfig.tsbuildinfo`.
-4. Commit with `git -c user.name=Claude -c user.email=noreply@anthropic.com commit`. Push: `git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$(cat /tmp/.ghtok)" | base64 -w0)" push origin HEAD:refs/heads/<branch>`. If you had to rebase, push under a NEW branch name (`...-v2`), never force.
-5. Vercel preview: wait about 85 s, then check it is READY with the Vercel MCP tool `list_deployments` (`projectId: hybrid-ai-agent`, `slug: dead-bot`, `sha: <commit>`). The tool is deferred: load it first with `tool_search` ("vercel list deployments") if needed. READY is required before merging.
-6. Right before merging: `git ls-remote origin refs/heads/main`. If it moved, rebase and re-test. Merge = fast-forward: `git push origin "$(git rev-parse HEAD):refs/heads/main"` (use the FULL hash).
-7. Wait about 90 s and confirm production READY (`list_deployments` with `target: production`). Report the result from the tool, not from the push.
-8. If you change dependencies in `package.json`: `npx pnpm@10 install --lockfile-only --ignore-scripts` and commit `pnpm-lock.yaml`, or Vercel fails with ERR_PNPM_OUTDATED_LOCKFILE. Never use `latest` ranges.
+1. Working directly on `main` is OK (owner). Start from fresh `origin/main`: `git fetch origin main && git checkout -B main origin/main`.
+2. Before pushing, fix everything red: `npx tsc --noEmit`; `npm test`; `APP_PASSWORD=x npx next build`; the browser tests that cover the change (section 4). Then `git checkout tsconfig.json` (Next rewrites it); never commit `tsconfig.tsbuildinfo`.
+3. Commit with `git -c user.name=Claude -c user.email=noreply@anthropic.com commit`. Push with the token as a header (`claude/AUTONOMOUS.md` section 1). Never force: if `main` moved, rebase and re-test.
+4. Wait for CI and the Vercel production deployment of that commit to be READY (Vercel MCP `list_deployments`, `projectId: hybrid-ai-agent`, `slug: dead-bot`). Report the result from the tool, not from the push.
+5. If you change dependencies in `package.json`: `npx pnpm@10 install --lockfile-only --ignore-scripts` and commit `pnpm-lock.yaml`, or Vercel fails with ERR_PNPM_OUTDATED_LOCKFILE. Never use `latest` ranges.
 
 ## 4. Testing rules
 - Unit tests: `pnpm test` (runs `tests/*.test.ts` with tsx; three safe-fetch tests need internet). Add tests with every behaviour change; write the failing test first when fixing a bug.
@@ -44,9 +37,14 @@ Add a rule here whenever the owner gives an instruction or a correction. If a ru
   `export APP_PASSWORD=<pw>; npx next build; (npx next start -p 3100 >/tmp/srv.log 2>&1 & echo $! > /tmp/pid; sleep 7; PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers python3 e2e/smoke.py; kill $(cat /tmp/pid))`
   Scripts: `smoke.py` (42 checks, all pages), `provider-switch.py`, `memory-save.py`, `connectors.py`, `local-brain.py`, `knowledge.py`, `appearance.py`. Local runs show 503 on `/api/storage` (no Drive) and one 401 (deliberate wrong password): expected.
 - The chat model reply is FAKED in browser tests with `page.route('**/api/chat', ...)` returning the UI-message stream (`data: {...}` lines + `data: [DONE]`, header `x-vercel-ai-ui-message-stream: v1`): see `e2e/memory-save.py`. No model key is needed. Other APIs (`/api/embed`, `/api/health/local`, `/api/settings` GET) are faked the same way.
-- The app password for local E2E: ask the owner when you first need it; never store it.
-- Never never `pkill -f` a pattern that is in your own command line. Never `cat` big files: `grep -n` then `sed -n 'A,Bp'`.
+- Local browser tests use any made-up password of 8+ characters. The live app password comes from memory or the owner; never write it in the repo.
+- Never `pkill -f` a pattern that is in your own command line. Never `cat` big files: `grep -n` then `sed -n 'A,Bp'`.
 - In every report say what was NOT tested (real Zapier hook, real Ollama, real NVIDIA key, a phone, the live site, ...).
+
+### Live app (owner, 2026-12-27)
+- Test the app yourself; do not ask the owner to check what you can check. Use `e2e/live.py`.
+- Use the Vercel Sandbox desktop only when nothing cheaper works (owner, 2026-12-28), and close it afterwards.
+- This repo is public: never write the app password, tokens or keys into any file or commit.
 
 ## 5. Sandbox and tool gotchas
 - The sandbox network cannot reach `*.vercel.app` or font CDNs, and some public APIs rate-limit its address (api.github.com anonymous = 403). From this sandbox you cannot log in to the live app (use the Vercel desktop, see AUTONOMOUS.md). Other sources: Vercel MCP (`list_deployments`, `get_runtime_errors`, env NAMES only), or ask the owner for a screenshot or screen recording (extract frames with `ffmpeg -vf fps=1/3`, build contact sheets with PIL, then `view`).
@@ -68,13 +66,6 @@ Add a rule here whenever the owner gives an instruction or a correction. If a ru
 
 ## 7. Memory notes
 Memory holds how the owner wants work done. The owner asked (2026-12-27) for the app password to be remembered there for live testing. Tokens are not stored. Neither ever goes into this public repo.
-
-## Owner preferences added 2026-12-23 (keep)
-- Working directly on `main` is OK (owner said so). Still: tsc + unit tests + runner tests + build + browser scripts first, push, wait for CI and Vercel production READY.
-- When the owner says "keep continuing without stopping", do not stop to report progress: keep working and give ONE final message with the percent done / percent left of the agreed scope.
-- Keep the context window clean: print only short results (grep/tail/counts), never whole files or long tool output; write long content to files.
-- Never remind the owner about the Google OAuth consent screen rename (they said forget it).
-- The owner pastes the GitHub token in chat: use it only via a private temp file, delete it at the end, and suggest rotating it.
 
 ## Standing decisions about the product
 - Agents work as a team (2026-12-27, replaces "one assistant, no agents"): the Lead has everyday tools and `askTeam`.

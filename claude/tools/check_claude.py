@@ -21,7 +21,7 @@ for f in subprocess.check_output(['git', 'ls-files', '-co', '--exclude-standard'
 PATH = re.compile(r'`((?:app|lib|components|runner|claude|e2e|tests|skills|workers)/[A-Za-z0-9_./\[\]-]*)`')
 for doc in [d for d in DOCS if d not in ('claude/TODO.md', 'claude/BLUEPRINT.md', 'claude/REBUILD_PROMPT.md') and os.path.isfile(d)]:
     for p in PATH.findall(open(doc).read()):
-        if not os.path.exists(p):
+        if p != 'claude/NEXT_TASK.md' and not os.path.exists(p):  # optional hand-over file
             problems.append('%s names a missing path: %s' % (doc, p))
 
 print('\n'.join(problems) if problems else 'OK')

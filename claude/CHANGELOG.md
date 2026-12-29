@@ -4,3 +4,4 @@
 - 2026-12-27: agents back as a team (`askTeam`); redesign pass 1; skills and agent playbooks; team routing; taller game preview.
 - 2026-12-27: restore from backup; model reorder; phone-offline help.
 - 2026-12-26: phone tasks, terminal client, pairing and tunnel (T26-T35); empty-reply fix; shared cooldowns and login limit; Phone tasks page; one-assistant trial.
+- 2026-12-29: claude folder reviewed (stale and contradicting lines removed); screenshot tool run; self-check now part of `npm test`. Smoke test 42/42 on a local build.
