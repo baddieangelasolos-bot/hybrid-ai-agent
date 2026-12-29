@@ -5,8 +5,8 @@ Keep it under 4 KB. Before starting an item mark it `[~]`; when it is tested and
 ## Build (no owner needed), in order
 - [x] N1 Notification center + unread badge (T24); quiet hours; no server push (pop-ups only while EDITH is open)
 - [x] N2 Coding Sessions page (T23): goal, stage, files, commits, report. Deployment is not tracked; not tried with a real model
-- [~] N3 Browser Agent page, read-only (T37)
-- [ ] N4 `lib/mcp.ts` and webhook use `safeFetch`; `/api/transcribe` and Health "Test" obey the provider switch (T12, T08b)
+- [x] N3 Browser Agent page, read-only (T37): links, tables, find, summarise. Not tried on a real website (sandbox has no open internet)
+- [~] N4 `lib/mcp.ts` and webhook use `safeFetch`; `/api/transcribe` and Health "Test" obey the provider switch (T12, T08b)
 - [ ] N5 Delete dead code (prove it is unused first), README and BLUEPRINT up to date (T05, T44)
 - [ ] N6 Why the Lead sometimes falls to slow models (`lib/failover.ts`, Health page)
 - [ ] N7 Redesign: chat messages, sidebar, Settings, Health, History (T04, design pass 2)

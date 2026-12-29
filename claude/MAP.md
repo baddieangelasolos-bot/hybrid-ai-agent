@@ -31,6 +31,9 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 **app/(app)/agents**
 - `app/(app)/agents/page.tsx` 147: has AgentsPage
 
+**app/(app)/browser**
+- `app/(app)/browser/page.tsx` 66: has BrowserPage
+
 **app/(app)/health**
 - `app/(app)/health/page.tsx` 296: has HealthPage
 
@@ -78,6 +81,9 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 
 **app/api/auth**
 - `app/api/auth/route.ts` 40: has runtime, GET, POST, DELETE
+
+**app/api/browse**
+- `app/api/browse/route.ts` 13: has dynamic, POST
 
 **app/api/chat**
 - `app/api/chat/route.ts` 243: has runtime, maxDuration, POST
@@ -174,7 +180,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 **components**
 - `components/AgentTraceAccordion.tsx` 106: has ToolPartLike, toolNameOf, ApprovalCard, AgentTraceAccordion
 - `components/AppProviders.tsx` 219: has AppProviders
-- `components/AppShell.tsx` 347: has NavButton, AppShell, PageScroll
+- `components/AppShell.tsx` 348: has NavButton, AppShell, PageScroll
 - `components/ApprovalModal.tsx` 124: has ApprovalModal
 - `components/ChatEngine.tsx` 628: has ChatEngine
 - `components/ChatScreen.tsx` 225: has ChatScreen
@@ -271,6 +277,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `lib/rag/store.ts` 106: Your documents, kept on your device (and in your Google Drive backup like everything else)
 
 **lib/research**
+- `lib/research/browse.ts` 65: Browser Agent (T37), read-only: open a public page, return its text, links and tables. It 
 - `lib/research/reader.ts` 73: T36: PAGE READING (not search). Jina Reader first (clean text), then a direct fetch. Never
 - `lib/research/search.ts` 148: T36: web SEARCH is its own thing (page READING lives in reader.ts). Several providers behi
 
