@@ -8,6 +8,7 @@ import ApprovalModal from './ApprovalModal';
 import { useApp, useChatActions, useChatMeta } from './AppProviders';
 import { Icon, type IconName } from './Icons';
 import Logo from './Logo';
+import { NotificationWatcher, useNotes } from './Notifications';
 import StorageBanner from './StorageBanner';
 
 const PAGES: { href: string; label: string; hint: string; icon: IconName }[] = [
@@ -15,6 +16,7 @@ const PAGES: { href: string; label: string; hint: string; icon: IconName }[] = [
   { href: '/history', label: 'History', hint: 'Saved chats and branches', icon: 'history' },
   { href: '/agents', label: 'Agents', hint: 'Models and fallback order', icon: 'bot' },
   { href: '/tasks', label: 'Phone tasks', hint: 'Approve, watch and cancel', icon: 'activity' },
+  { href: '/notifications', label: 'Notifications', hint: 'Finished, failed and waiting work', icon: 'bell' },
   { href: '/whiteboard', label: 'Whiteboard', hint: 'What EDITH remembers about you', icon: 'edit' },
   { href: '/knowledge', label: 'Knowledge', hint: 'Your documents, searched in answers', icon: 'book' },
   { href: '/health', label: 'Health', hint: 'Which models are ready', icon: 'activity' },
@@ -26,9 +28,11 @@ const NavContext = createContext<{ open: () => void }>({ open: () => undefined }
 /** Hamburger at the left of every header. Opens the navigation drawer. */
 export function NavButton() {
   const { open } = useContext(NavContext);
+  const unread = useNotes().some((n) => !n.read);
   return (
-    <button className='icon-btn nav-trigger flex-none' aria-label='Open menu' onClick={open}>
+    <button className='icon-btn nav-trigger relative flex-none' aria-label={unread ? 'Open menu (new notifications)' : 'Open menu'} onClick={open}>
       <Icon name='menu' size={22} />
+      {unread && <span className='absolute right-1.5 top-1.5 h-2 w-2 rounded-full' style={{ background: 'var(--accent)' }} />}
     </button>
   );
 }
@@ -191,6 +195,7 @@ function NavPanel({ onNavigate }: { onNavigate: () => void }) {
   const { settings, openConnectors } = useApp();
   const actions = useChatActions();
   const [installable, setInstallable] = useState(false);
+  const unread = useNotes().filter((n) => !n.read).length;
   useEffect(() => {
     const check = () => setInstallable(!!window.__hyaInstall);
     check();
@@ -238,6 +243,7 @@ function NavPanel({ onNavigate }: { onNavigate: () => void }) {
               >
                 <Icon name={t.icon} size={18} />
                 <span>{t.label}</span>
+                {t.href === '/notifications' && unread > 0 && <span className='ml-auto text-[12px] font-semibold' style={{ color: 'var(--accent-text)' }}>{unread}</span>}
               </Link>
             );
           })}
@@ -314,6 +320,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       </div>
       {navOpen && <NavDrawer onClose={() => setNavOpen(false)} />}
       <ApprovalModal />
+      <NotificationWatcher />
     </NavContext.Provider>
   );
 }

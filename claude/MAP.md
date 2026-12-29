@@ -42,6 +42,11 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 
 **app/(app)**
 - `app/(app)/layout.tsx` 11: has AppLayout
+
+**app/(app)/notifications**
+- `app/(app)/notifications/page.tsx` 65: has NotificationsPage
+
+**app/(app)**
 - `app/(app)/page.tsx` 5: has Page
 
 **app/(app)/settings/[section]**
@@ -166,20 +171,21 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 **components**
 - `components/AgentTraceAccordion.tsx` 106: has ToolPartLike, toolNameOf, ApprovalCard, AgentTraceAccordion
 - `components/AppProviders.tsx` 219: has AppProviders
-- `components/AppShell.tsx` 339: has NavButton, AppShell, PageScroll
+- `components/AppShell.tsx` 346: has NavButton, AppShell, PageScroll
 - `components/ApprovalModal.tsx` 124: has ApprovalModal
-- `components/ChatEngine.tsx` 610: has ChatEngine
+- `components/ChatEngine.tsx` 616: has ChatEngine
 - `components/ChatScreen.tsx` 225: has ChatScreen
 - `components/Collapse.tsx` 21: Smoothly animated open/close region (height animates through grid rows). Closed content is
 - `components/Composer.tsx` 330: has AgentSheet
 - `components/ConnectorsDrawer.tsx` 705: has ConnectorsDrawer
-- `components/Icons.tsx` 86: has IconName, Icon
+- `components/Icons.tsx` 87: has IconName, Icon
 - `components/LocalBrainCard.tsx` 90: has LocalBrainCard
 - `components/LoginScreen.tsx` 55: --------------------------------------------------------------------------
 - `components/Logo.tsx` 10: The app emblem. Rendered from the same SVG as the favicon, so every place looks identical.
 - `components/Markdown.tsx` 175: Small, safe markdown renderer (no HTML injection): code, headings, lists, tables, quotes, 
 - `components/MessageView.tsx` 399: 
 - `components/MultiFileWorkspace.tsx` 126: has buildPreviewDoc, MultiFileWorkspace
+- `components/Notifications.tsx` 75: Notification center store and watcher (T24). Notes stay on this device. Device pop-ups onl
 - `components/PhoneTaskCard.tsx` 50: has PhoneTaskCard
 - `components/PwaRegister.tsx` 28: Registers the service worker (installable app) and keeps the Android install prompt for Se
 - `components/SettingsUI.tsx` 111: has Section, Row, Toggle, Seg, TextField
@@ -246,6 +252,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `lib/mcpNames.ts` 7: Names shared by the server (lib/mcp.ts) and the browser (connector screen). No Node-only i
 - `lib/memory.ts` 186: has loadFacts, addFact, updateFact, deleteFact, MEMORY_KINDS
 - `lib/models.ts` 116: has Provider, Tier, ReasoningKind, ModelDef, MODELS
+- `lib/notify.ts` 38: Notification center logic (T24): pure functions, stored on this device by components/Notif
 - `lib/office.ts` 146: Text extraction for Word, Excel and PowerPoint files (the zipped XML formats). No dependen
 - `lib/orchestrator.ts` 114: has PlanInput, AgentPlan, planAgent, instantiateAgent
 - `lib/personas.ts` 22: has PERSONAS, normalizePersona, getPersonaOverlay
@@ -330,7 +337,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `postcss.config.mjs` 7: 
 
 **public**
-- `public/sw.js` 36: EDITH service worker: installable app shell, never caches API calls or pages with data.
+- `public/sw.js` 45: EDITH service worker: installable app shell, never caches API calls or pages with data.
 
 **runner**
 - `runner/bootstrap.sh` 35: One-time setup on the phone (T33). Creates private settings and the `edith` command. Print

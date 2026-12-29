@@ -1,5 +1,6 @@
 'use client';
 
+import { notify } from './Notifications';
 import { parseBackup, planRestore } from '@/lib/restore';
 import { Chat, useChat } from '@ai-sdk/react';
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithApprovalResponses, type UIMessage } from 'ai';
@@ -168,6 +169,11 @@ export default function ChatEngine({ children, facts, saveMemory }: { children: 
         void saveMemoryRef.current({ fact: typeof input.fact === 'string' ? input.fact : '', tag: typeof input.tag === 'string' ? input.tag : undefined }).then((output) => {
           void c.addToolOutput({ tool: 'saveMemoryFact', toolCallId: toolCall.toolCallId, output });
         });
+      },
+      // A reply that ends while EDITH is in the background is listed in Notifications (never for incognito chats).
+      onFinish: ({ message, isAbort, isError }) => {
+        if (!document.hidden || isAbort || id.startsWith('incognito-')) return;
+        notify({ key: 'reply:' + message.id, type: isError ? 'failed' : 'reply', title: isError ? 'A reply failed' : 'EDITH replied', body: 'Open the chat to read it.', href: '/', at: Date.now(), read: false });
       },
     });
     return c;

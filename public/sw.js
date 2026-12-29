@@ -1,5 +1,5 @@
 /* EDITH service worker: installable app shell, never caches API calls or pages with data. */
-const VERSION = 'edith-v20';
+const VERSION = 'edith-v21';
 const SHELL = ['/offline.html'];
 
 self.addEventListener('install', (e) => {
@@ -9,6 +9,15 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+  );
+});
+
+// A tap on a device notification opens its page (T24).
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const href = (e.notification.data && e.notification.data.href) || '/';
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => (wins[0] ? wins[0].focus().then((w) => w.navigate(href)) : self.clients.openWindow(href))),
   );
 });
 

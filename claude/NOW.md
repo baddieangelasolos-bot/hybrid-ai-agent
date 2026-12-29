@@ -3,8 +3,8 @@
 Keep it under 4 KB. Before starting an item mark it `[~]`; when it is tested and pushed mark it `[x]`, in the same commit as the code. At the next chat delete the `[x]` lines (they are recorded in `claude/CHANGELOG.md`). New requests from the owner go in here first. Long detail for old tasks: `claude/TODO.md` (read one section only, by `grep -n '^## T23' claude/TODO.md`).
 
 ## Build (no owner needed), in order
-- [~] N1 Notification center + unread badge (T24)
-- [ ] N2 Coding Sessions page (T23)
+- [x] N1 Notification center + unread badge (T24); quiet hours; no server push (pop-ups only while EDITH is open)
+- [~] N2 Coding Sessions page (T23)
 - [ ] N3 Browser Agent page, read-only (T37)
 - [ ] N4 `lib/mcp.ts` and webhook use `safeFetch`; `/api/transcribe` and Health "Test" obey the provider switch (T12, T08b)
 - [ ] N5 Delete dead code (prove it is unused first), README and BLUEPRINT up to date (T05, T44)
