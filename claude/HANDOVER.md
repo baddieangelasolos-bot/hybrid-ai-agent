@@ -11,7 +11,8 @@
 - Deploys from `main` are green.
 - Live test 2026-12-28: login OK; a simple question answered in 9 s (Gemini 4 Hydrogen).
 - Team request at commit ac4e3c5: took 273 s, members timed out, no game built.
-- Fix 08393be + 8ea092f (short team notes, the Lead builds): **not verified live**.
+- Fix 08393be + 8ea092f verified live 2026-12-29: "plan, build and review a spiderman game" showed the team card (Writer, Coder, Reasoner, one after another) and a Preview, no page errors. Do not repeat this test.
+- Not confirmed: the generated game did not visibly start on click or Space (Time stayed 0). Try it by hand before calling it a bug.
 - The app's GitHub token is rejected (401), so in-app repo tools fail.
 
 ## 3. Owner steps still pending
@@ -21,7 +22,7 @@
 4. Optional: image keys (Cloudflare, Hugging Face), NVIDIA key.
 
 ## 4. Open work, in order
-1. Verify the team request live: team card, then a game with Preview.
+1. Play the generated team game by hand (does it start?).
 2. Find why the Lead sometimes falls to slow models (Health page).
 3. Redesign: chat messages, sidebar, Settings, Health, History.
 4. Unbuilt: notification center, coding sessions, browser agent, delete dead code, final docs and release check.

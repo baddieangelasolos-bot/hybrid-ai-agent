@@ -43,7 +43,7 @@ Add a rule here whenever the owner gives an instruction or a correction. If a ru
 
 ### Live app (owner, 2026-12-27)
 - Test the app yourself; do not ask the owner to check what you can check. Use `e2e/live.py`.
-- Use the Vercel Sandbox desktop only when nothing cheaper works (owner, 2026-12-28), and close it afterwards.
+- Do not create a Vercel sandbox for routine checks (owner, 2026-12-29: too slow, burns limits). Test a local build; if only the live site can show the fault, ask the owner first, use one and close it.
 - This repo is public: never write the app password, tokens or keys into any file or commit.
 
 ## 5. Sandbox and tool gotchas

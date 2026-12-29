@@ -37,7 +37,7 @@ Legend: `[ ]` not started, `[~]` partial (see note), `[x]` done and verified. Ne
 - Q9 (note): earlier the owner said "do not port old v3 features from `archive/main-before-restore`". These plans now ask for the same features. The plans are the latest instruction: build them fresh on current `main`. The archive branch may be read for ideas only. Never copy `lib/tools/code.ts` / `typescript.ts` (arbitrary code from model input).
 
 ## STATUS FOR THE NEXT CHAT (updated 2026-12-29; read this first)
-Current state, owner steps and order of work: `claude/HANDOVER.md`. First item: verify the team request live (U2 below).
+Current state, owner steps and order of work: `claude/HANDOVER.md`. Team request verified live 2026-12-29; next item: see HANDOVER.
 Built but never run on a phone: the runner and Edith Code (T26-T35). Needs the owner: phone setup (`runner/README.md`), new `GITHUB_TOKEN` in Vercel.
 
 ## U2 Agent team and redesign
@@ -50,7 +50,7 @@ Built but never run on a phone: the runner and Edith Code (T26-T35). Needs the o
 - [~] Taller game preview with Full screen; agent row scrolls in one line (not tried on the phone)
 - [x] Skills condensed from obra/superpowers and vercel-labs/agent-skills; a working method built into every agent (`lib/playbooks.ts`)
 - [x] A model that only "thinks" is replaced after 60 s; the chat says what is running (`tests/think-limit.test.ts`)
-- [ ] Verify live: team request gives a team card and a playable game (fix 8ea092f not yet tried)
+- [~] Verify live: team card and Preview confirmed 2026-12-29; playability not confirmed
 - [ ] New `GITHUB_TOKEN` in Vercel (owner): the app's current one is rejected (401)
 - [ ] Redesign pass 2 after the remaining features are built (owner asked)
 
@@ -579,3 +579,4 @@ Source: U Phase 12 "Before release", U part 7 checklist, U part K, C 7.3.
 - 2026-12-27 U3: team routing, preview height, skills and agent playbooks. Local tests only.
 - 2026-12-27 U4: stuck reply fixed (thinking limit, team time limits, status text). Test-proven; live check waiting for browser approval.
 - 2026-12-28 first live testing by the assistant: simple chat OK; team run slow with no game, fix pushed but not verified; GitHub token in app rejected.
+- 2026-12-29 live team test: team card and Preview OK; game start not confirmed.
