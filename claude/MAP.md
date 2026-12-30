@@ -181,7 +181,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 **components**
 - `components/AgentTraceAccordion.tsx` 82: has ToolPartLike, toolNameOf, AgentTraceAccordion
 - `components/AppProviders.tsx` 219: has AppProviders
-- `components/AppShell.tsx` 350: Listed in this order; a heading appears wherever `group` changes.
+- `components/AppShell.tsx` 358: has NavButton, AppShell, PageScroll
 - `components/ApprovalModal.tsx` 124: has ApprovalModal
 - `components/ChatEngine.tsx` 632: has ChatEngine
 - `components/ChatScreen.tsx` 225: has ChatScreen

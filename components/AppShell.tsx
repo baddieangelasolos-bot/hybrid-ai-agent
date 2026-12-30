@@ -8,6 +8,8 @@ import ApprovalModal from './ApprovalModal';
 import { useApp, useChatActions, useChatMeta } from './AppProviders';
 import { Icon, type IconName } from './Icons';
 import Logo from './Logo';
+import { SESSIONS_KEY } from '@/lib/codesessions';
+import { storage } from '@/lib/storage';
 import { NotificationWatcher, useNotes } from './Notifications';
 import StorageBanner from './StorageBanner';
 
@@ -198,6 +200,12 @@ function NavPanel({ onNavigate }: { onNavigate: () => void }) {
   const actions = useChatActions();
   const [installable, setInstallable] = useState(false);
   const unread = useNotes().filter((n) => !n.read).length;
+  const [sessions, setSessions] = useState(0);
+  const path = usePathname();
+  useEffect(() => {
+    void storage.load<unknown[]>(SESSIONS_KEY).then((r) => setSessions(Array.isArray(r.value) ? r.value.length : 0));
+  }, [path]);
+  const counts: Record<string, number> = { '/notifications': unread, '/sessions': sessions };
   useEffect(() => {
     const check = () => setInstallable(!!window.__hyaInstall);
     check();
@@ -246,7 +254,7 @@ function NavPanel({ onNavigate }: { onNavigate: () => void }) {
               >
                 <Icon name={t.icon} size={18} />
                 <span>{t.label}</span>
-                {t.href === '/notifications' && unread > 0 && <span className='ml-auto text-[12px] font-semibold' style={{ color: 'var(--accent-text)' }}>{unread}</span>}
+                {counts[t.href] > 0 && <span className='ml-auto text-[12px] font-semibold' style={{ color: 'var(--accent-text)' }}>{counts[t.href]}</span>}
               </Link>
               </Fragment>
             );

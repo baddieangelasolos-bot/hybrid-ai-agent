@@ -8,3 +8,4 @@
 - 2026-12-30: added claude/NOW.md and MAP.md; notification center, Coding Sessions, Browser Agent; MCP safeFetch; provider switch for transcribe and Health test; dead code removed; Lead fast fallback; grouped sidebar.
 - 2026-12-30: owner feedback: Coder no longer reads the repo for new projects and tries Gemma later; Coding Sessions dashboard (repository field removed, it did nothing); Phone tasks got its menu button; Browser Agent moved to the Agents page.
 - 2026-12-30: Coding Sessions control panel: result preview, steps, Continue, Review and change box (claude/PLAN.md).
+- 2026-12-30: settings explain what is stored where; session count in the sidebar; claude/PLAN.md lists the remaining work.

@@ -5,7 +5,7 @@ Boxes in `claude/TODO.md` fall in three groups. Do group 1 in order, one commit 
 ## 1. Can be built and tested here
 1. [x] Settings: say what is stored where (T25).
 2. [ ] Retry only passing failures in the task engine, with a limit (T21).
-3. [ ] Coding Sessions: export changes as a patch; session count in the sidebar (T23).
+3. [~] Coding Sessions: session count in the sidebar is done; patch export is not (T23).
 4. [ ] Automatic chat summaries for memory (T39).
 5. [ ] Look at every page in light and high contrast, fix what breaks (T04, T43).
 6. [ ] Re-check free models and remove dead ids (T18, needs web search).
