@@ -11,3 +11,4 @@
 - 2026-12-30: settings explain what is stored where; session count in the sidebar; claude/PLAN.md lists the remaining work.
 - 2026-12-30: sending a phone command retries when no readable answer came back (same idempotency key, so it cannot run twice).
 - 2026-12-30: patch download for new coding sessions; five pages checked in light high-contrast.
+- 2026-12-31: light theme storage pill fixed; Google and Groq model ids checked, no change needed.
