@@ -198,7 +198,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `components/Notifications.tsx` 78: Notification center store and watcher (T24). Notes stay on this device. Device pop-ups onl
 - `components/PhoneTaskCard.tsx` 50: has PhoneTaskCard
 - `components/PwaRegister.tsx` 28: Registers the service worker (installable app) and keeps the Android install prompt for Se
-- `components/SessionPanel.tsx` 63: Control panel of one coding session (claude/PLAN.md): result, steps and controls in one pl
+- `components/SessionPanel.tsx` 73: Control panel of one coding session (claude/PLAN.md): result, steps and controls in one pl
 - `components/SettingsUI.tsx` 111: has Section, Row, Toggle, Seg, TextField
 - `components/Sheet.tsx` 29: Bottom sheet used by the editors in Settings. Escape or tapping outside closes it.
 - `components/StorageBanner.tsx` 52: has useStorageStatus, StoragePill, StorageBanner
@@ -232,7 +232,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `lib/cli/server.ts` 57: T31: the server side of the Edith Code terminal. The server only DECLARES tools (no execut
 
 **lib**
-- `lib/codesessions.ts` 94: Coding Sessions (T23): a session is a chat with a goal. Everything shown is read from that
+- `lib/codesessions.ts` 109: Coding Sessions (T23): a session is a chat with a goal. Everything shown is read from that
 - `lib/commands.ts` 157: has ChatCommand, resolveModel, recognizeAgent, resolveAgent, parseCommand
 
 **lib/connectors**

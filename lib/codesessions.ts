@@ -92,3 +92,18 @@ export function latestFiles(messages: Msg[]): Workspace | null {
   }
   return files.size ? { title: title || 'Files', files: [...files].map(([path, content]) => ({ path, content })) } : null;
 }
+
+/** A patch that adds the session's files (`git apply`). Only for new projects: there is no original to compare with. */
+export function toPatch(files: { path: string; content: string }[]): string {
+  return files
+    .filter((f) => !/(^\/|\.\.|[\r\n])/.test(f.path))
+    .map((f) => {
+      const lines = f.content.split('\n');
+      const complete = lines.at(-1) === '';
+      if (complete) lines.pop();
+      const head = 'diff --git a/' + f.path + ' b/' + f.path + '\nnew file mode 100644\n';
+      if (!lines.length) return head;
+      return head + '--- /dev/null\n+++ b/' + f.path + '\n@@ -0,0 +1,' + lines.length + ' @@\n' + lines.map((l) => '+' + l).join('\n') + '\n' + (complete ? '' : '\\ No newline at end of file\n');
+    })
+    .join('');
+}
