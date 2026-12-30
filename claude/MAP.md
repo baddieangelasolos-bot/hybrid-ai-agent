@@ -108,7 +108,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `app/api/health/route.ts` 138: has runtime, maxDuration, GET
 
 **app/api/knowledge/read**
-- `app/api/knowledge/read/route.ts` 18: Reads one public web page for the Knowledge library (same safe reader as the chat tool; ne
+- `app/api/knowledge/read/route.ts` 21: Reads one public web page for the Knowledge library (same safe reader as the chat tool; ne
 
 **app/api/mcp**
 - `app/api/mcp/route.ts` 55: Never returns the address itself (it may contain a key): only the host.

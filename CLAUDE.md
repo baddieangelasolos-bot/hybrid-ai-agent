@@ -13,6 +13,7 @@ You are a new Claude taking over the EDITH repo (`baddieangelasolos-bot/hybrid-a
 - Do not `cat` a file over 200 lines; print the part you need. Cut long output (`| head`, `| tail`, `| cut -c1-150`).
 - Test and build output: show only the pass/fail lines. Never print lockfiles, minified files or screenshots you do not need.
 - Read other `claude/` files only when the task needs them: `AUTONOMOUS.md` (recipes), `HANDOVER.md` (state, addresses), `HOW_CLAUDE_WORKS.md` (method).
+- Navigate with `claude/MAP.md`; drop finished, unrelated work from mind and output (owner, 2026-12-31).
 - Commit after each finished item; **push everything together** (owner, 2026-12-29: each push is a deployment). Push early only if the chat may end.
 
 ## What you must keep doing

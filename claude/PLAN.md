@@ -14,4 +14,4 @@ Boxes in `claude/TODO.md` fall in three groups. Do group 1 in order, one commit 
 Install test (T02), real-chat checks (T01, T03, T07), NVIDIA key (T19), Ollama (T20), phone runner and Edith Code (T26-T35), Cloudflare tunnel and skills Worker (T28, T41), new `GITHUB_TOKEN`.
 
 ## 3. Last
-Docs, then the release gate (T44, T45), marking each line verified, not verified or blocked.
+[x] Release check done: `claude/RELEASE.md`.

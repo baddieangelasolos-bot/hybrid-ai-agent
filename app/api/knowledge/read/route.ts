@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAuth } from '@/lib/auth';
 import { guardText } from '@/lib/guard';
 import { readPage } from '@/lib/research/reader';
 
@@ -8,6 +9,8 @@ export const maxDuration = 60;
 
 /** Reads one public web page for the Knowledge library (same safe reader as the chat tool; never gets around logins). */
 export async function POST(req: Request) {
+  const denied = requireAuth(req);
+  if (denied) return denied;
   const b = (await req.json().catch(() => ({}))) as { url?: unknown };
   if (typeof b.url !== 'string' || b.url.length > 500) return NextResponse.json({ ok: false, error: 'Send a web address.' }, { status: 400 });
   const r = await readPage(b.url.trim(), 120_000);
