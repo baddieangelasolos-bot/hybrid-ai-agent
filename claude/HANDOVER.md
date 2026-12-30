@@ -1,6 +1,6 @@
 # Handover (living file: refresh it with `claude/UPDATE_PROTOCOL.md`)
 
-**Last updated: 2026-12-29** (claude folder rebuilt and reviewed). Earlier history: `claude/CHANGELOG.md` and git.
+**Last updated: 2026-12-30** (new pages built; live list is claude/NOW.md).
 
 ## 1. What EDITH is
 - A personal AI assistant web app used from an Android phone: chat, a team of agents, code with live preview, web research, study help, pictures, memory, phone tasks.

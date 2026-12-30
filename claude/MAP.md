@@ -181,7 +181,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 **components**
 - `components/AgentTraceAccordion.tsx` 82: has ToolPartLike, toolNameOf, AgentTraceAccordion
 - `components/AppProviders.tsx` 219: has AppProviders
-- `components/AppShell.tsx` 348: has NavButton, AppShell, PageScroll
+- `components/AppShell.tsx` 351: Listed in this order; a heading appears wherever `group` changes.
 - `components/ApprovalModal.tsx` 124: has ApprovalModal
 - `components/ChatEngine.tsx` 628: has ChatEngine
 - `components/ChatScreen.tsx` 225: has ChatScreen
@@ -195,7 +195,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `components/Markdown.tsx` 175: Small, safe markdown renderer (no HTML injection): code, headings, lists, tables, quotes, 
 - `components/MessageView.tsx` 399: 
 - `components/MultiFileWorkspace.tsx` 126: has buildPreviewDoc, MultiFileWorkspace
-- `components/Notifications.tsx` 75: Notification center store and watcher (T24). Notes stay on this device. Device pop-ups onl
+- `components/Notifications.tsx` 78: Notification center store and watcher (T24). Notes stay on this device. Device pop-ups onl
 - `components/PhoneTaskCard.tsx` 50: has PhoneTaskCard
 - `components/PwaRegister.tsx` 28: Registers the service worker (installable app) and keeps the Android install prompt for Se
 - `components/SettingsUI.tsx` 111: has Section, Row, Toggle, Seg, TextField

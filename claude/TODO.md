@@ -580,3 +580,4 @@ Source: U Phase 12 "Before release", U part 7 checklist, U part K, C 7.3.
 - 2026-12-27 U4: stuck reply fixed (thinking limit, team time limits, status text). Test-proven; live check waiting for browser approval.
 - 2026-12-28 first live testing by the assistant: simple chat OK; team run slow with no game, fix pushed but not verified; GitHub token in app rejected.
 - 2026-12-29 live team test: team card and Preview OK; game start not confirmed.
+- 2026-12-30 T23, T24, T37 built (see claude/NOW.md for limits). T23/T37 not tried with real models or sites.

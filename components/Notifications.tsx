@@ -57,15 +57,18 @@ export function NotificationWatcher() {
   useEffect(() => {
     let stopped = false;
     const check = async () => {
-      const j = await fetch('/api/runner/tasks').then((r) => r.json()).catch(() => null);
+      const res = await fetch('/api/runner/tasks').catch(() => null);
+      // 503 = phone storage is not set up on this server: nothing to watch, stop asking
+      if (res?.status === 503) return clearInterval(timer);
+      const j = await res?.json().catch(() => null);
       if (stopped || !j?.ok || !Array.isArray(j.tasks)) return;
       for (const t of j.tasks) {
         const n = noteFromTask(t, Date.now());
         if (n) notify(n);
       }
     };
+    const timer = setInterval(() => void check(), 30_000);
     void check();
-    const timer = setInterval(check, 30_000);
     return () => {
       stopped = true;
       clearInterval(timer);

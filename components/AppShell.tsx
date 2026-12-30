@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode, Fragment } from 'react';
 import { createPortal } from 'react-dom';
 import ApprovalModal from './ApprovalModal';
 import { useApp, useChatActions, useChatMeta } from './AppProviders';
@@ -11,18 +11,19 @@ import Logo from './Logo';
 import { NotificationWatcher, useNotes } from './Notifications';
 import StorageBanner from './StorageBanner';
 
-const PAGES: { href: string; label: string; hint: string; icon: IconName }[] = [
+// Listed in this order; a heading appears wherever `group` changes.
+const PAGES: { href: string; label: string; hint: string; icon: IconName; group?: string }[] = [
   { href: '/', label: 'Chat', hint: 'Talk to your agents', icon: 'chat' },
   { href: '/history', label: 'History', hint: 'Saved chats and branches', icon: 'history' },
-  { href: '/agents', label: 'Agents', hint: 'Models and fallback order', icon: 'bot' },
-  { href: '/tasks', label: 'Phone tasks', hint: 'Approve, watch and cancel', icon: 'activity' },
   { href: '/notifications', label: 'Notifications', hint: 'Finished, failed and waiting work', icon: 'bell' },
-  { href: '/sessions', label: 'Coding Sessions', hint: 'Goals, files and commits', icon: 'code' },
-  { href: '/browser', label: 'Browser Agent', hint: 'Read public web pages', icon: 'globe' },
-  { href: '/whiteboard', label: 'Whiteboard', hint: 'What EDITH remembers about you', icon: 'edit' },
-  { href: '/knowledge', label: 'Knowledge', hint: 'Your documents, searched in answers', icon: 'book' },
-  { href: '/health', label: 'Health', hint: 'Which models are ready', icon: 'activity' },
-  { href: '/settings', label: 'Settings', hint: 'Profile, memory, connectors', icon: 'gear' },
+  { href: '/agents', label: 'Agents', hint: 'Models and fallback order', icon: 'bot', group: 'Work' },
+  { href: '/sessions', label: 'Coding Sessions', hint: 'Goals, files and commits', icon: 'code', group: 'Work' },
+  { href: '/tasks', label: 'Phone tasks', hint: 'Approve, watch and cancel', icon: 'phone', group: 'Work' },
+  { href: '/browser', label: 'Browser Agent', hint: 'Read public web pages', icon: 'globe', group: 'Work' },
+  { href: '/whiteboard', label: 'Whiteboard', hint: 'What EDITH remembers about you', icon: 'edit', group: 'Your data' },
+  { href: '/knowledge', label: 'Knowledge', hint: 'Your documents, searched in answers', icon: 'book', group: 'Your data' },
+  { href: '/health', label: 'Health', hint: 'Which models are ready', icon: 'activity', group: 'App' },
+  { href: '/settings', label: 'Settings', hint: 'Profile, memory, connectors', icon: 'gear', group: 'App' },
 ];
 
 const NavContext = createContext<{ open: () => void }>({ open: () => undefined });
@@ -228,11 +229,12 @@ function NavPanel({ onNavigate }: { onNavigate: () => void }) {
       </div>
       <div className='scroll-thin min-h-0 flex-1 overflow-y-auto px-3 py-2'>
         <nav aria-label='Pages' className='flex flex-col gap-0.5'>
-          {PAGES.map((t) => {
+          {PAGES.map((t, i) => {
             const active = t.href === '/' ? pathname === '/' : pathname.startsWith(t.href);
             return (
+              <Fragment key={t.href}>
+              {t.group && t.group !== PAGES[i - 1]?.group && <p className='px-3 pb-1 pt-3 text-[11.5px] font-medium text-[color:var(--muted)]'>{t.group}</p>}
               <Link
-                key={t.href}
                 href={t.href}
                 prefetch
                 aria-current={active ? 'page' : undefined}
@@ -247,6 +249,7 @@ function NavPanel({ onNavigate }: { onNavigate: () => void }) {
                 <span>{t.label}</span>
                 {t.href === '/notifications' && unread > 0 && <span className='ml-auto text-[12px] font-semibold' style={{ color: 'var(--accent-text)' }}>{unread}</span>}
               </Link>
+              </Fragment>
             );
           })}
         </nav>
