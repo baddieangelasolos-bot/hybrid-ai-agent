@@ -30,7 +30,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 <!-- FILES:START -->
 
 **app/(app)/agents**
-- `app/(app)/agents/page.tsx` 147: has AgentsPage
+- `app/(app)/agents/page.tsx` 155: has AgentsPage
 
 **app/(app)/browser**
 - `app/(app)/browser/page.tsx` 66: has BrowserPage
@@ -54,7 +54,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `app/(app)/page.tsx` 5: has Page
 
 **app/(app)/sessions**
-- `app/(app)/sessions/page.tsx` 84: has SessionsPage
+- `app/(app)/sessions/page.tsx` 96: has SessionsPage
 
 **app/(app)/settings/[section]**
 - `app/(app)/settings/[section]/page.tsx` 286: has SettingsSectionPage
@@ -75,7 +75,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `app/(app)/settings/self-modifier/page.tsx` 215: has SelfModifierPage
 
 **app/(app)/tasks**
-- `app/(app)/tasks/page.tsx` 28: has TasksPage
+- `app/(app)/tasks/page.tsx` 34: has TasksPage
 
 **app/(app)/whiteboard**
 - `app/(app)/whiteboard/page.tsx` 156: has WhiteboardPage
@@ -181,7 +181,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 **components**
 - `components/AgentTraceAccordion.tsx` 82: has ToolPartLike, toolNameOf, AgentTraceAccordion
 - `components/AppProviders.tsx` 219: has AppProviders
-- `components/AppShell.tsx` 351: Listed in this order; a heading appears wherever `group` changes.
+- `components/AppShell.tsx` 350: Listed in this order; a heading appears wherever `group` changes.
 - `components/ApprovalModal.tsx` 124: has ApprovalModal
 - `components/ChatEngine.tsx` 628: has ChatEngine
 - `components/ChatScreen.tsx` 225: has ChatScreen
@@ -231,7 +231,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `lib/cli/server.ts` 57: T31: the server side of the Edith Code terminal. The server only DECLARES tools (no execut
 
 **lib**
-- `lib/codesessions.ts` 70: Coding Sessions (T23): a session is a chat with a goal. Everything shown is read from that
+- `lib/codesessions.ts` 75: Coding Sessions (T23): a session is a chat with a goal. Everything shown is read from that
 - `lib/commands.ts` 157: has ChatCommand, resolveModel, recognizeAgent, resolveAgent, parseCommand
 
 **lib/connectors**

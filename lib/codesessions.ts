@@ -1,4 +1,5 @@
 // Coding Sessions (T23): a session is a chat with a goal. Everything shown is read from that chat's tool results.
+/** `repo` is set when the session works on the app's own repository (GITHUB_REPO); empty = a new project. */
 export interface CodeSession { id: string; goal: string; repo: string; createdAt: number }
 export const SESSIONS_KEY = 'codesessions';
 export type Stage = 'planning' | 'proposed' | 'pushed';
@@ -65,6 +66,10 @@ export function report(s: CodeSession, sum: Summary): string {
   ].join('\n');
 }
 
-export function firstMessage(goal: string, repo: string): string {
-  return 'Coding session. Goal: ' + goal + (repo ? '\nRepository: ' + repo : '') + '\nInspect first, show a short plan with the files you will touch, then make small changes. Do not push without my approval.';
+export function firstMessage(goal: string, existing: boolean): string {
+  return existing
+    ? 'Coding session. Goal: ' + goal + '\nThis is about the existing code in my repository. Read the files you need, show a short plan, then make small changes. Do not push without my approval.'
+    : 'Coding session. Goal: ' + goal + '\nThis is a new project: build it from scratch and do not open any repository. Give a short plan, then the files with a Preview.';
 }
+
+export const PROGRESS: Record<Stage, number> = { planning: 1, proposed: 2, pushed: 3 };

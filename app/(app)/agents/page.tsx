@@ -50,13 +50,21 @@ export default function AgentsPage() {
   return (
     <PageScroll title='Agents' subtitle='Each agent has its own model fallback chain'>
       <p className='mb-4 px-1 text-[12.5px] leading-snug text-[color:var(--muted)]'>
-        Specialists try <b className='text-[color:var(--ink)]'>Google Gemini 4 Hydrogen</b> first, then the next best model, down the list. The Lead Orchestrator runs on <b className='text-[color:var(--ink)]'>Groq</b> for instant replies. If a model is out of quota, too slow, or retired, the next one answers automatically.
+        Specialists try <b className='text-[color:var(--ink)]'>Google Gemini 4 Hydrogen</b> first, then the next best model, down the list. If a model is out of quota, too slow, or retired, the next one answers automatically.
       </p>
       <Link href='/settings/custom-agents' className='card mb-3 flex items-center gap-3 p-3.5 transition active:bg-[color:var(--hover)]'>
         <span className='grid h-10 w-10 flex-none place-items-center rounded-xl' style={{ background: 'var(--surface-2)' }}><Icon name='plus' size={19} /></span>
         <span className='min-w-0 flex-1'>
           <span className='block text-[15px] font-medium'>Create your own agent</span>
           <span className='block truncate text-xs text-[color:var(--muted)]'>{settings.customAgents.length ? settings.customAgents.length + ' of yours: ' + settings.customAgents.map((c) => c.name).join(', ') : 'Your instructions, your models, your tools'}</span>
+        </span>
+        <Icon name='right' size={16} />
+      </Link>
+      <Link href='/browser' className='card mb-3 flex items-center gap-3 p-3.5 transition active:bg-[color:var(--hover)]'>
+        <span className='grid h-10 w-10 flex-none place-items-center rounded-xl' style={{ background: 'var(--surface-2)' }}><Icon name='globe' size={19} /></span>
+        <span className='min-w-0 flex-1'>
+          <span className='block text-[15px] font-medium'>Browser Agent</span>
+          <span className='block truncate text-xs text-[color:var(--muted)]'>Open and read public web pages</span>
         </span>
         <Icon name='right' size={16} />
       </Link>

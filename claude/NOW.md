@@ -11,6 +11,8 @@ Keep it under 4 KB. Before starting an item mark it `[~]`; when it is tested and
 - [x] N6 Lead fallback: a fast model (Gemini Flash-Lite) now comes before slow Gemma. Cause read from the code, not from live logs: check the Health page if it is still slow
 - [~] N7 Redesign: sidebar grouped. Settings, Health and History reviewed and left as they are; wait for the owner to name a screen that looks wrong
 
+- [x] N8 From owner screenshots (2026-12-30): Coder stays out of the repo for new projects; Coding Sessions dashboard; Phone tasks header; Browser Agent moved under Agents. Not tried with a real model
+
 ## Waiting for the owner
 - New `GITHUB_TOKEN` in Vercel, then redeploy (in-app repo tools fail with 401).
 - Phone setup (`runner/README.md`): T26-T35 have never run on a phone.

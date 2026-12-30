@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import { PageScroll } from '@/components/AppShell';
 import { PhoneTaskCard } from '@/components/PhoneTaskCard';
 
 interface Row { taskId: string; command: string; actionSummary?: string; summary?: string }
@@ -17,12 +18,17 @@ export default function TasksPage() {
     return () => clearInterval(t);
   }, [load]);
   return (
-    <div className='mx-auto w-full max-w-2xl overflow-y-auto p-4'>
-      <h1 className='mb-3 text-lg font-semibold'>Phone tasks</h1>
+    <PageScroll title='Phone tasks' subtitle='Commands EDITH asks to run on your phone'>
       {problem && <p className='text-sm text-[color:var(--bad)]'>{problem}</p>}
       {!rows && !problem && <p className='text-sm text-[color:var(--muted)]'>Loading…</p>}
-      {rows?.length === 0 && <p className='text-sm text-[color:var(--muted)]'>No tasks yet. Ask the Coder agent to run something on your phone.</p>}
+      {rows?.length === 0 && (
+        <section className='card p-3.5 text-[13.5px]'>
+          <p>Nothing here yet. EDITH can run a command on your own phone, and it waits on this page for your approval first.</p>
+          <p className='mt-2 text-[color:var(--muted)]'>It only works after a one-time setup: a small program (the runner) running in Termux on the phone. Without that, you can ignore this page.</p>
+          <a className='chip mt-3 inline-block' href='https://github.com/baddieangelasolos-bot/hybrid-ai-agent/blob/main/runner/README.md' target='_blank' rel='noreferrer'>Setup steps</a>
+        </section>
+      )}
       {rows?.map((r) => <PhoneTaskCard key={r.taskId} taskId={r.taskId} command={r.command} summary={r.actionSummary ?? r.summary ?? 'Command'} />)}
-    </div>
+    </PageScroll>
   );
 }

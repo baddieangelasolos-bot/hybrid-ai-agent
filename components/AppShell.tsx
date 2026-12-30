@@ -19,7 +19,6 @@ const PAGES: { href: string; label: string; hint: string; icon: IconName; group?
   { href: '/agents', label: 'Agents', hint: 'Models and fallback order', icon: 'bot', group: 'Work' },
   { href: '/sessions', label: 'Coding Sessions', hint: 'Goals, files and commits', icon: 'code', group: 'Work' },
   { href: '/tasks', label: 'Phone tasks', hint: 'Approve, watch and cancel', icon: 'phone', group: 'Work' },
-  { href: '/browser', label: 'Browser Agent', hint: 'Read public web pages', icon: 'globe', group: 'Work' },
   { href: '/whiteboard', label: 'Whiteboard', hint: 'What EDITH remembers about you', icon: 'edit', group: 'Your data' },
   { href: '/knowledge', label: 'Knowledge', hint: 'Your documents, searched in answers', icon: 'book', group: 'Your data' },
   { href: '/health', label: 'Health', hint: 'Which models are ready', icon: 'activity', group: 'App' },

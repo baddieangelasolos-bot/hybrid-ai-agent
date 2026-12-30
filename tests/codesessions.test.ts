@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { report, summarize } from '../lib/codesessions';
+import { firstMessage, report, summarize } from '../lib/codesessions';
 
 const msg = (...parts: unknown[]) => ({ role: 'assistant', parts });
 
@@ -19,4 +19,9 @@ test('proposed files and a real push move the stage; failures do not', () => {
 
 test('user text is never read as a tool step', () => {
   assert.equal(summarize([{ role: 'user', parts: [{ type: 'tool-pushToGitHubRepo' }] }]).steps.length, 0);
+});
+
+test('a new project never sends the agent to a repository', () => {
+  assert.match(firstMessage('a game', false), /do not open any repository/);
+  assert.match(firstMessage('fix login', true), /existing code in my repository/);
 });
