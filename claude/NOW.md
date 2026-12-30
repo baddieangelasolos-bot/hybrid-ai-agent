@@ -13,6 +13,8 @@ Keep it under 4 KB. Before starting an item mark it `[~]`; when it is tested and
 
 - [x] N8 From owner screenshots (2026-12-30): Coder stays out of the repo for new projects; Coding Sessions dashboard; Phone tasks header; Browser Agent moved under Agents. Not tried with a real model
 
+- [x] N9 Coding session control panel (claude/PLAN.md). Result tab not tried with real files
+
 ## Waiting for the owner
 - New `GITHUB_TOKEN` in Vercel, then redeploy (in-app repo tools fail with 401).
 - Phone setup (`runner/README.md`): T26-T35 have never run on a phone.

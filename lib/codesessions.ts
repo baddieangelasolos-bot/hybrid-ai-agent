@@ -73,3 +73,22 @@ export function firstMessage(goal: string, existing: boolean): string {
 }
 
 export const PROGRESS: Record<Stage, number> = { planning: 1, proposed: 2, pushed: 3 };
+
+export interface Workspace { title: string; files: { path: string; content: string }[] }
+
+/** The newest version of every file the session made, for the Result tab. */
+export function latestFiles(messages: Msg[]): Workspace | null {
+  const files = new Map<string, string>();
+  let title = '';
+  for (const m of messages) {
+    if (m.role !== 'assistant' || !Array.isArray(m.parts)) continue;
+    for (const p of m.parts as Part[]) {
+      if (p.type !== 'tool-renderMultiFileWorkspace' || p.state !== 'output-available') continue;
+      const out = p.output as { title?: unknown; files?: unknown } | undefined;
+      if (!Array.isArray(out?.files)) continue;
+      title = String(out?.title ?? title);
+      for (const f of out.files as { path?: unknown; content?: unknown }[]) if (typeof f?.path === 'string' && typeof f.content === 'string') files.set(f.path, f.content);
+    }
+  }
+  return files.size ? { title: title || 'Files', files: [...files].map(([path, content]) => ({ path, content })) } : null;
+}

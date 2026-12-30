@@ -314,6 +314,7 @@ export default function ChatEngine({ children, facts, saveMemory }: { children: 
   }, [messages, incognito, app]);
 
   /* ---------- thread actions ---------- */
+  const [pendingTick, setPendingTick] = useState(0);
   const pendingFirst = useRef<{ id: string; text: string; agent?: AgentKey } | null>(null);
 
   const newChat = useCallback(
@@ -334,8 +335,11 @@ export default function ChatEngine({ children, facts, saveMemory }: { children: 
   );
 
   const openThread = useCallback(
-    async (id: string) => {
+    async (id: string, then?: { text: string; agent?: AgentKey }) => {
       chat.stop();
+      // `then` is sent by the pendingFirst effect; the tick runs it when this chat is already open
+      pendingFirst.current = then ? { id, ...then } : null;
+      if (then && chat.id === id) return setPendingTick((n) => n + 1);
       const msgs = await loadThread(id);
       // Tool results in a reopened chat already happened. Mark them handled so they are not applied again.
       for (const m of msgs) for (const p of m.parts as unknown as PartLike[]) if (p.toolCallId) handled.current.add(String(p.toolCallId));
@@ -449,7 +453,7 @@ export default function ChatEngine({ children, facts, saveMemory }: { children: 
     if (!p || p.id !== chat.id) return;
     pendingFirst.current = null;
     void send(p.text, undefined, { agent: p.agent });
-  }, [chat.id, send]);
+  }, [chat.id, send, pendingTick]);
 
   const edit = useCallback(
     async (messageId: string, text: string) => {

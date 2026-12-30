@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { firstMessage, report, summarize } from '../lib/codesessions';
+import { firstMessage, latestFiles, report, summarize } from '../lib/codesessions';
 
 const msg = (...parts: unknown[]) => ({ role: 'assistant', parts });
 
@@ -24,4 +24,10 @@ test('user text is never read as a tool step', () => {
 test('a new project never sends the agent to a repository', () => {
   assert.match(firstMessage('a game', false), /do not open any repository/);
   assert.match(firstMessage('fix login', true), /existing code in my repository/);
+});
+
+test('the newest version of each file wins', () => {
+  const run = (content: string) => msg({ type: 'tool-renderMultiFileWorkspace', state: 'output-available', output: { title: 'g', files: [{ path: 'a', content }] } });
+  assert.deepEqual(latestFiles([run('1'), run('2')])?.files, [{ path: 'a', content: '2' }]);
+  assert.equal(latestFiles([]), null);
 });

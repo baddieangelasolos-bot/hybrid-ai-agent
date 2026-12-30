@@ -2,15 +2,15 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { PageScroll } from '@/components/AppShell';
-import { useChatActions, useChatMeta } from '@/components/AppProviders';
-import { SESSIONS_KEY, PROGRESS, firstMessage, report, summarize, type CodeSession, type Summary } from '@/lib/codesessions';
+import SessionPanel, { StageBar } from '@/components/SessionPanel';
+import { useChatActions } from '@/components/AppProviders';
+import { SESSIONS_KEY, firstMessage, report, summarize, type CodeSession, type Summary } from '@/lib/codesessions';
 import { storage } from '@/lib/storage';
 import { loadThread, newId } from '@/lib/threads';
 
 export default function SessionsPage() {
   const router = useRouter();
   const actions = useChatActions();
-  const { threads } = useChatMeta();
   const [list, setList] = useState<CodeSession[] | null>(null);
   const [goal, setGoal] = useState('');
   const [existing, setExisting] = useState(false);
@@ -49,6 +49,21 @@ export default function SessionsPage() {
     URL.revokeObjectURL(url);
   }
 
+  const current = list?.find((x) => x.id === open);
+  if (current) {
+    return (
+      <PageScroll title='Session' subtitle='Result, steps and controls'>
+        <SessionPanel
+          session={current}
+          onBack={() => setOpen(null)}
+          onReport={(sum) => exportReport(current, sum)}
+          onChat={() => { void actions.openThread(current.id); router.push('/'); }}
+          onSend={(text) => { void actions.openThread(current.id, { text, agent: 'coder' }); router.push('/'); }}
+        />
+      </PageScroll>
+    );
+  }
+
   return (
     <PageScroll title='Coding Sessions' subtitle='A chat with a goal, its files and its commits'>
       <div className='mb-3 grid grid-cols-3 gap-2 text-center'>
@@ -68,24 +83,17 @@ export default function SessionsPage() {
       </section>
       {list?.length === 0 && <p className='text-sm text-[color:var(--muted)]'>No sessions yet.</p>}
       {list?.map((s) => {
-        const saved = threads.some((t) => t.id === s.id);
         const sum = sums[s.id];
-        const step = sum ? PROGRESS[sum.stage] : 1;
         const last = sum?.steps.at(-1);
         return (
           <section key={s.id} className='card mb-2 p-3 text-[13px]'>
             <p className='text-sm font-medium'>{s.goal}</p>
             <p className='mt-0.5 text-[12px] text-[color:var(--muted)]'>{(s.repo ? 'My repository' : 'New project') + ' · ' + new Date(s.createdAt).toLocaleDateString()}</p>
-            <div className='mt-2 flex gap-1' role='img' aria-label={'Stage: ' + (sum?.stage ?? 'planning')}>
-              {[1, 2, 3].map((n) => <span key={n} className='h-1.5 flex-1 rounded-full' style={{ background: n <= step ? 'var(--accent)' : 'var(--surface-2)' }} />)}
-            </div>
+            <div className='mt-2'><StageBar stage={sum?.stage ?? 'planning'} /></div>
             <p className='mt-1.5'><strong>{sum?.stage ?? 'planning'}</strong> · {sum?.files.length ?? 0} file(s) · {sum?.commits ?? 0} commit(s)</p>
             {last && <p className='mt-0.5 truncate text-[color:var(--muted)]'>Last: {last.text}</p>}
-            {open === s.id && sum && <ul className='mt-2'>{sum.steps.slice(-20).map((x, i) => <li key={i} className='truncate' style={x.ok ? undefined : { color: 'var(--muted)' }}>{(x.ok ? '✓ ' : '· ') + x.text}</li>)}</ul>}
             <div className='mt-2 flex flex-wrap gap-2'>
-              {saved && <button className='chip' onClick={() => { void actions.openThread(s.id); router.push('/'); }}>Open chat</button>}
-              {sum && sum.steps.length > 0 && <button className='chip' aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>Steps</button>}
-              {sum && <button className='chip' onClick={() => exportReport(s, sum)}>Report</button>}
+              <button className='chip' onClick={() => setOpen(s.id)}>Open panel</button>
               <button className='chip' onClick={() => save(list.filter((x) => x.id !== s.id))}>Remove</button>
             </div>
           </section>
