@@ -165,6 +165,14 @@ function MemorySection() {
         </div>
         <Row label='Storage' hint='Where chats, memory and profile are kept right now'><StoragePill /></Row>
       </Section>
+      <Section title='What is stored where'>
+        <ul className='flex flex-col gap-1.5 p-3.5 text-[13px]'>
+          <li><b>Chats and saved facts:</b> on this device, and in your Drive folder when Drive is connected. Incognito chats are not saved.</li>
+          <li><b>Notifications and quiet hours:</b> this device only.</li>
+          <li><b>Phone tasks:</b> on the server, in the app&apos;s database.</li>
+          <li><b>Export file:</b> holds chats and saved facts only.</li>
+        </ul>
+      </Section>
     </>
   );
 }

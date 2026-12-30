@@ -57,7 +57,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `app/(app)/sessions/page.tsx` 104: has SessionsPage
 
 **app/(app)/settings/[section]**
-- `app/(app)/settings/[section]/page.tsx` 286: has SettingsSectionPage
+- `app/(app)/settings/[section]/page.tsx` 294: has SettingsSectionPage
 
 **app/(app)/settings/commands**
 - `app/(app)/settings/commands/page.tsx` 135: has CommandsPage

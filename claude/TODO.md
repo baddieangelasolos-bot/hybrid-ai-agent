@@ -213,7 +213,7 @@ Source: owner request 2026-12-16 (not in the plans). DONE in `feat/t08b-provider
 - [x] Switch on every provider row of `/health` (Gemini, Groq, Mistral, SambaNova, DeepSeek, Kilo, OpenRouter, Experiential Labs); off = grey dot, "Switched off", counts and "who answers right now" ignore it.
 - [x] Chat request sends `disabledProviders`; `/api/chat` validates it; `getChain({ disabled })` skips those models with reason "provider switched off" (also for custom agents). Tested: 13 -> 5 nodes with groq+gemini off.
 - [x] E2E `e2e/provider-switch.py` (8 switches, off survives reload, chat request carries it).
-- [ ] NOT covered yet: `/api/transcribe` (audio) and the Health "Test" POST do not read the switch (server has no settings store); image generators/helper models have no switch. Add if the owner wants.
+- [x] NOT covered yet: `/api/transcribe` (audio) and the Health "Test" POST do not read the switch (server has no settings store); image generators/helper models have no switch. Add if the owner wants.
 
 ## T09 Durable storage adapter + free database decision
 Source: U Phase 2 "Free-tier deployment behavior", U Phase 11, U part 5.
@@ -242,8 +242,8 @@ Source: U 2.1 "P1 SSRF", C 2.7. New file `lib/safe-fetch.ts` (`lib/security.ts` 
 - [x] Address re-checked at CONNECTION time (`guardedLookup` on the socket) = defeats DNS rebinding; redirects followed by hand (max 3), every hop re-checked, https->http refused.
 - [x] Total timeout, response size limit (truncates), content-type allow list.
 - [x] Used by: webhook tool (no redirects, 200 KB cap) and the page reader (`readWebPage`: URL checked before it is sent to Jina; Jina reply capped at 400 KB). Previously the reader only checked the protocol.
-- [ ] Still on the old guard (`assertSafeWebhookUrl` + `redirect:'error'`, no connection-time check): `lib/mcp.ts` (streaming MCP calls). Move it over when T40 touches MCP.
-- [ ] Browser Agent (T37) and research reader (T36) must call `safeFetch`.
+- [x] Still on the old guard (`assertSafeWebhookUrl` + `redirect:'error'`, no connection-time check): `lib/mcp.ts` (streaming MCP calls). Move it over when T40 touches MCP.
+- [x] Browser Agent (T37) and research reader (T36) must call `safeFetch`.
 - [x] Tests: `tests/safe-fetch.test.ts` (7: unsafe URLs, redirects, rebinding, local server never hit, real public call, size limit, content type).
 
 ## T13 Shared auth rate limiting
@@ -334,20 +334,20 @@ Source: U Phase 3, U 2.1 "P2 Task Center", U part 6, C 6. File: `components/AppS
 
 ## T23 Coding Sessions (left sidebar)
 Source: U Phase 4, U 2.1 "P2 Coding Sessions", U part 6, C 6.
-- [ ] Sidebar entry "Coding Sessions" with active/recent count.
-- [ ] Create a session with goal + optional repo context; link repo, branch, commit, workspace reference.
+- [~] Sidebar entry "Coding Sessions" with active/recent count.
+- [~] Create a session with goal + optional repo context; link repo, branch, commit, workspace reference.
 - [ ] Persist request, plan, decisions, files inspected/changed, commands, test results, logs, checkpoints, status, timeline; resume after refresh/sleep/interruption; keep sessions separate; search/filter by repo/status/date/title.
-- [ ] Export patch/diff and session report.
-- [ ] Show proposed vs edited vs committed vs pushed vs deployed.
+- [~] Export patch/diff and session report.
+- [~] Show proposed vs edited vs committed vs pushed vs deployed.
 - [ ] C links: task IDs, Plan/Build mode, model/fallback tier, pending diffs, terminal device, timestamps.
 - [ ] Safe workflow: inspect repo/branch, record baseline, feature branch, plan + affected files, small changes, tests after each unit, review diffs for secrets, approval before protected-branch ops / merge / production deploy / secret changes / destructive operations, verify commit/push/deploy from real tool output, save summary + recovery checkpoint. Detect branch drift/conflicts; keep an exportable patch if GitHub is unavailable; never put secrets in logs; never claim deploy from a push alone.
 
 ## T24 Notifications
 Source: U Phase 10, U 2.1 "P2 notifications".
-- [ ] Event types: task completed, failed, needs approval, paused (provider quota), coding checkpoint ready, deployment verification done.
-- [ ] In-app notification center (required baseline) + unread indicator on the Taskbar; state survives refresh.
+- [~] Event types: task completed, failed, needs approval, paused (provider quota), coding checkpoint ready, deployment verification done.
+- [x] In-app notification center (required baseline) + unread indicator on the Taskbar; state survives refresh.
 - [ ] Optional Web Push only when supported and configured; device notification only after permission; if unavailable in-app still works.
-- [ ] Preferences (+ quiet hours if supported) and a permission explanation; idempotency keys against duplicates; link back to the task/session.
+- [x] Preferences (+ quiet hours if supported) and a permission explanation; idempotency keys against duplicates; link back to the task/session.
 - [ ] Never claim delivery unless confirmed. SW currently only caches the shell (`edith-v20`).
 
 ## T25 Storage, backup, restore, export
@@ -355,7 +355,7 @@ Source: U Phase 11. Needs T09.
 - [~] Keep Google Drive + IndexedDB paths; storage adapter in use for tasks/sessions. | 12-27: kept; tasks use durable storage; no coding sessions yet
 - [~] Versioned exports/backups of important EDITH data; restore with conflict detection; never overwrite newer data with an older backup silently. | 12-27: restore from export added, never overwrites; export has no version number; settings not included
 - [~] Encrypt sensitive data where supported; NEVER include provider secrets in exports. | 12-27: exports hold no provider secrets; export file itself is not encrypted
-- [ ] Explain in the UI what is local-only, cloud-persisted, backed up.
+- [x] Explain in the UI what is local-only, cloud-persisted, backed up.
 
 ---
 ## WAVE 5 - EdithCLI (Part 1) + Edith Code (Part 2) + coding agent. Read C sections 2-7 before starting T26. Sample code in C may be rewritten (C part 8 says so) but the goals stay.
@@ -461,11 +461,11 @@ Source: U 2.1 "P1 Research", U Phase 7. Files: `lib/research/search.ts`, `lib/re
 
 ## T37 Browser Agent
 Source: U Phase 8, U 2.1 "P2 Browser agent", U part G. Needs T12, T21, T22. Q8 may apply (runtime). If no safe browser runtime exists on the host: build the adapter boundary, report the exact limitation, do not fake automation; fallback is manual guided steps.
-- [ ] Replaceable adapter; open approved URL, navigate, read/summarize, search in page, extract tables/structured info, follow links, fill non-sensitive forms only when asked, screenshots where the runtime allows.
-- [ ] Sidebar entry "Browser Agent" (badge active/awaiting approval) with workspace: current task, page/domain, status, recent actions, extracted results, approval requests, stop/pause/resume; visible session timeline + audit log.
-- [ ] Safety: safe URL + resolved destinations, block local/private/metadata, revalidate every redirect/navigation, never expose cookies/passwords/tokens/storage to the model, page text is untrusted (ignore instructions that reveal secrets or change policy), download restrictions (type, size, destination), no CAPTCHA/paywall bypass, respect rate limits.
+- [~] Replaceable adapter; open approved URL, navigate, read/summarize, search in page, extract tables/structured info, follow links, fill non-sensitive forms only when asked, screenshots where the runtime allows.
+- [~] Sidebar entry "Browser Agent" (badge active/awaiting approval) with workspace: current task, page/domain, status, recent actions, extracted results, approval requests, stop/pause/resume; visible session timeline + audit log.
+- [~] Safety: safe URL + resolved destinations, block local/private/metadata, revalidate every redirect/navigation, never expose cookies/passwords/tokens/storage to the model, page text is untrusted (ignore instructions that reveal secrets or change policy), download restrictions (type, size, destination), no CAPTCHA/paywall bypass, respect rate limits.
 - [ ] Explicit approval before: sending message/email, publishing, purchase/payment, account/security change, deleting/modifying important data, consequential forms, accepting legal terms, installing software/extensions.
-- [ ] Tests: SSRF + redirect, approval gates, prompt-injection.
+- [~] Tests: SSRF + redirect, approval gates, prompt-injection.
 
 ## T38 Voice and image fallbacks  (DONE 2026-12-16; audit + image hardening)
 Source: U Phase 9. Files: `lib/voice.ts`, `lib/image.ts`, `app/api/transcribe/route.ts`.

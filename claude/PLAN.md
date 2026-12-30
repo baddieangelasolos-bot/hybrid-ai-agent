@@ -1,12 +1,17 @@
-# PLAN: Coding Sessions control panel (2026-12-30)
+# PLAN: finishing the open work (2026-12-30)
 
-**Problem:** a session was only a card. You could not see or try the result, or steer the work, without hunting through the chat.
+Boxes in `claude/TODO.md` fall in three groups. Do group 1 in order, one commit each.
 
-**Design:** list (totals, progress) → tap "Open panel" → one screen:
-1. Header: goal, stage bar, files and commits.
-2. Tabs: **Result** (files + Preview), **Steps** (what the agent did).
-3. Controls: Continue, Review, "Change something" box, Open chat, Report, Back.
+## 1. Can be built and tested here
+1. [x] Settings: say what is stored where (T25).
+2. [ ] Retry only passing failures in the task engine, with a limit (T21).
+3. [ ] Coding Sessions: export changes as a patch; session count in the sidebar (T23).
+4. [ ] Automatic chat summaries for memory (T39).
+5. [ ] Look at every page in light and high contrast, fix what breaks (T04, T43).
+6. [ ] Re-check free models and remove dead ids (T18, needs web search).
 
-Everything is read from the session's chat; controls send a message into that chat (Coder agent). No new storage.
+## 2. Needs the owner (phone, account, key or a real chat)
+Install test (T02), real-chat checks (T01, T03, T07), NVIDIA key (T19), Ollama (T20), phone runner and Edith Code (T26-T35), Cloudflare tunnel and skills Worker (T28, T41), new `GITHUB_TOKEN`.
 
-**Later, not built:** live progress while the reply streams, stop button in the panel, rename/duplicate, per-session model choice.
+## 3. Last
+Docs, then the release gate (T44, T45), marking each line verified, not verified or blocked.
