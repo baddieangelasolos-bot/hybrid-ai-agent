@@ -318,7 +318,7 @@ Source: U 2.1 "P0 task engine", U Phase 2, C 2.5 (durable task record), C 7.1. N
 - [~] Task record: id, owner id, type, title, original request, plan/phase, status, progress (only if real), current step text, created/updated/started/completed times, last heartbeat, lease owner + expiry, retry count + next retry, checkpoint data, approval requirements + history, result summary + output refs, error category + safe message, idempotency key. C fields too: `conversationId`, `originatingMessageId`, `deviceId`, `surface` (`edith_app` | `edith_code`), `workspaceId`, `approvalId`, `estimatedDurationSeconds`, `actualDurationSeconds`, `currentPhase`, `lastProgressMessage`, `resultArtifactIds`, `finalAssistantMessageId`. | 12-26: command tasks only
 - [x] Append-only `TaskEvent` timeline (not only latest status).
 - [~] Separate task creation from task execution; leases + heartbeats to recover abandoned tasks; checkpoints after meaningful steps. | 12-26: no leases or checkpoints
-- [ ] Retry only transient failures (exponential backoff + jitter), max retry policy, dead-letter/failed state; pause, resume, cancel, manual retry.
+- [~] Retry only transient failures (exponential backoff + jitter), max retry policy, dead-letter/failed state; pause, resume, cancel, manual retry.
 - [x] Idempotency; never retry a consequential action without checking it already happened.
 - [~] Structured, secret-redacted logs; per-user concurrency/resource limits; replaceable queue/db adapter. | 12-26: redaction only, no per-user limits
 - [ ] Foreground worker or manual "Resume pending tasks" when scheduled background execution is unavailable (needs owner's yes for Upstash/Vercel cron if used). Do not promise background execution the host cannot guarantee.

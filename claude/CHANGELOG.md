@@ -9,3 +9,4 @@
 - 2026-12-30: owner feedback: Coder no longer reads the repo for new projects and tries Gemma later; Coding Sessions dashboard (repository field removed, it did nothing); Phone tasks got its menu button; Browser Agent moved to the Agents page.
 - 2026-12-30: Coding Sessions control panel: result preview, steps, Continue, Review and change box (claude/PLAN.md).
 - 2026-12-30: settings explain what is stored where; session count in the sidebar; claude/PLAN.md lists the remaining work.
+- 2026-12-30: sending a phone command retries when no readable answer came back (same idempotency key, so it cannot run twice).

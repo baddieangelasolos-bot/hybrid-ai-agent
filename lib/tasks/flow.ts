@@ -25,6 +25,19 @@ export async function denyTask(store: TaskStore, taskId: string, userId: string)
 }
 
 /**
+ * Sends again only when no readable answer came back (offline or garbled). Safe because the runner checks the
+ * idempotency key first: a job it already has is returned, not run twice. A refusal is never retried.
+ */
+export async function submitWithRetry<T extends { ok: boolean; code?: string }>(send: () => Promise<T>, sleep = (ms: number) => new Promise((r) => setTimeout(r, ms)), attempts = 3): Promise<T> {
+  let result = await send();
+  for (let n = 1; n < attempts && !result.ok && (result.code === 'BRIDGE_OFFLINE' || result.code === 'BAD_ANSWER'); n++) {
+    await sleep(500 * 2 ** (n - 1) + Math.random() * 250);
+    result = await send();
+  }
+  return result;
+}
+
+/**
  * The owner pressed Approve: sign an approval for exactly this task, send it to the runner, and record what happened.
  * Nothing is sent unless the task is still waiting for approval and the runner answered a status check first.
  */
@@ -45,7 +58,7 @@ export async function approveAndDispatch(deps: { store: TaskStore; runner: Runne
   const ok = await store.transition(taskId, 'approved', { approvalId: approval.approvalId, approvalExpiresAt: approval.expiresAt }, 'owner_approved');
   if (!ok.ok) return ok;
 
-  const sent = await runner.submit({ command: task.command, cwd: task.cwd, timeoutMs: task.timeoutMs, idempotencyKey: taskId, approval });
+  const sent = await submitWithRetry(() => runner.submit({ command: task.command, cwd: task.cwd, timeoutMs: task.timeoutMs, idempotencyKey: taskId, approval }));
   if (!sent.ok) {
     // no readable answer: the job may be running, so never call it failed
     const to = sent.code === 'BRIDGE_OFFLINE' || sent.code === 'BAD_ANSWER' ? 'unknown' : 'failed';
