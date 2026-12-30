@@ -195,10 +195,3 @@ export async function assertSafeWebhookUrl(raw: string): Promise<URL> {
   return url;
 }
 
-export function slugId(input: string): string {
-  return input
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .slice(0, 30);
-}

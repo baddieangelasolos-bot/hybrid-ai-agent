@@ -221,7 +221,6 @@ export interface Discovered {
   error?: string;
 }
 const CACHE = new Map<string, { at: number; ok: boolean; tools: McpToolInfo[]; error?: string }>();
-export const clearMcpCache = () => CACHE.clear();
 
 /** Lists every server's tools in parallel. Results are cached for 5 minutes (failures for 1 minute) so chats stay fast. */
 export async function discoverMcp(servers: McpServerCfg[], opts: { ttlMs?: number; timeoutMs?: number; force?: boolean } = {}): Promise<Discovered[]> {

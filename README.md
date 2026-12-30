@@ -127,6 +127,11 @@ Facts have categories (preference, about you, project, decision, summary, tempor
 
 Sidebar > Knowledge: paste text, add a text file or a web page. EDITH searches them for every answer and cites the passages it used ([1], [2]). Search is keywords plus meaning (free embeddings from `GEMINI_API_KEY`, else `MISTRAL_API_KEY`, else `NVIDIA_API_KEY`; with none, keywords only). Documents stay on your device and your Drive backup. Optional skills: `skills/` folder and `workers/skills/` (Cloudflare Worker, see its README).
 
+### Notifications, Coding Sessions, Browser Agent
+- **Notifications**: finished, failed and waiting phone tasks, and replies that ended while EDITH was in the background. Kept on this device. Pop-ups need your permission and only work while EDITH is open; there is no server push.
+- **Coding Sessions**: a chat with a goal. Shows its files, commands and commits and exports a report. Deployment is not tracked.
+- **Browser Agent**: reads public web pages (text, links, tables, find). It never clicks, types, signs in or buys.
+
 ## Testing
 - `npm test`: unit and phone-runner tests.
 - `e2e/smoke.py`, `e2e/connectors.py`: browser tests against a local build.

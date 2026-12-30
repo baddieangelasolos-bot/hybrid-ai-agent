@@ -21,8 +21,9 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 | Connectors / MCP / OAuth | `lib/connectors/`, `lib/mcp.ts`, `app/api/mcp/`, `app/api/oauth/`, `components/ConnectorsDrawer.tsx` |
 | Web search, page reading | `lib/research/`, `lib/tools/web.ts` |
 | Memory, whiteboard, knowledge | `lib/memory.ts`, `lib/board.ts`, `lib/rag/` |
+| Notifications, Coding Sessions, Browser Agent | `components/Notifications.tsx`, `lib/notify.ts`, `lib/codesessions.ts`, `lib/research/browse.ts`, `app/(app)/` |
 | Phone tasks, terminal app | `lib/tasks/`, `lib/runner/`, `app/api/runner/`, `app/api/cli/`, `runner/` |
-| Voice, images | `lib/voice.ts`, `lib/image.ts`, `lib/vision.ts`, `app/api/transcribe/` |
+| Voice, images | `lib/voice.ts`, `lib/image.ts`, `lib/files.ts`, `app/api/transcribe/` |
 | Tests | `tests/<area>.test.ts`, `e2e/*.py` (how to run: `claude/AUTONOMOUS.md`) |
 
 ## Every file (written by `claude/tools/map.py`)
@@ -178,7 +179,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `claude/tools/screenshot.py` 23: Phone-size screenshots of a local build, saved to /tmp/shot-*.png. Start the app first:
 
 **components**
-- `components/AgentTraceAccordion.tsx` 106: has ToolPartLike, toolNameOf, ApprovalCard, AgentTraceAccordion
+- `components/AgentTraceAccordion.tsx` 82: has ToolPartLike, toolNameOf, AgentTraceAccordion
 - `components/AppProviders.tsx` 219: has AppProviders
 - `components/AppShell.tsx` 348: has NavButton, AppShell, PageScroll
 - `components/ApprovalModal.tsx` 124: has ApprovalModal
@@ -224,7 +225,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `lib/board.ts` 23: The whiteboard is one plain-text note the user and the agents both edit. Shared by the ser
 - `lib/calc.ts` 111: A small safe calculator. No eval: the input is tokenised and evaluated by a recursive-desc
 - `lib/capabilities.ts` 51: What is really connected right now, read from the server environment (never from the model
-- `lib/catalog.ts` 134: has CatalogStatus, Catalog, loadCatalog, catalogHas, cachedCatalog
+- `lib/catalog.ts` 130: has CatalogStatus, Catalog, loadCatalog, catalogHas, kickCatalogRefresh
 
 **lib/cli**
 - `lib/cli/server.ts` 57: T31: the server side of the Edith Code terminal. The server only DECLARES tools (no execut
@@ -236,7 +237,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 **lib/connectors**
 - `lib/connectors/modes.ts` 57: Connectors Mode (D1, D2, D4): the two mode switches, the per-connection on/off list and th
 - `lib/connectors/permissions.ts` 50: has normalizePermission, strictest, resolvePermissions
-- `lib/connectors/registry.ts` 344: has Category, ConnectMethod, ToolRisk, EnvField, ToolDef
+- `lib/connectors/registry.ts` 340: has Category, ConnectMethod, ToolRisk, EnvField, ToolDef
 
 **lib**
 - `lib/cooldown-sync.ts` 42: T10: model cooldowns shared between serverless instances through durable storage. Memory s
@@ -258,9 +259,9 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `lib/localbrain.ts` 24: Local Brain (D9): your own computer (for example Ollama) as the first model, with cloud mo
 - `lib/logo.ts` 34: EDITH emblem: an open aperture ring with an indicator dot and a glowing core. One SVG stri
 - `lib/markers.ts` 32: Marker text parts (file chips and reply quotes). Plain module: safe on server and client.
-- `lib/mcp.ts` 320: has McpServerCfg, McpToolInfo, McpError, listMcpServers, parseSse
+- `lib/mcp.ts` 319: has McpServerCfg, McpToolInfo, McpError, listMcpServers, parseSse
 - `lib/mcpNames.ts` 7: Names shared by the server (lib/mcp.ts) and the browser (connector screen). No Node-only i
-- `lib/memory.ts` 186: has loadFacts, addFact, updateFact, deleteFact, MEMORY_KINDS
+- `lib/memory.ts` 179: has loadFacts, addFact, updateFact, deleteFact, MEMORY_KINDS
 - `lib/models.ts` 116: has Provider, Tier, ReasoningKind, ModelDef, MODELS
 - `lib/notify.ts` 38: Notification center logic (T24): pure functions, stored on this device by components/Notif
 - `lib/office.ts` 146: Text extraction for Word, Excel and PowerPoint files (the zipped XML formats). No dependen
@@ -295,25 +296,25 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `lib/sdk/delegate-host.ts` 29: Server-side host for the Delegate tool: runs a specialist as a plain, tool-less text consu
 - `lib/sdk/delegate.ts` 50: The Delegate tool (T40, old plan Phase 5 "Lead delegates to specialists"). The Lead Orches
 - `lib/sdk/flow.ts` 219: Small typed workflow engine (T40): the patterns of LangGraph, Mastra and Google ADK, with 
-- `lib/sdk/guard.ts` 84: Guardrails, handoff limits and permission hooks (T40): the patterns of the OpenAI Agents S
+- `lib/sdk/guard.ts` 81: Guardrails, handoff limits and permission hooks (T40): the patterns of the OpenAI Agents S
 - `lib/sdk/pyworker.ts` 67: External Python worker bridge (T40): Pydantic AI, smolagents and CrewAI are Python package
 - `lib/sdk/registry.ts` 83: The 11 SDKs of the Hybrid SDK architecture (T40): what each one is, its license as checked
 - `lib/sdk/structured.ts` 52: Schema-validated output with retries (T40): the Pydantic AI pattern, with Zod. The caller 
 - `lib/sdk/team.ts` 57: Teamwork between agents. The Lead picks up to four specialists. "parallel": each works on 
 
 **lib**
-- `lib/security.ts` 204: Files the AI agent may never modify or delete (auth, secrets handling, CI, OAuth).
+- `lib/security.ts` 197: Files the AI agent may never modify or delete (auth, secrets handling, CI, OAuth).
 - `lib/selfmod.ts` 91: has RepoSource, PinnedRepo, pinnedRepo, SelfModGithubCfg, selfModGithubConfig
 - `lib/settings.ts` 156: has ThemePref, AccentPref, Settings, DEFAULT_SETTINGS, SETTINGS_KEY
 - `lib/shared-throttle.ts` 38: T13: failed logins counted across all instances. Falls back to the in-memory limit in lib/
-- `lib/skills.ts` 48: Agent that handles this command.
-- `lib/skillstore.ts` 116: T41: file-based skills. `skills/<name>.md` in the repo is the source; the Cloudflare Worke
+- `lib/skills.ts` 38: Agent that handles this command.
+- `lib/skillstore.ts` 115: T41: file-based skills. `skills/<name>.md` in the repo is the source; the Cloudflare Worke
 - `lib/storage.ts` 482: has StorageMode, FailureReason, StorageStatus, SaveResult, LoadResult
 
 **lib/tasks**
 - `lib/tasks/api.ts` 106: The logic behind the app/api/runner routes (T29), kept free of Next.js so it can be tested
 - `lib/tasks/flow.ts` 123: The task flow (T21 + T29 logic, no HTTP in here): owner decisions, dispatch to the runner,
-- `lib/tasks/model.ts` 74: Task model and state machine (T21). One place defines which state can follow which, so a l
+- `lib/tasks/model.ts` 73: Task model and state machine (T21). One place defines which state can follow which, so a l
 - `lib/tasks/pairing.ts` 49: The phone pairs itself (`edith pair`): its secrets are stored encrypted in durable storage
 - `lib/tasks/store.ts` 168: Durable task store (T21) on top of DurableStore. Layout (all keys are plain text, values J
 
@@ -340,7 +341,6 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `lib/types.ts` 40: Category: preference, profile, project, decision, summary, working (temporary) or other.
 - `lib/useHealth.ts` 122: has ModelState, ModelStatus, HealthData, ServiceCheck, useModelHealth
 - `lib/vercel.ts` 178: has VercelCfg, vercelConfig, listEnvNames, upsertEnvVars, RedeployResult
-- `lib/vision.ts` 52: has CompressedImage, compressImage
 - `lib/voice.ts` 336: has VoiceOptions, useVoice, SpeakHandlers, speechSupported, cleanForSpeech
 
 **(root)**

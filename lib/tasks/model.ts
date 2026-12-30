@@ -21,7 +21,6 @@ const NEXT: Record<TaskState, TaskState[]> = {
   expired: [],
   timed_out: [],
 };
-export const FINAL_STATES: TaskState[] = TASK_STATES.filter((s) => NEXT[s].length === 0);
 export const isFinal = (s: TaskState) => NEXT[s].length === 0;
 export const canMove = (from: TaskState, to: TaskState) => NEXT[from].includes(to);
 

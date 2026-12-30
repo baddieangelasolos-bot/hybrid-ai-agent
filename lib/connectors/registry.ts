@@ -321,10 +321,6 @@ export function knownEnvNames(): Set<string> {
   return names;
 }
 
-export function getConnector(id: string): ConnectorDef | undefined {
-  return CONNECTORS.find((c) => c.id === id);
-}
-
 export function requiredEnv(def: ConnectorDef): string[] {
   const names = def.fields.filter((f) => !f.optional).map((f) => f.env);
   if (def.id === 'google_drive') names.push('GOOGLE_REFRESH_TOKEN');

@@ -121,10 +121,6 @@ export function catalogHas(provider: Provider, id: string): boolean {
   return c.ids.has(id);
 }
 
-export function cachedCatalog(provider: Provider): Catalog | undefined {
-  return cache.get(provider);
-}
-
 /** Fire-and-forget refresh for chat requests: never delays an answer. */
 export function kickCatalogRefresh(): void {
   for (const p of ['groq', 'gemini', 'kilo', 'mistral', 'deepseek', 'sambanova', 'experimental', 'nvidia'] as Provider[]) {

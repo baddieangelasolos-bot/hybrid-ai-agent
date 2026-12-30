@@ -116,13 +116,6 @@ export function selectFactsForPrompt(facts: MemoryFact[], query: string, opts: {
   return out;
 }
 
-export function factsForPrompt(facts: MemoryFact[], max = 10): string[] {
-  return [...facts]
-    .sort((a, b) => b.ts - a.ts)
-    .slice(0, max)
-    .map((f) => f.fact);
-}
-
 export interface VerifiedSave {
   saved: boolean;
   id?: string;

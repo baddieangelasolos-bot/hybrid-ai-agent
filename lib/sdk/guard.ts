@@ -7,7 +7,6 @@ export type Guardrail = (text: string) => Verdict | Promise<Verdict>;
 
 export const maxLength = (n: number): Guardrail => (t) => (t.length <= n ? { ok: true } : { ok: false, reason: 'Too long (' + t.length + ' characters, the limit is ' + n + ').' });
 export const noSecrets = (): Guardrail => (t) => (redactSecrets(t) === t ? { ok: true } : { ok: false, reason: 'The text looks like it contains a secret.' });
-export const blockPattern = (re: RegExp, reason: string): Guardrail => (t) => (re.test(t) ? { ok: false, reason } : { ok: true });
 
 /** Runs the guardrails in order; the first one that says no wins. A guardrail that throws counts as a no (fail closed). */
 export async function runGuardrails(text: string, guards: Guardrail[]): Promise<Verdict> {
@@ -69,8 +68,6 @@ export function decide(hooks: PermissionHook[], call: ToolCall, fallback: Decisi
 
 /** Plan mode may read but never change anything: every tool in `writers` is denied. */
 export const planModeHook = (writers: string[]): PermissionHook => (c) => (c.mode === 'plan' && writers.includes(c.tool) ? 'deny' : undefined);
-export const denyToolsHook = (tools: string[]): PermissionHook => (c) => (tools.includes(c.tool) ? 'deny' : undefined);
-export const allowToolsHook = (tools: string[]): PermissionHook => (c) => (tools.includes(c.tool) ? 'allow' : undefined);
 /** Deny a tool whose JSON input matches the pattern (for example paths with "..", or ".env"). */
 export const denyInputHook = (tool: string, re: RegExp): PermissionHook => (c) => {
   if (c.tool !== tool) return undefined;

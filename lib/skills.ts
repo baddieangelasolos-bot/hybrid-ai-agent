@@ -27,16 +27,6 @@ export const SKILLS: AgentSkill[] = [
   { id: 'fast', command: '/fast', label: 'Fast', hint: 'Instant short answer', agent: 'quick', prompt: 'Skill FAST: answer in one to three sentences.' },
 ];
 
-export const CLIENT_COMMANDS: { command: string; hint: string }[] = [
-  { command: '/env NAME=value', hint: 'Save an environment variable straight to Vercel (never sent to any AI model)' },
-  { command: '/memory', hint: 'Show saved memory facts' },
-  { command: '/last', hint: 'Switch to your previous chat' },
-  { command: '/primary <model> [agent]', hint: 'Make a model #1 in an agent\'s fallback order' },
-  { command: '/profile', hint: 'Open your profile and learned preferences' },
-  { command: '/incognito', hint: 'Start a private chat that is not saved' },
-  { command: '/clear', hint: 'Start a new chat' },
-];
-
 export function detectSkill(text: string): { skill: AgentSkill | null; cleaned: string } {
   const trimmed = text.trim();
   for (const s of SKILLS) {

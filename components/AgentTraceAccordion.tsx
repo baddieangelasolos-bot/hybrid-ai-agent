@@ -38,30 +38,6 @@ function preview(value: unknown, max = 1400): string {
   return text.length > max ? text.slice(0, max) + '\n... (' + (text.length - max) + ' more characters)' : text;
 }
 
-export function ApprovalCard({ part, onDecision }: { part: ToolPartLike; onDecision: (approvalId: string, approved: boolean) => void }) {
-  if (!part.approval) return null;
-  const approvalId = part.approval.id;
-  const reason = part.approval.requestReason ?? part.approval.reason ?? 'The agent needs your permission.';
-  return (
-    <div className='rounded-xl p-3 text-sm' style={{ border: '1px solid rgba(251,191,36,0.45)', background: 'rgba(251,191,36,0.08)' }} role='alert'>
-      <div className='mb-2 flex items-center gap-2 font-medium text-amber-200'>
-        <Icon name='lock' size={14} />
-        Approval needed: {toolNameOf(part)}
-      </div>
-      <p className='mb-2 text-xs text-amber-100/90'>{reason}</p>
-      <pre className='code scroll-thin mb-3 max-h-48 rounded-lg bg-black/40 p-2 text-[11px]'>{preview(part.input, 2500)}</pre>
-      <div className='flex gap-2'>
-        <button type='button' className='neon-btn rounded-lg px-3.5 py-1.5 text-xs' onClick={() => onDecision(approvalId, true)}>
-          Approve
-        </button>
-        <button type='button' className='ghost-btn rounded-lg px-3.5 py-1.5 text-xs' onClick={() => onDecision(approvalId, false)}>
-          Deny
-        </button>
-      </div>
-    </div>
-  );
-}
-
 export default function AgentTraceAccordion({ parts }: { parts: ToolPartLike[] }) {
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});

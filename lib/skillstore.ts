@@ -53,7 +53,6 @@ export function selectSkills(skills: Skill[], task: string, max = 2): Skill[] {
 // --- loading --------------------------------------------------------------------------------------------------------
 let cache: { at: number; skills: Skill[]; from: string } | null = null;
 const TTL = 10 * 60_000;
-export const resetSkillCache = () => (cache = null);
 
 async function fromGithub(): Promise<Skill[]> {
   const repo = (process.env.GITHUB_REPO || 'baddieangelasolos-bot/hybrid-ai-agent').trim();
