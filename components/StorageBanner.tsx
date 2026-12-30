@@ -13,7 +13,7 @@ export function StoragePill() {
   const drive = s.mode === 'drive';
   return (
     <span
-      className={'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs ' + (drive ? 'text-emerald-300' : 'text-amber-300')}
+      className={'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs ' + (drive ? 'pill-drive text-emerald-300' : 'pill-local text-amber-300')}
       style={{ border: '1px solid ' + (drive ? 'rgba(52,211,153,0.35)' : 'rgba(251,191,36,0.35)'), background: drive ? 'rgba(52,211,153,0.08)' : 'rgba(251,191,36,0.08)' }}
       title={s.message}
     >

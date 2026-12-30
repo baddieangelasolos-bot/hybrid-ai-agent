@@ -153,7 +153,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `app/api/transcribe/route.ts` 85: Speech to text: Groq Whisper first (free, 99 languages), Gemini audio understanding as fal
 
 **app**
-- `app/globals.css` 352: ---------- EDITH design system ----------
+- `app/globals.css` 356: ---------- EDITH design system ----------
 
 **app/icons/[name]**
 - `app/icons/[name]/route.ts` 27: has runtime, GET

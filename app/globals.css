@@ -350,3 +350,7 @@ body {
 [data-contrast='high'] .card, [data-contrast='high'] .glass, [data-contrast='high'] .glass-strong { border-color: var(--line); }
 [data-motion='off'] .neon-btn, [data-motion='off'] .ghost-btn, [data-motion='off'] .starter, [data-motion='off'] .prov-row { transition: none; }
 @media (prefers-reduced-motion: reduce) { .neon-btn, .ghost-btn, .starter, .prov-row, .seg button { transition: none; } }
+
+/* Light theme: the storage pill needs darker text to be readable. */
+html[data-theme="light"] .pill-local { color: #92400e; }
+html[data-theme="light"] .pill-drive { color: #065f46; }
