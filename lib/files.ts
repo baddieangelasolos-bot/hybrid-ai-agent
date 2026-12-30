@@ -1,5 +1,6 @@
 'use client';
 
+import { loadSettingsLocal } from './settings';
 import { FILE_MARK } from './markers';
 
 export { FILE_MARK, REPLY_MARK, isMarkerText, parseFileMark, parseReplyMark, replyTextPart } from './markers';
@@ -69,6 +70,7 @@ export async function transcribeBlob(blob: Blob, language: string): Promise<stri
   const fd = new FormData();
   fd.append('file', blob, (blob as File).name || 'audio.webm');
   fd.append('language', language);
+  fd.append('off', loadSettingsLocal().disabledProviders.join(','));
   const res = await fetch('/api/transcribe', { method: 'POST', body: fd, credentials: 'same-origin' });
   const data = (await res.json().catch(() => ({}))) as { ok?: boolean; text?: string; message?: string };
   if (!res.ok || !data.ok) throw new Error(data.message ?? 'Transcription failed (' + res.status + ').');

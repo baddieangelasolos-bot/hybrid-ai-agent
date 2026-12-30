@@ -149,7 +149,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `app/api/storage/route.ts` 73: has runtime, maxDuration, GET, PUT, DELETE
 
 **app/api/transcribe**
-- `app/api/transcribe/route.ts` 83: Speech to text: Groq Whisper first (free, 99 languages), Gemini audio understanding as fal
+- `app/api/transcribe/route.ts` 85: Speech to text: Groq Whisper first (free, 99 languages), Gemini audio understanding as fal
 
 **app**
 - `app/globals.css` 352: ---------- EDITH design system ----------
@@ -250,7 +250,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `lib/failover-errors.ts` 118: Error kinds and classification for model failover (split out of failover.ts, T05).
 - `lib/failover-ledger.ts` 119: The in-memory cooldown and rate ledger for model failover (split out of failover.ts, T05).
 - `lib/failover.ts` 565: The error and ledger parts live in their own files; everything is still exported from here
-- `lib/files.ts` 141: has AttachKind, Attachment, MAX_PDF_BYTES, MAX_TEXT_CHARS, ACCEPT
+- `lib/files.ts` 143: has AttachKind, Attachment, MAX_PDF_BYTES, MAX_TEXT_CHARS, ACCEPT
 - `lib/guard.ts` 34: has guardText
 - `lib/history.ts` 102: has HistoryOptions, prepareHistory, estimateTokens, historyChars
 - `lib/http.ts` 31: has json, errMsg, requestOrigin, appOrigin
@@ -258,7 +258,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `lib/localbrain.ts` 24: Local Brain (D9): your own computer (for example Ollama) as the first model, with cloud mo
 - `lib/logo.ts` 34: EDITH emblem: an open aperture ring with an indicator dot and a glowing core. One SVG stri
 - `lib/markers.ts` 32: Marker text parts (file chips and reply quotes). Plain module: safe on server and client.
-- `lib/mcp.ts` 343: has McpServerCfg, McpToolInfo, McpError, listMcpServers, parseSse
+- `lib/mcp.ts` 320: has McpServerCfg, McpToolInfo, McpError, listMcpServers, parseSse
 - `lib/mcpNames.ts` 7: Names shared by the server (lib/mcp.ts) and the browser (connector screen). No Node-only i
 - `lib/memory.ts` 186: has loadFacts, addFact, updateFact, deleteFact, MEMORY_KINDS
 - `lib/models.ts` 116: has Provider, Tier, ReasoningKind, ModelDef, MODELS
@@ -289,7 +289,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `lib/runner/protocol.ts` 160: Cloud side of the phone-runner protocol (T27). Signing must match runner/src/util.mjs byte
 
 **lib**
-- `lib/safe-fetch.ts` 138: has SafeFetchOptions, SafeFetchResult, UnsafeUrlError, assertPublicUrl, resolveRedirect
+- `lib/safe-fetch.ts` 139: has SafeFetchOptions, SafeFetchResult, UnsafeUrlError, assertPublicUrl, resolveRedirect
 
 **lib/sdk**
 - `lib/sdk/delegate-host.ts` 29: Server-side host for the Delegate tool: runs a specialist as a plain, tool-less text consu

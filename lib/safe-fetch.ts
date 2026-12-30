@@ -30,6 +30,7 @@ export interface SafeFetchResult {
   contentType: string;
   text: string;
   truncated: boolean;
+  headers?: Record<string, string | string[] | undefined>;
 }
 
 export class UnsafeUrlError extends Error {
@@ -133,6 +134,6 @@ export async function safeFetch(raw: string, opts: SafeFetchOptions = {}, lookup
     }
     const contentType = String(r.headers['content-type'] ?? '').toLowerCase();
     if (o.contentTypes?.length && !o.contentTypes.some((p) => contentType.startsWith(p))) throw new UnsafeUrlError('Unexpected content type: ' + (contentType || 'none') + '.');
-    return { ok: r.status >= 200 && r.status < 300, status: r.status, url: url.toString(), contentType, text: r.text, truncated: r.truncated };
+    return { ok: r.status >= 200 && r.status < 300, status: r.status, url: url.toString(), contentType, text: r.text, truncated: r.truncated, headers: r.headers };
   }
 }

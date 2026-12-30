@@ -23,7 +23,7 @@ function StateChip({ s }: { s: ModelStatus }) {
 }
 
 
-function ModelCard({ m, s, testing, onTest }: { m: ModelDef; s: ModelStatus; testing: string | null; onTest: (key: string) => void }) {
+function ModelCard({ m, s, testing, onTest, off }: { m: ModelDef; s: ModelStatus; testing: string | null; onTest: (key: string) => void; off: boolean }) {
   return (
     <div className='px-3.5 py-3'>
       <div className='flex items-center justify-between gap-3'>
@@ -49,8 +49,8 @@ function ModelCard({ m, s, testing, onTest }: { m: ModelDef; s: ModelStatus; tes
       <div className='mt-1.5 flex items-center justify-between gap-2'>
         <span className='min-w-0 truncate text-[11px] text-[color:var(--muted)]'>{m.free}</span>
         {(s.state === 'ready' || s.state === 'unknown' || s.state === 'busy') && (
-          <button className='ghost-btn flex-none rounded-lg px-2.5 py-1 text-xs' disabled={testing !== null} onClick={() => onTest(m.key)}>
-            {testing === m.key ? 'Testing...' : 'Test (1 request)'}
+          <button className='ghost-btn flex-none rounded-lg px-2.5 py-1 text-xs' disabled={off || testing !== null} onClick={() => onTest(m.key)}>
+            {off ? 'Provider is off' : testing === m.key ? 'Testing...' : 'Test (1 request)'}
           </button>
         )}
       </div>
@@ -201,7 +201,7 @@ export default function HealthPage() {
                       </div>
                     ) : (
                       <div className='divide-y divide-[color:var(--line)] border-t border-[color:var(--line)] bg-[color:var(--bg-2)]'>
-                        {list.map((m) => <ModelCard key={m.key} m={m} s={data.models[m.key]} testing={testing} onTest={(k) => void test(k)} />)}
+                        {list.map((m) => <ModelCard key={m.key} m={m} off={off.has(m.key.split(':')[0])} s={data.models[m.key]} testing={testing} onTest={(k) => void test(k)} />)}
                       </div>
                     )}
                   </Collapse>

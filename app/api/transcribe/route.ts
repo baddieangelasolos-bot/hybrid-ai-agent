@@ -27,8 +27,10 @@ export async function POST(req: Request): Promise<Response> {
   if (file.size > MAX_BYTES) return json({ ok: false, message: 'Audio is too large (limit 4 MB, about 15 minutes of speech).' }, 413);
   const language = String(form.get('language') ?? '').slice(0, 2).toLowerCase();
   const failures: string[] = [];
+  // providers the owner switched off on the Health page
+  const disabled = String(form.get('off') ?? '').split(',').filter(Boolean).slice(0, 20);
 
-  if (process.env.GROQ_API_KEY) {
+  if (process.env.GROQ_API_KEY && !disabled.includes('groq')) {
     await loadCatalog('groq').catch(() => undefined);
     for (const model of WHISPER) {
       if (!catalogHas('groq', model)) continue;
@@ -57,7 +59,7 @@ export async function POST(req: Request): Promise<Response> {
     }
   }
 
-  const chain = getChain({ agent: 'vision', docs: true });
+  const chain = getChain({ agent: 'vision', docs: true, disabled });
   if (chain.nodes.length > 0) {
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());

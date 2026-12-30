@@ -3,6 +3,7 @@ import type { ToolRisk } from './connectors/registry';
 import { errMsg } from './http';
 import { isIP } from 'node:net';
 import { MCP_ID_RE, MCP_PREFIX, mcpEnvNames } from './mcpNames';
+import { safeFetch, type SafeFetchResult } from './safe-fetch';
 import { assertSafeWebhookUrl, isPrivateIp, redactSecrets } from './security';
 
 /**
@@ -66,30 +67,6 @@ async function checkUrl(raw: string): Promise<URL> {
   }
 }
 
-async function readText(res: Response, max: number): Promise<string> {
-  const reader = res.body?.getReader();
-  if (!reader) return (await res.text()).slice(0, max);
-  const chunks: Uint8Array[] = [];
-  let n = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    n += value.length;
-    if (n > max) {
-      await reader.cancel();
-      throw new McpError('The server sent a response larger than ' + Math.round(max / 1_000_000) + ' MB.');
-    }
-    chunks.push(value);
-  }
-  const all = new Uint8Array(n);
-  let at = 0;
-  for (const c of chunks) {
-    all.set(c, at);
-    at += c.length;
-  }
-  return new TextDecoder().decode(all);
-}
-
 export function parseSse(text: string): unknown[] {
   const msgs: unknown[] = [];
   for (const block of text.split(/\r?\n\r?\n/)) {
@@ -125,7 +102,7 @@ export class McpClient {
   server: { name?: string; version?: string } = {};
   constructor(
     private cfg: McpServerCfg,
-    private opts: { timeoutMs?: number } = {},
+    private opts: { timeoutMs?: number; fetcher?: typeof safeFetch } = {},
   ) {}
 
   /** A server could echo our token back in an error body; never let it reach the UI or a model. */
@@ -138,27 +115,27 @@ export class McpClient {
     const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', 'MCP-Protocol-Version': PROTOCOL };
     if (this.cfg.token) headers.Authorization = 'Bearer ' + this.cfg.token;
     if (this.session) headers['Mcp-Session-Id'] = this.session;
-    let res: Response;
+    let res: SafeFetchResult;
     try {
-      res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(payload), redirect: 'error', signal: AbortSignal.timeout(this.opts.timeoutMs ?? 20000) });
+      // safeFetch re-checks the address at connection time (DNS rebinding) and never follows redirects here.
+      res = await (this.opts.fetcher ?? safeFetch)(url.toString(), { method: 'POST', headers, body: JSON.stringify(payload), allowHttp: true, maxRedirects: 0, maxBytes: 2_000_000, timeoutMs: this.opts.timeoutMs ?? 20000 });
     } catch (e) {
       throw new McpError(netMsg(e));
     }
-    const sid = res.headers.get('mcp-session-id');
+    const sid = String(res.headers?.['mcp-session-id'] ?? '');
     if (sid) this.session = sid;
     if (res.status === 401 || res.status === 403) throw new McpError('The server refused the token (HTTP ' + res.status + '). Check the token.');
     if (res.status === 404 || res.status === 405 || res.status === 406 || res.status === 415) {
       throw new McpError('This address does not look like a Streamable HTTP MCP endpoint (HTTP ' + res.status + '). Old SSE-only servers (addresses ending in /sse) are not supported yet; look for the server\'s /mcp address.');
     }
     if (!wantReply) {
-      await res.body?.cancel().catch(() => undefined);
       if (!res.ok) throw new McpError('The server answered HTTP ' + res.status + '.');
       return null;
     }
-    const text = await readText(res, 2_000_000);
+    const text = res.text;
     if (!res.ok) throw new McpError('The server answered HTTP ' + res.status + (text ? ': ' + this.scrub(redactSecrets(text)).replace(/\s+/g, ' ').slice(0, 160) : '.'));
     let parsed: unknown;
-    if ((res.headers.get('content-type') ?? '').includes('text/event-stream')) parsed = parseSse(text);
+    if (res.contentType.includes('text/event-stream')) parsed = parseSse(text);
     else {
       try {
         parsed = JSON.parse(text);
@@ -228,7 +205,7 @@ export class McpClient {
       const url = await checkUrl(this.cfg.url);
       const headers: Record<string, string> = { 'Mcp-Session-Id': this.session };
       if (this.cfg.token) headers.Authorization = 'Bearer ' + this.cfg.token;
-      await fetch(url, { method: 'DELETE', headers, redirect: 'error', signal: AbortSignal.timeout(3000) });
+      await (this.opts.fetcher ?? safeFetch)(url.toString(), { method: 'DELETE', headers, allowHttp: true, maxRedirects: 0, timeoutMs: 3000 });
     } catch {
       /* best effort */
     }
