@@ -15,7 +15,7 @@ Keep it under 4 KB. Before starting an item mark it `[~]`; when it is tested and
 
 - [x] N9 Coding session control panel (claude/PLAN.md). Result tab not tried with real files
 
-- [~] N10 Work through claude/PLAN.md group 1 (next: items 3 to 6)
+- [~] N10 claude/PLAN.md group 1: left are the rest of item 5 and item 6 (free model check)
 
 ## Waiting for the owner
 - New `GITHUB_TOKEN` in Vercel, then redeploy (in-app repo tools fail with 401).

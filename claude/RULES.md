@@ -25,6 +25,7 @@ Add a rule here whenever the owner gives an instruction or a correction. If a ru
 - Do not copy code from `archive/main-before-restore` (old line; contains arbitrary-code tools). Ideas only.
 
 ## Working size (owner, 2026-12-29)
+**Do tasks one after another without stopping to report** (owner, 2026-12-30: saves context). Report once, when the list is done or blocked.
 The context must not fill up with the repo or with finished work: follow "Saving context" in `CLAUDE.md`. `claude/NOW.md` is the to-do list every chat updates.
 
 ## 3. Git and deploy flow (follow exactly)

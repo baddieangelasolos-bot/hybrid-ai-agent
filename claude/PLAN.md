@@ -5,9 +5,9 @@ Boxes in `claude/TODO.md` fall in three groups. Do group 1 in order, one commit 
 ## 1. Can be built and tested here
 1. [x] Settings: say what is stored where (T25).
 2. [x] Sending a phone command retries only unreadable answers, three tries at most (T21).
-3. [~] Coding Sessions: session count in the sidebar is done; patch export is not (T23).
-4. [ ] Automatic chat summaries for memory (T39).
-5. [ ] Look at every page in light and high contrast, fix what breaks (T04, T43).
+3. [x] Coding Sessions: session count in the sidebar; patch download for new projects (T23).
+4. [ ] Automatic chat summaries (T39): waits for the owner, a model summary costs free quota on every chat.
+5. [~] Light + high contrast: Sessions, Browser, Notifications, Agents, Health are readable; chat and settings sub-pages not checked (T04, T43).
 6. [ ] Re-check free models and remove dead ids (T18, needs web search).
 
 ## 2. Needs the owner (phone, account, key or a real chat)
