@@ -37,6 +37,7 @@ export function PhoneTaskCard({ taskId, command, summary }: { taskId: string; co
         </div>
       )}
       {['dispatched', 'running'].includes(state) && <button type='button' className='chip' onClick={() => act('/api/runner/tasks/' + taskId + '/cancel')}>Cancel</button>}
+      {['dispatched', 'running'].includes(state) && <p className='mt-2 text-xs text-[color:var(--muted)]'>You can close the app. The result will be on the Phone tasks page.</p>}
       {out && <pre className='mt-2 max-h-48 overflow-auto text-xs'>{out}</pre>}
       {state === 'awaiting_approval' && note && (
         <div className='mt-2 text-xs'>

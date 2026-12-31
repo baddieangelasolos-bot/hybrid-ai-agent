@@ -326,7 +326,7 @@ Source: U 2.1 "P0 task engine", U Phase 2, C 2.5 (durable task record), C 7.1. N
 
 ## T22 Taskbar (left sidebar)
 Source: U Phase 3, U 2.1 "P2 Task Center", U part 6, C 6. File: `components/AppShell.tsx` (`PAGES`, `NavPanel`).
-- [~] Sidebar entry "Taskbar" with active-task count/unread badge; works in the mobile drawer. | 12-26: sidebar entry, no badge
+- [x] Sidebar entry "Taskbar" with active-task count/unread badge; works in the mobile drawer. | 12-31: count of tasks waiting for approval, refreshed on page change
 - [~] Shows active, queued, waiting-for-approval, paused, retrying, recently completed, failed tasks. | 12-26: phone tasks only, last 20
 - [~] Each row: title, status, progress only when measurable (never invented), current phase/step, last update, agent/provider when useful, short error/waiting reason. C extras: originating conversation, device/runner state, elapsed time, optional ETA range. | 12-26: no progress or provider
 - [~] Actions: open details, pause, resume, cancel, retry, approve/reject, view logs/checkpoints, copy result, open chat, dismiss/archive without deleting the audit record. | 12-26: approve, deny, cancel only
@@ -407,7 +407,7 @@ Source: C 0, 1.3, 2.2, 2.6, 4.4, 6.
 - [ ] Classify work: cloud-only / phone-terminal required / hybrid / needs clarification; use the tool capability registry, not the word "code".
 - [~] Explain why the phone is needed, which workspace, command categories, qualified estimate only with a basis, whether more approvals may come; ask explicit approval; decline = nothing dispatched, offer cloud alternative. | 12-26: command and summary shown only
 - [~] Check runner health; if offline show "Waiting for your terminal" + exact action (`edith cli`) + "Check connection"; a user tap is not proof, verify with an authenticated handshake. | 12-27: waiting message + Check connection on the task card; not tried with a phone
-- [~] Create durable task, dispatch, tell the user they can close the app. | 12-26: dispatch yes, no "you can close the app"
+- [x] Create durable task, dispatch, tell the user they can close the app. | 12-31: note on the task card; not tried with a phone
 - [~] Task is not tied to a React component/tab/stream; app uses SSE + bounded polling fallback, loads tasks by `conversationId` on reopen; completion reply posts into the original conversation (`conversationId`, `originatingMessageId`, `taskId`, `finalAssistantMessageId`, `resultArtifactIds`); EDITH (not the raw terminal) interprets the result. | 12-26: card polls, no SSE, no reply posted into chat
 - [~] Honest statuses and phases (Queued, Preparing workspace, Checking dependencies, Inspecting project, Planning changes, Applying changes, Running tests, Verifying output, Uploading result, Completed); no percentage from elapsed time; ETA is a labelled range or "time estimate unavailable"; "No recent update, checking terminal connection"; cancel control; explicit waiting-for-user/approval. | 12-26: state names only
 - [~] Approval UI states which environment is used; cloud tools stay cloud, `execute_shell_command` is device-bound and named so; never claim it ran on the phone if it ran in Vercel or the reverse. | 12-26: card names the phone

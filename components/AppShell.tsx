@@ -205,7 +205,11 @@ function NavPanel({ onNavigate }: { onNavigate: () => void }) {
   useEffect(() => {
     void storage.load<unknown[]>(SESSIONS_KEY).then((r) => setSessions(Array.isArray(r.value) ? r.value.length : 0));
   }, [path]);
-  const counts: Record<string, number> = { '/notifications': unread, '/sessions': sessions };
+  const [waiting, setWaiting] = useState(0);
+  useEffect(() => {
+    void fetch('/api/runner/tasks').then((r) => r.json()).then((j) => setWaiting(j?.ok ? j.tasks.filter((t: { state: string }) => t.state === 'awaiting_approval').length : 0)).catch(() => setWaiting(0));
+  }, [path]);
+  const counts: Record<string, number> = { '/notifications': unread, '/sessions': sessions, '/tasks': waiting };
   useEffect(() => {
     const check = () => setInstallable(!!window.__hyaInstall);
     check();
