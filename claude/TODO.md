@@ -399,13 +399,13 @@ Source: C 2.5, 7.1. Needs T21, T27.
 - [~] Entities: `Device`, `Task`, `TaskEvent`, `Approval`, `CodingSession`, `Workspace`, `Artifact`, `ConversationTaskLink`. | 12-26: no CodingSession/Workspace/Artifact
 - [x] Callbacks validated, deduped, saved durably; stale heartbeat -> `interrupted`/`unknown`; optional server reconcile only if the platform supports it reliably.
 - [ ] Model outage after a completed job: save raw result, retry interpretation without rerunning the job.
-- [~] Auth failure stops retries and reports `UNAUTHORIZED`; re-pair/rotate without pasting secrets. | 12-26: no in-app re-pair notice
+- [x] Auth failure stops retries and reports `UNAUTHORIZED`; re-pair/rotate without pasting secrets. | 12-26: no in-app re-pair notice | 01-01: card asks to pair again when the key is refused
 - [x] Tests.
 
 ## T30 App flow: cloud vs phone, approval, connect, return to the original chat
 Source: C 0, 1.3, 2.2, 2.6, 4.4, 6.
 - [ ] Classify work: cloud-only / phone-terminal required / hybrid / needs clarification; use the tool capability registry, not the word "code".
-- [~] Explain why the phone is needed, which workspace, command categories, qualified estimate only with a basis, whether more approvals may come; ask explicit approval; decline = nothing dispatched, offer cloud alternative. | 12-26: command and summary shown only
+- [~] Explain why the phone is needed, which workspace, command categories, qualified estimate only with a basis, whether more approvals may come; ask explicit approval; decline = nothing dispatched, offer cloud alternative. | 12-26: command and summary shown only | 01-01: card says it runs on the phone and Deny sends nothing
 - [~] Check runner health; if offline show "Waiting for your terminal" + exact action (`edith cli`) + "Check connection"; a user tap is not proof, verify with an authenticated handshake. | 12-27: waiting message + Check connection on the task card; not tried with a phone
 - [x] Create durable task, dispatch, tell the user they can close the app. | 12-31: note on the task card; not tried with a phone
 - [~] Task is not tied to a React component/tab/stream; app uses SSE + bounded polling fallback, loads tasks by `conversationId` on reopen; completion reply posts into the original conversation (`conversationId`, `originatingMessageId`, `taskId`, `finalAssistantMessageId`, `resultArtifactIds`); EDITH (not the raw terminal) interprets the result. | 12-26: card polls, no SSE, no reply posted into chat

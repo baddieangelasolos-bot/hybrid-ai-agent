@@ -199,7 +199,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `components/MessageView.tsx` 399: 
 - `components/MultiFileWorkspace.tsx` 126: has buildPreviewDoc, MultiFileWorkspace
 - `components/Notifications.tsx` 78: Notification center store and watcher (T24). Notes stay on this device. Device pop-ups onl
-- `components/PhoneTaskCard.tsx` 67: has PhoneTaskCard
+- `components/PhoneTaskCard.tsx` 72: has PhoneTaskCard
 - `components/PwaRegister.tsx` 28: Registers the service worker (installable app) and keeps the Android install prompt for Se
 - `components/SessionPanel.tsx` 73: Control panel of one coding session (claude/PLAN.md): result, steps and controls in one pl
 - `components/SettingsUI.tsx` 111: has Section, Row, Toggle, Seg, TextField
@@ -221,7 +221,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `e2e/memory-save.py` 40: E2E: saveMemoryFact is run by the browser: it saves, reads back, and only then sends the r
 - `e2e/provider-switch.py` 31: E2E: every provider row on /health has an on/off switch; switching one off shows 'Switched
 - `e2e/smoke.py` 73: E2E smoke test (Playwright, python). Run: APP_PASSWORD=<pw> npx next start -p 3100 &  then
-- `e2e/tasks-badge.py` 33: E2E: the sidebar counts phone tasks waiting for approval, and a running task says the app 
+- `e2e/tasks-badge.py` 36: E2E: the sidebar counts phone tasks waiting for approval, and a running task says the app 
 
 **(root)**
 - `eslint.config.mjs` 17: 

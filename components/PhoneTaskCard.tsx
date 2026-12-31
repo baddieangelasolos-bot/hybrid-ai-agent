@@ -13,6 +13,7 @@ export function PhoneTaskCard({ taskId, command, summary }: { taskId: string; co
   const [task, setTask] = useState<Task | null>(null);
   const [note, setNote] = useState('');
   const [copied, setCopied] = useState('');
+  const [why, setWhy] = useState('');
   const [events, setEvents] = useState<{ key: string; at: number; type: string }[]>([]);
   const load = useCallback(async () => {
     const j = await fetch('/api/runner/tasks/' + taskId).then((r) => r.json()).catch(() => null);
@@ -28,7 +29,9 @@ export function PhoneTaskCard({ taskId, command, summary }: { taskId: string; co
   }, [load, state]);
   const act = async (path: string, body?: unknown) => {
     setNote('');
+    setWhy('');
     const j = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) }).then((r) => r.json()).catch(() => null);
+    if (!j?.ok) setWhy(j?.code ?? '');
     if (!j?.ok) setNote(j?.message ?? 'No answer. Check the state before trying again.');
     await load();
   };
@@ -45,6 +48,7 @@ export function PhoneTaskCard({ taskId, command, summary }: { taskId: string; co
           <ul className='mt-1'>{events.map((e) => <li key={e.key}>{new Date(e.at).toLocaleTimeString()} · {e.type.replace(/^task\./, '').replace(/[._]/g, ' ')}</li>)}</ul>
         </details>
       )}
+      {state === 'awaiting_approval' && <p className='mb-2 text-xs text-[color:var(--muted)]'>This runs on your phone, not in the cloud. If you tap Deny, nothing is sent.</p>}
       {state === 'awaiting_approval' && (
         <div className='flex gap-2'>
           <button type='button' className='chip' onClick={() => act('/api/runner/approvals/' + taskId, { decision: 'approve' })}>Approve</button>
@@ -55,7 +59,8 @@ export function PhoneTaskCard({ taskId, command, summary }: { taskId: string; co
       {['dispatched', 'running'].includes(state) && <p className='mt-2 text-xs text-[color:var(--muted)]'>You can close the app. The result will be on the Phone tasks page.</p>}
       {out && <pre className='mt-2 max-h-48 overflow-auto text-xs'>{out}</pre>}
       {out && <button type='button' className='chip mt-1' onClick={async () => { const ok = await navigator.clipboard?.writeText(out).then(() => true, () => false); setCopied(ok ? 'Copied' : 'Could not copy'); }}>{copied || 'Copy result'}</button>}
-      {state === 'awaiting_approval' && note && (
+      {why === 'UNAUTHORIZED' && <p className='mt-2 text-xs'>The phone refused the app’s key. Pair the phone again (steps in runner/README.md). Do not paste keys into a chat.</p>}
+      {state === 'awaiting_approval' && why === 'BRIDGE_OFFLINE' && (
         <div className='mt-2 text-xs'>
           <p>Waiting for your terminal. On your phone, open Termux and run <code>edith cli</code>.</p>
           <button type='button' className='chip mt-1' onClick={async () => { const d = await fetch('/api/runner/device').then((r) => r.json()).catch(() => null); setNote(d?.online ? 'Phone is connected. Tap Approve again.' : (d?.message ?? 'Still not connected.')); }}>Check connection</button>
