@@ -1,5 +1,5 @@
 # Changelog (newest first)
-- 2026-12-31: waiting-task count on Phone tasks in the sidebar; task card says the app can be closed (`e2e/tasks-badge.py`). Also: Copy result button on phone tasks; restart mid-run task test. Dismiss for finished phone tasks (this device only).
+- 2026-12-31: waiting-task count on Phone tasks in the sidebar; task card says the app can be closed (`e2e/tasks-badge.py`). Also: Copy result button on phone tasks; restart mid-run task test. Dismiss for finished phone tasks (this device only). Task card shows when it was asked and last updated. Steps list on the task card.
 - 2026-12-29: claude folder rebuilt in the entry-file layout with self-check and screenshot tools.
 - 2026-12-28: first live testing by the assistant; team members give short notes; a model that only thinks is replaced after 60 s.
 - 2026-12-27: agents back as a team (`askTeam`); redesign pass 1; skills and agent playbooks; team routing; taller game preview.

@@ -75,7 +75,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `app/(app)/settings/self-modifier/page.tsx` 215: has SelfModifierPage
 
 **app/(app)/tasks**
-- `app/(app)/tasks/page.tsx` 34: has TasksPage
+- `app/(app)/tasks/page.tsx` 55: Dismissing only hides a finished task on this device; the server keeps the record.
 
 **app/(app)/whiteboard**
 - `app/(app)/whiteboard/page.tsx` 156: has WhiteboardPage
@@ -199,7 +199,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `components/MessageView.tsx` 399: 
 - `components/MultiFileWorkspace.tsx` 126: has buildPreviewDoc, MultiFileWorkspace
 - `components/Notifications.tsx` 78: Notification center store and watcher (T24). Notes stay on this device. Device pop-ups onl
-- `components/PhoneTaskCard.tsx` 51: has PhoneTaskCard
+- `components/PhoneTaskCard.tsx` 67: has PhoneTaskCard
 - `components/PwaRegister.tsx` 28: Registers the service worker (installable app) and keeps the Android install prompt for Se
 - `components/SessionPanel.tsx` 73: Control panel of one coding session (claude/PLAN.md): result, steps and controls in one pl
 - `components/SettingsUI.tsx` 111: has Section, Row, Toggle, Seg, TextField
@@ -220,7 +220,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `e2e/memory-save.py` 40: E2E: saveMemoryFact is run by the browser: it saves, reads back, and only then sends the r
 - `e2e/provider-switch.py` 31: E2E: every provider row on /health has an on/off switch; switching one off shows 'Switched
 - `e2e/smoke.py` 73: E2E smoke test (Playwright, python). Run: APP_PASSWORD=<pw> npx next start -p 3100 &  then
-- `e2e/tasks-badge.py` 24: E2E: the sidebar counts phone tasks waiting for approval, and a running task says the app 
+- `e2e/tasks-badge.py` 33: E2E: the sidebar counts phone tasks waiting for approval, and a running task says the app 
 
 **lib**
 - `lib/agents.ts` 236: utility = calculator, clock, to-do, clipboard, notices. files = files inside attached zips

@@ -233,7 +233,7 @@ Source: U 2.1 "P0 quota state". Files: `lib/failover.ts` (in-memory `Map`).
 Source: U 2.1 "P1 deps and CI", U Phase 12, C 5.10. (pnpm lockfile already exists.)
 - [x] No `latest` ranges: pin compatible versions (check `package.json`); do not upgrade unrelated deps.
 - [x] Pin/document the Node version verified against Next.js and AI SDK.
-- [~] CI: deterministic install (the workflow still runs `npm install`; switch to the pnpm lockfile, owner's yes for `.github`, Q6), lint, type-check (`pnpm typecheck`), unit tests, build. | 12-26: lint not added
+- [~] CI: deterministic install (pnpm lockfile, type-check, tests and build run in CI), lint, type-check (`pnpm typecheck`), unit tests, build. | 12-26: lint not added
 - [~] Add `lint` and `test` scripts. Bring the owner's earlier test suites (phase3, mcp, custom, selfmod, tools_github, router, voice; run with `npx tsx`) into the repo if the owner provides them. | 12-26: no lint script, old suites not brought in
 
 ## T12 Shared safe-fetch / SSRF  (DONE 2026-12-16)
@@ -328,8 +328,8 @@ Source: U 2.1 "P0 task engine", U Phase 2, C 2.5 (durable task record), C 7.1. N
 Source: U Phase 3, U 2.1 "P2 Task Center", U part 6, C 6. File: `components/AppShell.tsx` (`PAGES`, `NavPanel`).
 - [x] Sidebar entry "Taskbar" with active-task count/unread badge; works in the mobile drawer. | 12-31: count of tasks waiting for approval, refreshed on page change
 - [~] Shows active, queued, waiting-for-approval, paused, retrying, recently completed, failed tasks. | 12-26: phone tasks only, last 20
-- [~] Each row: title, status, progress only when measurable (never invented), current phase/step, last update, agent/provider when useful, short error/waiting reason. C extras: originating conversation, device/runner state, elapsed time, optional ETA range. | 12-26: no progress or provider
-- [~] Actions: open details, pause, resume, cancel, retry, approve/reject, view logs/checkpoints, copy result, open chat, dismiss/archive without deleting the audit record. | 12-31: approve, deny, cancel, copy result, dismiss (this device only)
+- [~] Each row: title, status, progress only when measurable (never invented), current phase/step, last update, agent/provider when useful, short error/waiting reason. C extras: originating conversation, device/runner state, elapsed time, optional ETA range. | 12-31: asked/last-update times added; no progress or provider
+- [~] Actions: open details, pause, resume, cancel, retry, approve/reject, view logs/checkpoints, copy result, open chat, dismiss/archive without deleting the audit record. | 12-31: approve, deny, cancel, copy result, dismiss (this device only), steps list
 - [x] Updates from persisted events/polling, not only React state. Useful empty, loading, offline, error states. No hover-only interaction.
 
 ## T23 Coding Sessions (left sidebar)

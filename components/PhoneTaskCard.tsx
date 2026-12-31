@@ -1,16 +1,23 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 
-interface Task { state: string; result?: { exitCode?: number | null; stdoutTail?: string; stderrTail?: string } | null; errorCode?: string | null }
+interface Task { createdAt?: number; updatedAt?: number; state: string; result?: { exitCode?: number | null; stdoutTail?: string; stderrTail?: string } | null; errorCode?: string | null }
 const DONE = ['succeeded', 'failed', 'cancelled', 'timed_out', 'expired', 'denied'];
+
+const ago = (ms: number) => {
+  const m = Math.floor((Date.now() - ms) / 60_000);
+  return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.floor(m / 60) + ' h ago' : Math.floor(m / 1440) + ' d ago';
+};
 
 export function PhoneTaskCard({ taskId, command, summary }: { taskId: string; command: string; summary: string }) {
   const [task, setTask] = useState<Task | null>(null);
   const [note, setNote] = useState('');
   const [copied, setCopied] = useState('');
+  const [events, setEvents] = useState<{ key: string; at: number; type: string }[]>([]);
   const load = useCallback(async () => {
     const j = await fetch('/api/runner/tasks/' + taskId).then((r) => r.json()).catch(() => null);
     if (j?.task) setTask(j.task);
+    if (Array.isArray(j?.events)) setEvents(j.events);
   }, [taskId]);
   const state = task?.state ?? 'loading';
   useEffect(() => {
@@ -31,6 +38,13 @@ export function PhoneTaskCard({ taskId, command, summary }: { taskId: string; co
       <div className='mb-1 flex justify-between text-xs text-[color:var(--muted)]'><span>PHONE TASK</span><span>{state.replace(/_/g, ' ')}</span></div>
       <p className='text-sm'>{summary}</p>
       <pre className='my-2 overflow-x-auto text-xs'>{command}</pre>
+      {task?.createdAt && <p className='mb-2 text-xs text-[color:var(--muted)]'>Asked {ago(task.createdAt)}{task.updatedAt ? ' · last update ' + ago(task.updatedAt) : ''}</p>}
+      {events.length > 0 && (
+        <details className='mb-2 text-xs'>
+          <summary className='cursor-pointer text-[color:var(--muted)]'>Steps</summary>
+          <ul className='mt-1'>{events.map((e) => <li key={e.key}>{new Date(e.at).toLocaleTimeString()} · {e.type.replace(/^task\./, '').replace(/[._]/g, ' ')}</li>)}</ul>
+        </details>
+      )}
       {state === 'awaiting_approval' && (
         <div className='flex gap-2'>
           <button type='button' className='chip' onClick={() => act('/api/runner/approvals/' + taskId, { decision: 'approve' })}>Approve</button>
