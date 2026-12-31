@@ -146,6 +146,14 @@ Sidebar > Knowledge: paste text, add a text file or a web page. EDITH searches t
 - **Chat summaries** (off by default, Settings > Privacy and memory): saves a short note when you leave a chat.
 - **Browser Agent**: reads public web pages (text, links, tables, find). It never clicks, types, signs in or buys.
 
+## Using the app
+
+- **Phone tasks**: EDITH can ask to run a command on your own phone. Nothing runs until you approve it on the task card. Finished tasks can be dismissed on that device; failed or cancelled ones can be retried, which asks for approval again. Needs the runner: see `runner/README.md`.
+- **Coding Sessions**: a chat with a goal. The page shows its plan steps, files and commits; you can search, filter by stage, export a report and, for new projects, a patch.
+- **Browser Agent**: opens and reads public web pages. It does not send forms, buy or log in.
+- **Backup**: export your chats and memory from Settings. Restoring never overwrites a chat; a different copy is added beside it.
+- **Rollback**: in Vercel, open Deployments, pick the last good one and choose Promote to Production. This changes the code only, not stored data.
+
 ## Testing
 - `npm test`: unit and phone-runner tests.
 - `e2e/smoke.py`, `e2e/connectors.py`: browser tests against a local build.

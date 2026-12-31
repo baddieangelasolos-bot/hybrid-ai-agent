@@ -54,7 +54,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `app/(app)/page.tsx` 5: has Page
 
 **app/(app)/sessions**
-- `app/(app)/sessions/page.tsx` 106: has SessionsPage
+- `app/(app)/sessions/page.tsx` 112: has SessionsPage
 
 **app/(app)/settings/[section]**
 - `app/(app)/settings/[section]/page.tsx` 295: has SettingsSectionPage
@@ -75,7 +75,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `app/(app)/settings/self-modifier/page.tsx` 215: has SelfModifierPage
 
 **app/(app)/tasks**
-- `app/(app)/tasks/page.tsx` 55: Dismissing only hides a finished task on this device; the server keeps the record.
+- `app/(app)/tasks/page.tsx` 73: Dismissing only hides a finished task on this device; the server keeps the record.
 
 **app/(app)/whiteboard**
 - `app/(app)/whiteboard/page.tsx` 156: has WhiteboardPage
@@ -221,7 +221,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `e2e/memory-save.py` 40: E2E: saveMemoryFact is run by the browser: it saves, reads back, and only then sends the r
 - `e2e/provider-switch.py` 31: E2E: every provider row on /health has an on/off switch; switching one off shows 'Switched
 - `e2e/smoke.py` 73: E2E smoke test (Playwright, python). Run: APP_PASSWORD=<pw> npx next start -p 3100 &  then
-- `e2e/tasks-badge.py` 36: E2E: the sidebar counts phone tasks waiting for approval, and a running task says the app 
+- `e2e/tasks-badge.py` 41: E2E: the sidebar counts phone tasks waiting for approval, and a running task says the app 
 
 **(root)**
 - `eslint.config.mjs` 17: 

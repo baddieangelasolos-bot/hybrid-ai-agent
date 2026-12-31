@@ -16,6 +16,7 @@ export default function SessionsPage() {
   const [existing, setExisting] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [find, setFind] = useState('');
+  const [stage, setStage] = useState('all');
   const [sums, setSums] = useState<Record<string, Summary>>({});
 
   useEffect(() => {
@@ -84,7 +85,12 @@ export default function SessionsPage() {
       </section>
       {list?.length === 0 && <p className='text-sm text-[color:var(--muted)]'>No sessions yet.</p>}
       {!!list?.length && <input className='field mb-2' type='search' aria-label='Search sessions' placeholder='Search by goal, repository or date' value={find} onChange={(e) => setFind(e.target.value)} />}
-      {list?.filter((s) => (s.goal + ' ' + s.repo + ' ' + new Date(s.createdAt).toLocaleDateString()).toLowerCase().includes(find.trim().toLowerCase())).map((s) => {
+      {!!list?.length && (
+        <div className='mb-2 flex flex-wrap gap-2' role='group' aria-label='Filter by stage'>
+          {['all', 'planning', 'proposed', 'pushed'].map((x) => <button key={x} type='button' className='chip' aria-pressed={stage === x} style={stage === x ? { borderColor: 'var(--accent)' } : undefined} onClick={() => setStage(x)}>{x}</button>)}
+        </div>
+      )}
+      {list?.filter((s) => stage === 'all' || (sums[s.id]?.stage ?? 'planning') === stage).filter((s) => (s.goal + ' ' + s.repo + ' ' + new Date(s.createdAt).toLocaleDateString()).toLowerCase().includes(find.trim().toLowerCase())).map((s) => {
         const sum = sums[s.id];
         const last = sum?.steps.at(-1);
         return (

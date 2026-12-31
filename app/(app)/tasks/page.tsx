@@ -1,15 +1,22 @@
 'use client';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { useChatActions } from '@/components/AppProviders';
 import { PageScroll } from '@/components/AppShell';
 import { PhoneTaskCard } from '@/components/PhoneTaskCard';
 
-interface Row { taskId: string; state?: string; command: string; actionSummary?: string; summary?: string }
+interface Row { taskId: string; state?: string; command: string; actionSummary?: string; summary?: string; conversationId?: string; cwd?: string; executionMode?: string; commandClasses?: string[] }
 
 // Dismissing only hides a finished task on this device; the server keeps the record.
 const HIDDEN = 'edith-hidden-tasks';
+// Only states where the command certainly is not running any more.
+const RETRY = ['failed', 'cancelled', 'timed_out', 'expired', 'interrupted'];
 const FINISHED = ['succeeded', 'failed', 'cancelled', 'timed_out', 'expired', 'denied', 'interrupted'];
 
 export default function TasksPage() {
+  const router = useRouter();
+  const actions = useChatActions();
+  const [retrying, setRetrying] = useState('');
   const [rows, setRows] = useState<Row[] | null>(null);
   const [problem, setProblem] = useState('');
   const [hidden, setHidden] = useState<string[]>([]);
@@ -32,6 +39,15 @@ export default function TasksPage() {
     const t = setInterval(load, 10_000);
     return () => clearInterval(t);
   }, [load]);
+  // A retry is a new task: it waits for approval like the first one.
+  const retry = async (r: Row) => {
+    setRetrying(r.taskId);
+    const body = { command: r.command, cwd: r.cwd, conversationId: r.conversationId, actionSummary: r.actionSummary, commandClasses: r.commandClasses, executionMode: r.executionMode, idempotencyKey: 'retry-' + r.taskId };
+    const j = await fetch('/api/runner/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((x) => x.json()).catch(() => null);
+    await load();
+    if (!j?.ok) setProblem(j?.message ?? 'Could not retry. Check your connection.');
+    setRetrying('');
+  };
   return (
     <PageScroll title='Phone tasks' subtitle='Commands EDITH asks to run on your phone'>
       {problem && <p className='text-sm text-[color:var(--bad)]'>{problem}</p>}
@@ -46,6 +62,8 @@ export default function TasksPage() {
       {rows?.filter((r) => showAll || !hidden.includes(r.taskId)).map((r) => (
         <div key={r.taskId}>
           <PhoneTaskCard taskId={r.taskId} command={r.command} summary={r.actionSummary ?? r.summary ?? 'Command'} />
+          {RETRY.includes(r.state ?? '') && <button type='button' className='chip mr-2' disabled={retrying === r.taskId} onClick={() => void retry(r)}>Retry</button>}
+          {r.conversationId && <button type='button' className='chip mr-2' onClick={() => { void actions.openThread(r.conversationId!); router.push('/'); }}>Open chat</button>}
           {FINISHED.includes(r.state ?? '') && !hidden.includes(r.taskId) && <button type='button' className='chip' onClick={() => dismiss(r.taskId)}>Dismiss</button>}
         </div>
       ))}

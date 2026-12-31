@@ -6,8 +6,11 @@ BASE=os.environ.get('E2E_BASE','http://localhost:3100'); PW=os.environ['APP_PASS
 ok=True
 def rec(n,c):
     global ok; ok=ok and c; print('PASS' if c else 'FAIL', n, flush=True)
-rows=[{'taskId':'a','command':'ls','state':'awaiting_approval'},{'taskId':'b','command':'pwd','state':'running','createdAt':int(time.time()*1000)-7200000,'updatedAt':int(time.time()*1000)-180000},{'taskId':'c','command':'id','state':'succeeded','result':{'stdoutTail':'uid=1'}}]
+rows=[{'taskId':'a','command':'ls','state':'awaiting_approval'},{'taskId':'b','command':'pwd','state':'running','createdAt':int(time.time()*1000)-7200000,'updatedAt':int(time.time()*1000)-180000},{'taskId':'c','command':'id','state':'succeeded','conversationId':'chat1','result':{'stdoutTail':'uid=1'}},{'taskId':'d','command':'false','state':'failed','conversationId':'chat1','executionMode':'build','commandClasses':['read'],'actionSummary':'x'}]
+sent=[]
 def handle(route):
+    if route.request.method=='POST':
+        sent.append(json.loads(route.request.post_data)); return route.fulfill(status=200, content_type='application/json', body=json.dumps({'ok':True}))
     last=route.request.url.rstrip('/').split('/')[-1]
     body={'ok':True,'tasks':rows} if last=='tasks' else {'ok':True,'events':[{'key':'e1','at':0,'type':'task.owner_approved'}] if last=='c' else [],'task':next(r for r in rows if r['taskId']==last)}
     route.fulfill(status=200, content_type='application/json', body=json.dumps(body))
@@ -24,6 +27,8 @@ with sync_playwright() as p:
     rec('task shows when it was asked and last updated', pg.get_by_text('Asked 2 h ago · last update 3 min ago').count()==1)
     pg.get_by_role('button', name='Approve').click(); pg.wait_for_timeout(500)
     rec('a refused key asks to pair again, not to open the terminal', pg.get_by_text('Pair the phone again').count()==1 and pg.get_by_text('Waiting for your terminal').count()==0)
+    pg.get_by_role('button', name='Retry', exact=True).click(); pg.wait_for_timeout(500)
+    rec('Retry asks again with the same command and a fixed key', len(sent)==1 and sent[0]['command']=='false' and sent[0]['idempotencyKey']=='retry-d')
     pg.locator('summary', has_text='Steps').click()
     rec('Steps lists what happened', pg.get_by_text('owner approved').count()==1)
     pg.get_by_role('button', name='Copy result').click(); pg.wait_for_timeout(300)
