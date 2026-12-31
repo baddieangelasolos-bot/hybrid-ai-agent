@@ -17,6 +17,7 @@ export interface Settings {
   persona: Persona;
   memoryEnabled: boolean;
   incognitoDefault: boolean;
+  chatSummaries: boolean;
   showRoute: boolean;
   showTrace: boolean;
   sendOnEnter: boolean;
@@ -55,6 +56,7 @@ export const DEFAULT_SETTINGS: Settings = {
   persona: 'default',
   memoryEnabled: true,
   incognitoDefault: false,
+  chatSummaries: false,
   showRoute: true,
   showTrace: true,
   sendOnEnter: false,

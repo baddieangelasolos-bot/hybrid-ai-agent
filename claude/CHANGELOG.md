@@ -13,3 +13,4 @@
 - 2026-12-30: patch download for new coding sessions; five pages checked in light high-contrast.
 - 2026-12-31: light theme storage pill fixed; Google and Groq model ids checked, no change needed.
 - 2026-12-31: release check; /api/knowledge/read now requires login.
+- 2026-12-31: opt-in chat summaries; way-of-working rule; handover refreshed for a new chat.

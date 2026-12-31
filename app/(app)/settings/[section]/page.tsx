@@ -152,6 +152,7 @@ function MemorySection() {
       <Section title='Privacy and memory'>
         <Row icon='ghost' label='Start in incognito' hint='New chats are private and not saved'><Toggle on={s.incognitoDefault} onChange={set('incognitoDefault')} label='Incognito default' /></Row>
         <Row icon='brain' label='Memory' hint='Let the assistant remember durable facts about you'><Toggle on={s.memoryEnabled} onChange={set('memoryEnabled')} label='Memory' /></Row>
+        <Row icon='brain' label='Chat summaries' hint='Save a short note when you leave a chat. Uses a little model quota'><Toggle on={s.chatSummaries} onChange={set('chatSummaries')} label='Chat summaries' /></Row>
         <div className='p-3.5'>
           <div className='mb-1 text-[13px] text-[color:var(--muted)]'>{facts.length ? facts.length + ' saved fact' + (facts.length === 1 ? '' : 's') : 'No saved facts yet. Add one below or say "remember that I prefer short answers" in a chat.'}</div>
           <div className='mb-3 text-[11px] leading-snug text-[color:var(--muted)]'>Saved on this device, and in your Drive folder (memory/facts) when Drive is connected. These facts and the Whiteboard are the same memory: open the Whiteboard page to see and edit everything EDITH knows.</div>

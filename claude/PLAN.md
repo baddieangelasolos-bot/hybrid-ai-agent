@@ -6,7 +6,7 @@ Boxes in `claude/TODO.md` fall in three groups. Do group 1 in order, one commit 
 1. [x] Settings: say what is stored where (T25).
 2. [x] Sending a phone command retries only unreadable answers, three tries at most (T21).
 3. [x] Coding Sessions: session count in the sidebar; patch download for new projects (T23).
-4. [ ] Automatic chat summaries (T39): waits for the owner, a model summary costs free quota on every chat.
+4. [x] Automatic chat summaries (T39): off until switched on in Settings. Not tried with a real model.
 5. [x] Light + high contrast: main pages and settings pages checked; storage pill fixed (T04, T43).
 6. [~] Free models: Google and Groq ids checked against provider pages on 2026-12-31, none shut down. Other providers not checked (T18).
 

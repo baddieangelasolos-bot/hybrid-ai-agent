@@ -483,7 +483,7 @@ Source: U Phase 6 (rest). Files: `lib/memory.ts`, `lib/types.ts` (`MemoryFact`),
 - [x] Bounded relevant retrieval: `selectFactsForPrompt` (replaces "10 newest"): scores by words in your message, category weight and recency, max 12 facts and 1800 characters, long-term preferences stay in, labels like `[project]`.
 - [x] Backups/restore: facts go through `storage` (device + Drive); versioned export/restore is T25.
 - [x] Tests: `tests/memory-verified.test.ts` now 14 (similarity, replace, expiry, secrets, selection), E2E memory-save checks the badge.
-- [ ] Not done: automatic chat summaries (category exists; nothing writes them yet), task/session context categories wait for T21/T23.
+- [~] Automatic chat summaries (opt-in in Settings, not tried with a real model). Not done:, task/session context categories wait for T21/T23.
 
 ## WAVE 7 - architecture, skills, RAG, UI, docs
 

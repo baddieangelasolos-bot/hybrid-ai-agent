@@ -8,4 +8,4 @@
 
 **Blocked on the owner:** phone runner and Edith Code on a phone (T26-T35, part 2 acceptance); new `GITHUB_TOKEN` in Vercel; optional keys (NVIDIA, Cloudflare, Hugging Face); Ollama.
 
-**Not built:** automatic chat summaries (needs the owner's yes: costs model quota).
+**Added after the check:** opt-in chat summaries (`/api/summarize`, needs login), not tried with a real model.

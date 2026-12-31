@@ -75,3 +75,10 @@ Memory holds how the owner wants work done. The owner asked (2026-12-27) for the
 - Agents work as a team (2026-12-27, replaces "one assistant, no agents"): the Lead has everyday tools and `askTeam`.
 - The interface must be professional and creative; do a second full design pass after the features are built.
 - "I wanna migrate" means stop at once, push what is green, run `claude/UPDATE_PROTOCOL.md`.
+
+## Way of working (owner, 2026-12-31)
+1. Take the to-do list (`claude/NOW.md`, then `claude/PLAN.md`) one item at a time, until everything that can be done is done.
+2. Find files with `claude/MAP.md`. Open only what the current item needs, and only the lines you need.
+3. Forget finished or unrelated work: do not reread it, repeat it or print it.
+4. No progress reports between items. Test, commit, tick the list, start the next one.
+5. Report once at the end: done, not verified, blocked on the owner. Never tick what was not verified.

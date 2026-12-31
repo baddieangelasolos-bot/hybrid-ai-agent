@@ -57,7 +57,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `app/(app)/sessions/page.tsx` 104: has SessionsPage
 
 **app/(app)/settings/[section]**
-- `app/(app)/settings/[section]/page.tsx` 294: has SettingsSectionPage
+- `app/(app)/settings/[section]/page.tsx` 295: has SettingsSectionPage
 
 **app/(app)/settings/commands**
 - `app/(app)/settings/commands/page.tsx` 135: has CommandsPage
@@ -149,6 +149,9 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 **app/api/storage**
 - `app/api/storage/route.ts` 73: has runtime, maxDuration, GET, PUT, DELETE
 
+**app/api/summarize**
+- `app/api/summarize/route.ts` 31: has dynamic, maxDuration, POST
+
 **app/api/transcribe**
 - `app/api/transcribe/route.ts` 85: Speech to text: Groq Whisper first (free, 99 languages), Gemini audio understanding as fal
 
@@ -183,7 +186,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `components/AppProviders.tsx` 219: has AppProviders
 - `components/AppShell.tsx` 358: has NavButton, AppShell, PageScroll
 - `components/ApprovalModal.tsx` 124: has ApprovalModal
-- `components/ChatEngine.tsx` 632: has ChatEngine
+- `components/ChatEngine.tsx` 636: has ChatEngine
 - `components/ChatScreen.tsx` 225: has ChatScreen
 - `components/Collapse.tsx` 21: Smoothly animated open/close region (height animates through grid rows). Closed content is
 - `components/Composer.tsx` 330: has AgentSheet
@@ -306,11 +309,13 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 **lib**
 - `lib/security.ts` 197: Files the AI agent may never modify or delete (auth, secrets handling, CI, OAuth).
 - `lib/selfmod.ts` 91: has RepoSource, PinnedRepo, pinnedRepo, SelfModGithubCfg, selfModGithubConfig
-- `lib/settings.ts` 156: has ThemePref, AccentPref, Settings, DEFAULT_SETTINGS, SETTINGS_KEY
+- `lib/settings.ts` 158: has ThemePref, AccentPref, Settings, DEFAULT_SETTINGS, SETTINGS_KEY
 - `lib/shared-throttle.ts` 38: T13: failed logins counted across all instances. Falls back to the in-memory limit in lib/
 - `lib/skills.ts` 38: Agent that handles this command.
 - `lib/skillstore.ts` 115: T41: file-based skills. `skills/<name>.md` in the repo is the source; the Cloudflare Worke
 - `lib/storage.ts` 482: has StorageMode, FailureReason, StorageStatus, SaveResult, LoadResult
+- `lib/summary-client.ts` 24: Saves a summary as a "Chat summary" memory fact when the owner leaves a chat.
+- `lib/summary.ts` 11: Automatic chat summaries (T39). Off unless switched on in Settings: each one costs a littl
 
 **lib/tasks**
 - `lib/tasks/api.ts` 106: The logic behind the app/api/runner routes (T29), kept free of Next.js so it can be tested

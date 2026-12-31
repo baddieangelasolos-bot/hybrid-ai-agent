@@ -1,6 +1,7 @@
 'use client';
 
 import { notify } from './Notifications';
+import { saveChatSummary } from '@/lib/summary-client';
 import { parseBackup, planRestore } from '@/lib/restore';
 import { Chat, useChat } from '@ai-sdk/react';
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithApprovalResponses, type UIMessage } from 'ai';
@@ -316,6 +317,9 @@ export default function ChatEngine({ children, facts, saveMemory }: { children: 
   /* ---------- thread actions ---------- */
   const [pendingTick, setPendingTick] = useState(0);
   const pendingFirst = useRef<{ id: string; text: string; agent?: AgentKey } | null>(null);
+
+  // Leaving a chat saves its summary, when that is switched on in Settings.
+  useEffect(() => () => void saveChatSummary(chat.id, chat.messages), [chat]);
 
   const newChat = useCallback(
     (opts?: { incognito?: boolean; id?: string; first?: { text: string; agent?: AgentKey } }) => {

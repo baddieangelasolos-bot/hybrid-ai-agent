@@ -130,6 +130,7 @@ Sidebar > Knowledge: paste text, add a text file or a web page. EDITH searches t
 ### Notifications, Coding Sessions, Browser Agent
 - **Notifications**: finished, failed and waiting phone tasks, and replies that ended while EDITH was in the background. Kept on this device. Pop-ups need your permission and only work while EDITH is open; there is no server push.
 - **Coding Sessions**: a chat with a goal. Shows its files, commands and commits and exports a report. Deployment is not tracked.
+- **Chat summaries** (off by default, Settings > Privacy and memory): saves a short note when you leave a chat.
 - **Browser Agent**: reads public web pages (text, links, tables, find). It never clicks, types, signs in or buys.
 
 ## Testing

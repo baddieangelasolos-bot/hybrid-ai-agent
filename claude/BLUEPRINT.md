@@ -232,21 +232,21 @@ Browser keeps settings (`hya:settings`), cooldowns, profile, whiteboard and the 
 ## 8. Automatic facts (regenerate with `python3 claude/tools/refresh.py`)
 
 <!-- AUTO:START (written by claude/tools/refresh.py, do not edit by hand) -->
-Generated: 2026-12-30 06:16 UTC | branch `main` | HEAD `d7994e4` fix: Lead tries Gemini Flash-Lite before slower fallbacks
+Generated: 2026-12-31 09:51 UTC | branch `main` | HEAD `5bf6a08` fix: require login on knowledge page reading; add release check and route auth test
 
-Tracked files: 302 | code files: 230 | code lines: 23986
+Tracked files: 308 | code files: 234 | code lines: 24235
 
-Top-level folders (tracked files): `lib` 93, `app` 59, `runner` 29, `components` 28, `tests` 28, `claude` 21, `skills` 13, `(root)` 11, `e2e` 8, `workers` 8, `.github` 2, `public` 2
+Top-level folders (tracked files): `lib` 93, `app` 59, `tests` 31, `components` 29, `runner` 29, `claude` 23, `skills` 13, `(root)` 11, `e2e` 8, `workers` 8, `.github` 2, `public` 2
 
-Sidebar pages: Chat (`/`), History (`/history`), Notifications (`/notifications`), Agents (`/agents`), Coding Sessions (`/sessions`), Phone tasks (`/tasks`), Browser Agent (`/browser`), Whiteboard (`/whiteboard`), Knowledge (`/knowledge`), Health (`/health`), Settings (`/settings`)
+Sidebar pages: Chat (`/`), History (`/history`), Notifications (`/notifications`), Agents (`/agents`), Coding Sessions (`/sessions`), Phone tasks (`/tasks`), Whiteboard (`/whiteboard`), Knowledge (`/knowledge`), Health (`/health`), Settings (`/settings`)
 
 API routes (24): `/api/auth`, `/api/browse`, `/api/chat`, `/api/cli`, `/api/embed`, `/api/env`, `/api/health`, `/api/health/local`, `/api/health/models`, `/api/knowledge/read`, `/api/mcp`, `/api/oauth/google/callback`, `/api/oauth/google/start`, `/api/runner/approvals/[id]`, `/api/runner/callback`, `/api/runner/device`, `/api/runner/pair`, `/api/runner/tasks`, `/api/runner/tasks/[id]`, `/api/runner/tasks/[id]/cancel`, `/api/selfmod`, `/api/settings`, `/api/storage`, `/api/transcribe`
 
-Unit tests (`pnpm test`): `agent-steps.test.ts`, `browse.test.ts`, `build-requests.test.ts`, `cli-api.test.ts`, `codesessions.test.ts`, `connectors.test.ts`, `durable.test.ts`, `image.test.ts`, `local-brain.test.ts`, `mcp-transport.test.ts`, `memory-verified.test.ts`, `notify.test.ts`, `provider-policy.test.ts`, `rag.test.ts`, `research.test.ts`, `restore.test.ts`, `runner-api.test.ts`, `runner-e2e.test.ts`, `runner-protocol.test.ts`, `safe-fetch.test.ts`, `sdk.test.ts`, `shared-state.test.ts`, `skills.test.ts`, `tasks.test.ts`, `team-route.test.ts`, `team.test.ts`, `think-limit.test.ts`, `tool-loop.test.ts`
+Unit tests (`pnpm test`): `agent-steps.test.ts`, `browse.test.ts`, `build-requests.test.ts`, `cli-api.test.ts`, `codesessions.test.ts`, `connectors.test.ts`, `durable.test.ts`, `image.test.ts`, `local-brain.test.ts`, `mcp-transport.test.ts`, `memory-verified.test.ts`, `notify.test.ts`, `patch.test.ts`, `provider-policy.test.ts`, `rag.test.ts`, `research.test.ts`, `restore.test.ts`, `route-auth.test.ts`, `runner-api.test.ts`, `runner-e2e.test.ts`, `runner-protocol.test.ts`, `safe-fetch.test.ts`, `sdk.test.ts`, `shared-state.test.ts`, `skills.test.ts`, `task-retry.test.ts`, `tasks.test.ts`, `team-route.test.ts`, `team.test.ts`, `think-limit.test.ts`, `tool-loop.test.ts`
 
 Browser tests (`e2e/`): `appearance.py`, `connectors.py`, `knowledge.py`, `live.py`, `local-brain.py`, `memory-save.py`, `provider-switch.py`, `smoke.py`
 
-Biggest code files (lines): `components/ConnectorsDrawer.tsx` 705, `components/ChatEngine.tsx` 628, `lib/failover.ts` 565, `lib/tools/github.ts` 487, `lib/storage.ts` 482, `components/MessageView.tsx` 399, `app/globals.css` 352, `components/AppShell.tsx` 351
+Biggest code files (lines): `components/ConnectorsDrawer.tsx` 705, `components/ChatEngine.tsx` 636, `lib/failover.ts` 565, `lib/tools/github.ts` 487, `lib/storage.ts` 482, `components/MessageView.tsx` 399, `components/AppShell.tsx` 358, `app/globals.css` 356
 
 Environment variable NAMES the code reads (values live in Vercel, never here): `AGENT_PRIMARY_GEMINI`, `AGENT_PRIMARY_GROQ`, `APP_PASSWORD`, `APP_URL`, `CLI_BRIDGE_SECRET`, `CLI_BRIDGE_URL`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `DEEPSEEK_API_KEY`, `EDITH_KV_TOKEN`, `EDITH_KV_URL`, `EDITH_RUNNER_CALLBACK_SECRET`, `EXPERIMENTAL_LAB_API_KEY`, `EXPERIMENTAL_LAB_BASE_URL`, `GEMINI_API_KEY`, `GITHUB_BRANCH`, `GITHUB_REPO`, `GITHUB_TOKEN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_DRIVE_FOLDER_NAME`, `GOOGLE_REFRESH_TOKEN`, `GROQ_API_KEY`, `HF_TOKEN`, `KILO_API_KEY`, `LOCAL_BRAIN_KEY`, `LOCAL_BRAIN_URL`, `MAKE_WEBHOOK_URL`, `MCP_ALLOW_PRIVATE_URLS`, `MISTRAL_API_KEY`, `N8N_WEBHOOK_URL`, `NVIDIA_API_KEY`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `POLLINATIONS_TOKEN`, `SAMBANOVA_API_KEY`, `SEARXNG_URL`, `SELFMOD_GITHUB_BRANCH`, `SELFMOD_GITHUB_REPO`, `SELFMOD_GITHUB_TOKEN`, `SELFMOD_VERCEL_TEAM_ID`, `SELFMOD_VERCEL_TOKEN`, `SKILLS_WORKER_KEY`, `SKILLS_WORKER_URL`, `TAVILY_API_KEY`, `VERCEL_DEPLOYMENT_ID`, `VERCEL_DEPLOY_HOOK_URL`, `VERCEL_GIT_REPO_OWNER`, `VERCEL_GIT_REPO_SLUG`, `VERCEL_PROJECT_ID`, `VERCEL_PROJECT_PRODUCTION_URL`, `VERCEL_TEAM_ID`, `VERCEL_TOKEN`, `ZAPIER_WEBHOOK_URL`
 <!-- AUTO:END -->
