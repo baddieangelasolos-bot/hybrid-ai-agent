@@ -6,13 +6,13 @@ BASE=os.environ.get('E2E_BASE','http://localhost:3100'); PW=os.environ['APP_PASS
 ok=True
 def rec(n,c):
     global ok; ok=ok and c; print('PASS' if c else 'FAIL', n, flush=True)
-rows=[{'taskId':'a','command':'ls','state':'awaiting_approval'},{'taskId':'b','command':'pwd','state':'running'}]
+rows=[{'taskId':'a','command':'ls','state':'awaiting_approval'},{'taskId':'b','command':'pwd','state':'running'},{'taskId':'c','command':'id','state':'succeeded','result':{'stdoutTail':'uid=1'}}]
 def handle(route):
     last=route.request.url.rstrip('/').split('/')[-1]
     body={'ok':True,'tasks':rows} if last=='tasks' else {'ok':True,'task':next(r for r in rows if r['taskId']==last)}
     route.fulfill(status=200, content_type='application/json', body=json.dumps(body))
 with sync_playwright() as p:
-    b=p.chromium.launch(); pg=b.new_context(viewport={'width':1200,'height':800}).new_page()
+    b=p.chromium.launch(); pg=b.new_context(viewport={'width':1200,'height':800}, permissions=['clipboard-read','clipboard-write']).new_page()
     pg.goto(BASE); pg.wait_for_load_state('networkidle')
     pg.locator('input[type=password]').first.fill(PW); pg.locator('input[type=password]').first.press('Enter'); pg.wait_for_timeout(1500)
     pg.route('**/api/runner/tasks**', handle)
@@ -20,5 +20,7 @@ with sync_playwright() as p:
     link=pg.get_by_role('navigation', name='Pages').locator('a[href="/tasks"]').first
     rec('badge shows 1 waiting task', link.inner_text().strip().endswith('1'))
     rec('running task says the app can be closed', pg.get_by_text('You can close the app').count()==1)
+    pg.get_by_role('button', name='Copy result').click(); pg.wait_for_timeout(300)
+    rec('Copy result puts the output on the clipboard', pg.evaluate('navigator.clipboard.readText()')=='uid=1')
     b.close()
 raise SystemExit(0 if ok else 1)

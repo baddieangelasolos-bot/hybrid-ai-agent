@@ -7,6 +7,7 @@ const DONE = ['succeeded', 'failed', 'cancelled', 'timed_out', 'expired', 'denie
 export function PhoneTaskCard({ taskId, command, summary }: { taskId: string; command: string; summary: string }) {
   const [task, setTask] = useState<Task | null>(null);
   const [note, setNote] = useState('');
+  const [copied, setCopied] = useState('');
   const load = useCallback(async () => {
     const j = await fetch('/api/runner/tasks/' + taskId).then((r) => r.json()).catch(() => null);
     if (j?.task) setTask(j.task);
@@ -39,6 +40,7 @@ export function PhoneTaskCard({ taskId, command, summary }: { taskId: string; co
       {['dispatched', 'running'].includes(state) && <button type='button' className='chip' onClick={() => act('/api/runner/tasks/' + taskId + '/cancel')}>Cancel</button>}
       {['dispatched', 'running'].includes(state) && <p className='mt-2 text-xs text-[color:var(--muted)]'>You can close the app. The result will be on the Phone tasks page.</p>}
       {out && <pre className='mt-2 max-h-48 overflow-auto text-xs'>{out}</pre>}
+      {out && <button type='button' className='chip mt-1' onClick={async () => { const ok = await navigator.clipboard?.writeText(out).then(() => true, () => false); setCopied(ok ? 'Copied' : 'Could not copy'); }}>{copied || 'Copy result'}</button>}
       {state === 'awaiting_approval' && note && (
         <div className='mt-2 text-xs'>
           <p>Waiting for your terminal. On your phone, open Termux and run <code>edith cli</code>.</p>

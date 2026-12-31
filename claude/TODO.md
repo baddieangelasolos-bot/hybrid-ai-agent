@@ -322,14 +322,14 @@ Source: U 2.1 "P0 task engine", U Phase 2, C 2.5 (durable task record), C 7.1. N
 - [x] Idempotency; never retry a consequential action without checking it already happened.
 - [~] Structured, secret-redacted logs; per-user concurrency/resource limits; replaceable queue/db adapter. | 12-26: redaction only, no per-user limits
 - [ ] Foreground worker or manual "Resume pending tasks" when scheduled background execution is unavailable (needs owner's yes for Upstash/Vercel cron if used). Do not promise background execution the host cannot guarantee.
-- [~] Tests: create, persist, interrupt, recover, resume, complete without duplicate side effects. | 12-26: no interrupt/resume test
+- [x] Tests: create, persist, interrupt, recover, resume, complete without duplicate side effects. | 12-31: restart mid-run test added (in-memory store)
 
 ## T22 Taskbar (left sidebar)
 Source: U Phase 3, U 2.1 "P2 Task Center", U part 6, C 6. File: `components/AppShell.tsx` (`PAGES`, `NavPanel`).
 - [x] Sidebar entry "Taskbar" with active-task count/unread badge; works in the mobile drawer. | 12-31: count of tasks waiting for approval, refreshed on page change
 - [~] Shows active, queued, waiting-for-approval, paused, retrying, recently completed, failed tasks. | 12-26: phone tasks only, last 20
 - [~] Each row: title, status, progress only when measurable (never invented), current phase/step, last update, agent/provider when useful, short error/waiting reason. C extras: originating conversation, device/runner state, elapsed time, optional ETA range. | 12-26: no progress or provider
-- [~] Actions: open details, pause, resume, cancel, retry, approve/reject, view logs/checkpoints, copy result, open chat, dismiss/archive without deleting the audit record. | 12-26: approve, deny, cancel only
+- [~] Actions: open details, pause, resume, cancel, retry, approve/reject, view logs/checkpoints, copy result, open chat, dismiss/archive without deleting the audit record. | 12-31: approve, deny, cancel, copy result
 - [x] Updates from persisted events/polling, not only React state. Useful empty, loading, offline, error states. No hover-only interaction.
 
 ## T23 Coding Sessions (left sidebar)

@@ -106,3 +106,19 @@ test('cancel before and after start', async () => {
   assert.ok((await cancelTask({ store: b.store, runner: runner() }, b.id, 'owner')).ok);
   assert.equal(await state(b.store, b.id), 'dispatched');
 });
+test('a server restart mid-run: the task resumes from storage and finishes once, without a second submit', async () => {
+  const { db, store, id } = await setup();
+  let submits = 0;
+  const r = runner({ submit: async () => { submits++; return { ok: true, value: { jobId: 'job_1234567', status: 'queued' } }; } });
+  await approve(store, id, r);
+  await applyRunnerEvent(store, ev('job.started', id, 'running'));
+  const restarted = new TaskStore(db); // nothing carried over in memory
+  assert.equal(await state(restarted, id), 'running');
+  assert.ok(!(await approve(restarted, id, r)).ok);
+  const done = ev('job.completed', id);
+  const first = await applyRunnerEvent(restarted, done);
+  const again = await applyRunnerEvent(restarted, done);
+  assert.ok(first.ok && first.value.applied && again.ok && !again.value.applied);
+  assert.equal(await state(restarted, id), 'succeeded');
+  assert.equal(submits, 1);
+});
