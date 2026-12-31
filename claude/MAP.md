@@ -54,7 +54,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `app/(app)/page.tsx` 5: has Page
 
 **app/(app)/sessions**
-- `app/(app)/sessions/page.tsx` 104: has SessionsPage
+- `app/(app)/sessions/page.tsx` 106: has SessionsPage
 
 **app/(app)/settings/[section]**
 - `app/(app)/settings/[section]/page.tsx` 295: has SettingsSectionPage
@@ -214,6 +214,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 **e2e**
 - `e2e/appearance.py` 23: E2E: Appearance switches: Glass look and High contrast set the page flags, survive reload.
 - `e2e/connectors.py` 58: E2E: Connectors Mode. @ picker, mention in the chat request, Zapier / Built-In mode switch
+- `e2e/install.py` 14: E2E: Chrome reports no reason why the app cannot be installed. Run with a local server up:
 - `e2e/knowledge.py` 57: E2E: Knowledge. Add a pasted document (keyword-only when no embedding key works, smart sea
 - `e2e/live.py` 41: Uses the LIVE app like the owner does. EDITH_PASSWORD comes from the environment and is ne
 - `e2e/local-brain.py` 51: E2E: Local Brain card on /health. Off = no check made; On = status + model list; chat requ
@@ -221,6 +222,9 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `e2e/provider-switch.py` 31: E2E: every provider row on /health has an on/off switch; switching one off shows 'Switched
 - `e2e/smoke.py` 73: E2E smoke test (Playwright, python). Run: APP_PASSWORD=<pw> npx next start -p 3100 &  then
 - `e2e/tasks-badge.py` 33: E2E: the sidebar counts phone tasks waiting for approval, and a running task says the app 
+
+**(root)**
+- `eslint.config.mjs` 17: 
 
 **lib**
 - `lib/agents.ts` 236: utility = calculator, clock, to-do, clipboard, notices. files = files inside attached zips
@@ -288,7 +292,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `lib/research/search.ts` 148: T36: web SEARCH is its own thing (page READING lives in reader.ts). Several providers behi
 
 **lib**
-- `lib/restore.ts` 47: T25: restore a file made by "Export". Nothing on this device is ever overwritten: a chat t
+- `lib/restore.ts` 50: T25: restore a file made by "Export". Nothing on this device is ever overwritten: a chat t
 - `lib/router.ts` 93: Words that clearly ask for a different job than "save this about me".
 
 **lib/runner**

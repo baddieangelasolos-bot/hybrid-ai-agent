@@ -15,6 +15,7 @@ export default function SessionsPage() {
   const [goal, setGoal] = useState('');
   const [existing, setExisting] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const [find, setFind] = useState('');
   const [sums, setSums] = useState<Record<string, Summary>>({});
 
   useEffect(() => {
@@ -82,7 +83,8 @@ export default function SessionsPage() {
         <button className='neon-btn rounded-xl py-2.5 text-[14.5px]' disabled={!goal.trim() || !list} onClick={start}>Start session</button>
       </section>
       {list?.length === 0 && <p className='text-sm text-[color:var(--muted)]'>No sessions yet.</p>}
-      {list?.map((s) => {
+      {!!list?.length && <input className='field mb-2' type='search' aria-label='Search sessions' placeholder='Search by goal, repository or date' value={find} onChange={(e) => setFind(e.target.value)} />}
+      {list?.filter((s) => (s.goal + ' ' + s.repo + ' ' + new Date(s.createdAt).toLocaleDateString()).toLowerCase().includes(find.trim().toLowerCase())).map((s) => {
         const sum = sums[s.id];
         const last = sum?.steps.at(-1);
         return (

@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "npx tsx --test tests/*.test.ts && node --test runner/test/*.test.mjs && python3 claude/tools/check_claude.py"
+    "test": "npx tsx --test tests/*.test.ts && node --test runner/test/*.test.mjs && python3 claude/tools/check_claude.py",
+    "lint": "eslint ."
   },
   "engines": {
     "node": ">=22"
@@ -29,11 +30,15 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@next/eslint-plugin-next": "^16.5.3",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "22.20.7",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
     "tailwindcss": "4.3.5",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.79.0"
   }
 }

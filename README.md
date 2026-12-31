@@ -48,6 +48,19 @@ A private, installable (PWA) AI assistant that runs on Vercel's free tier. A Lea
 
 `VERCEL_PROJECT_ID` and `VERCEL_DEPLOYMENT_ID` are provided by Vercel automatically.
 
+### Other optional names
+
+| Name | What it does |
+|---|---|
+| `APP_URL` | Fixed public address of the app, used when building links |
+| `KILO_API_KEY` | Key for the Kilo provider |
+| `OPENROUTER_MODEL` | Replaces the default OpenRouter model id |
+| `POLLINATIONS_TOKEN` | Token for image generation |
+| `MCP_ALLOW_PRIVATE_URLS` | `1` allows private MCP addresses, never on Vercel |
+| `SELFMOD_GITHUB_REPO`, `SELFMOD_GITHUB_BRANCH`, `SELFMOD_GITHUB_TOKEN` | Repository the Self-Modifier works on |
+| `SELFMOD_VERCEL_TOKEN`, `SELFMOD_VERCEL_TEAM_ID` | Vercel access for the Self-Modifier |
+| `SKILLS_WORKER_URL`, `SKILLS_WORKER_KEY` | Cloudflare Worker that filters skills |
+
 ## Google Drive sync (optional)
 
 1. Google Cloud Console -> create a project -> enable the Google Drive API.

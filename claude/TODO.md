@@ -135,7 +135,7 @@ Done when: every model the owner uses shows Ready or a true reason.
 ## T02 PWA install check
 Source: HANDOVER v20 item 3.
 - [ ] Owner tests install from https://hybrid-ai-agent.vercel.app in Chrome (Menu > Install app).
-- [ ] If "cannot be installed": check manifest (icons 192/512 any + maskable, `id`, `start_url`, SW fetch handler), test in headless Chrome with Playwright, Lighthouse-style installability.
+- [x] If "cannot be installed": check manifest (icons 192/512 any + maskable, `id`, `start_url`, SW fetch handler), test in headless Chrome with Playwright, Lighthouse-style installability. | 01-01: Chrome reports no installability errors on a local build (e2e/install.py)
 Done when: the owner confirms the app installs.
 
 ## T03 Whiteboard notes really used
@@ -233,8 +233,8 @@ Source: U 2.1 "P0 quota state". Files: `lib/failover.ts` (in-memory `Map`).
 Source: U 2.1 "P1 deps and CI", U Phase 12, C 5.10. (pnpm lockfile already exists.)
 - [x] No `latest` ranges: pin compatible versions (check `package.json`); do not upgrade unrelated deps.
 - [x] Pin/document the Node version verified against Next.js and AI SDK.
-- [~] CI: deterministic install (pnpm lockfile, type-check, tests and build run in CI), lint, type-check (`pnpm typecheck`), unit tests, build. | 12-26: lint not added
-- [~] Add `lint` and `test` scripts. Bring the owner's earlier test suites (phase3, mcp, custom, selfmod, tools_github, router, voice; run with `npx tsx`) into the repo if the owner provides them. | 12-26: no lint script, old suites not brought in
+- [x] CI: deterministic install (pnpm lockfile, type-check, tests and build run in CI), lint, type-check (`pnpm typecheck`), unit tests, build. | 12-26: lint not added | 01-01: lint added and run in CI
+- [~] Add `lint` and `test` scripts. Bring the owner's earlier test suites (phase3, mcp, custom, selfmod, tools_github, router, voice; run with `npx tsx`) into the repo if the owner provides them. | 12-26: no lint script, old suites not brought in | 01-01: lint and test scripts exist; old suites need the owner files
 
 ## T12 Shared safe-fetch / SSRF  (DONE 2026-12-16)
 Source: U 2.1 "P1 SSRF", C 2.7. New file `lib/safe-fetch.ts` (`lib/security.ts` untouched: protected).
@@ -336,7 +336,7 @@ Source: U Phase 3, U 2.1 "P2 Task Center", U part 6, C 6. File: `components/AppS
 Source: U Phase 4, U 2.1 "P2 Coding Sessions", U part 6, C 6.
 - [~] Sidebar entry "Coding Sessions" with active/recent count.
 - [~] Create a session with goal + optional repo context; link repo, branch, commit, workspace reference.
-- [ ] Persist request, plan, decisions, files inspected/changed, commands, test results, logs, checkpoints, status, timeline; resume after refresh/sleep/interruption; keep sessions separate; search/filter by repo/status/date/title.
+- [~] Persist request, plan, decisions, files inspected/changed, commands, test results, logs, checkpoints, status, timeline; resume after refresh/sleep/interruption; keep sessions separate; search/filter by repo/status/date/title. | 01-01: goal/repo/date search added
 - [~] Export patch/diff and session report.
 - [~] Show proposed vs edited vs committed vs pushed vs deployed.
 - [ ] C links: task IDs, Plan/Build mode, model/fallback tier, pending diffs, terminal device, timestamps.
@@ -353,7 +353,7 @@ Source: U Phase 10, U 2.1 "P2 notifications".
 ## T25 Storage, backup, restore, export
 Source: U Phase 11. Needs T09.
 - [~] Keep Google Drive + IndexedDB paths; storage adapter in use for tasks/sessions. | 12-27: kept; tasks use durable storage; no coding sessions yet
-- [~] Versioned exports/backups of important EDITH data; restore with conflict detection; never overwrite newer data with an older backup silently. | 12-27: restore from export added, never overwrites; export has no version number; settings not included
+- [~] Versioned exports/backups of important EDITH data; restore with conflict detection; never overwrite newer data with an older backup silently. | 12-27: restore from export added, never overwrites; export has no version number; settings not included | 01-01: export has a version number; newer files are refused; settings still not included
 - [~] Encrypt sensitive data where supported; NEVER include provider secrets in exports. | 12-27: exports hold no provider secrets; export file itself is not encrypted
 - [x] Explain in the UI what is local-only, cloud-persisted, backed up.
 

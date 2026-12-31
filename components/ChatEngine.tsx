@@ -2,7 +2,7 @@
 
 import { notify } from './Notifications';
 import { saveChatSummary } from '@/lib/summary-client';
-import { parseBackup, planRestore } from '@/lib/restore';
+import { parseBackup, planRestore, BACKUP_VERSION } from '@/lib/restore';
 import { Chat, useChat } from '@ai-sdk/react';
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithApprovalResponses, type UIMessage } from 'ai';
 import { useRouter } from 'next/navigation';
@@ -18,7 +18,7 @@ import { retrieve } from '@/lib/rag/store';
 import { selectFactsForPrompt, type VerifiedSave } from '@/lib/memory';
 import { applyBoardOp, BOARD_MAX, type BoardOp } from '@/lib/board';
 import { learnFromMessage } from '@/lib/profile';
-import { haptic, loadCooldowns, mergeServerLedger, type Settings } from '@/lib/settings';
+import { haptic, loadCooldowns, mergeServerLedger } from '@/lib/settings';
 import { storage } from '@/lib/storage';
 import { THREAD_INDEX_KEY, compactForSave, listThreads, loadThread, newId, previewFrom, threadKey, titleFrom, type ThreadMeta } from '@/lib/threads';
 import type { MemoryFact } from '@/lib/types';
@@ -562,7 +562,7 @@ export default function ChatEngine({ children, facts, saveMemory }: { children: 
   const exportAll = useCallback(async () => {
     const out: { meta: ThreadMeta; messages: UIMessage[] }[] = [];
     for (const t of threadsRef.current) out.push({ meta: t, messages: await loadThread(t.id) });
-    return JSON.stringify({ exportedAt: new Date().toISOString(), app: 'Hybrid AI Agent', memory: facts, profile, threads: out }, null, 2);
+    return JSON.stringify({ version: BACKUP_VERSION, exportedAt: new Date().toISOString(), app: 'Hybrid AI Agent', memory: facts, profile, threads: out }, null, 2);
   }, [facts, profile]);
 
   const importAll = useCallback(async (raw: string): Promise<{ chats: number; facts: string[] } | null> => {

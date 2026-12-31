@@ -5,6 +5,8 @@ import type { ThreadMeta } from './threads';
 export interface BackupThread { meta: ThreadMeta; messages: UIMessage[] }
 export interface Backup { threads: BackupThread[]; facts: string[] }
 
+// Raise this when the file layout changes. Files without a number are version 1.
+export const BACKUP_VERSION = 1;
 export const MAX_BACKUP_CHARS = 20_000_000;
 const isText = (v: unknown, max = 200): v is string => typeof v === 'string' && v.length > 0 && v.length <= max;
 
@@ -15,9 +17,10 @@ function okMessage(m: unknown): m is UIMessage {
 
 export function parseBackup(raw: string): Backup | null {
   if (raw.length > MAX_BACKUP_CHARS) return null;
-  let d: { app?: unknown; threads?: unknown; memory?: unknown };
+  let d: { app?: unknown; version?: unknown; threads?: unknown; memory?: unknown };
   try { d = JSON.parse(raw); } catch { return null; }
   if (!d || d.app !== 'Hybrid AI Agent' || !Array.isArray(d.threads)) return null;
+  if (d.version !== undefined && !(Number(d.version) <= BACKUP_VERSION)) return null; // made by a newer EDITH
   const threads: BackupThread[] = [];
   for (const t of d.threads as BackupThread[]) {
     // ids become storage keys, so only plain ones are accepted

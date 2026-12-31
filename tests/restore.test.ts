@@ -21,3 +21,9 @@ test('existing chats are never overwritten and restoring twice adds nothing', as
   assert.deepEqual(out.map((t) => t.meta.id), ['a-restored', 'c']);
   assert.equal((await planRestore(b, [...have, ...out.map((t) => t.meta)] as never, load)).length, 0);
 });
+
+test('a backup from a newer version is refused; the current one is read', () => {
+  const body = { app: 'Hybrid AI Agent', threads: [] };
+  assert.ok(parseBackup(JSON.stringify({ ...body, version: 1 })));
+  assert.equal(parseBackup(JSON.stringify({ ...body, version: 2 })), null);
+});

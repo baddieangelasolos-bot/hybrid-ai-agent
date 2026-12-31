@@ -85,7 +85,7 @@ export function renderIcon(size: number, maskable: boolean): Buffer {
           const u = (fx - 0.5) / scale;
           const v = (fy - 0.5) / scale;
           const rad = Math.hypot(u, v);
-          let ang = Math.atan2(v, u);
+          const ang = Math.atan2(v, u);
           const inGap = ang > GAP_FROM - 0.03 && ang < GAP_TO + 0.03;
 
           // ring (open): distance to the ring centreline, rounded ends via the gap edges
