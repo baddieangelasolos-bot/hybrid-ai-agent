@@ -329,7 +329,7 @@ Source: U Phase 3, U 2.1 "P2 Task Center", U part 6, C 6. File: `components/AppS
 - [x] Sidebar entry "Taskbar" with active-task count/unread badge; works in the mobile drawer. | 12-31: count of tasks waiting for approval, refreshed on page change
 - [~] Shows active, queued, waiting-for-approval, paused, retrying, recently completed, failed tasks. | 12-26: phone tasks only, last 20
 - [~] Each row: title, status, progress only when measurable (never invented), current phase/step, last update, agent/provider when useful, short error/waiting reason. C extras: originating conversation, device/runner state, elapsed time, optional ETA range. | 12-26: no progress or provider
-- [~] Actions: open details, pause, resume, cancel, retry, approve/reject, view logs/checkpoints, copy result, open chat, dismiss/archive without deleting the audit record. | 12-31: approve, deny, cancel, copy result
+- [~] Actions: open details, pause, resume, cancel, retry, approve/reject, view logs/checkpoints, copy result, open chat, dismiss/archive without deleting the audit record. | 12-31: approve, deny, cancel, copy result, dismiss (this device only)
 - [x] Updates from persisted events/polling, not only React state. Useful empty, loading, offline, error states. No hover-only interaction.
 
 ## T23 Coding Sessions (left sidebar)

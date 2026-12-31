@@ -3,11 +3,26 @@ import { useCallback, useEffect, useState } from 'react';
 import { PageScroll } from '@/components/AppShell';
 import { PhoneTaskCard } from '@/components/PhoneTaskCard';
 
-interface Row { taskId: string; command: string; actionSummary?: string; summary?: string }
+interface Row { taskId: string; state?: string; command: string; actionSummary?: string; summary?: string }
+
+// Dismissing only hides a finished task on this device; the server keeps the record.
+const HIDDEN = 'edith-hidden-tasks';
+const FINISHED = ['succeeded', 'failed', 'cancelled', 'timed_out', 'expired', 'denied', 'interrupted'];
 
 export default function TasksPage() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [problem, setProblem] = useState('');
+  const [hidden, setHidden] = useState<string[]>([]);
+  const [showAll, setShowAll] = useState(false);
+  useEffect(() => {
+    try { const v = JSON.parse(localStorage.getItem(HIDDEN) ?? '[]'); if (Array.isArray(v)) setHidden(v); } catch { /* storage blocked: nothing is hidden */ }
+  }, []);
+  const dismiss = (id: string) => {
+    const next = [...hidden.filter((x) => x !== id), id].slice(-200);
+    setHidden(next);
+    try { localStorage.setItem(HIDDEN, JSON.stringify(next)); } catch { /* hidden until reload */ }
+  };
+  const dismissed = rows?.filter((r) => hidden.includes(r.taskId)).length ?? 0;
   const load = useCallback(async () => {
     const j = await fetch('/api/runner/tasks').then((r) => r.json()).catch(() => null);
     if (j?.ok) { setRows(j.tasks); setProblem(''); } else setProblem(j?.message ?? 'Could not load tasks. Check your connection.');
@@ -28,7 +43,13 @@ export default function TasksPage() {
           <a className='chip mt-3 inline-block' href='https://github.com/baddieangelasolos-bot/hybrid-ai-agent/blob/main/runner/README.md' target='_blank' rel='noreferrer'>Setup steps</a>
         </section>
       )}
-      {rows?.map((r) => <PhoneTaskCard key={r.taskId} taskId={r.taskId} command={r.command} summary={r.actionSummary ?? r.summary ?? 'Command'} />)}
+      {rows?.filter((r) => showAll || !hidden.includes(r.taskId)).map((r) => (
+        <div key={r.taskId}>
+          <PhoneTaskCard taskId={r.taskId} command={r.command} summary={r.actionSummary ?? r.summary ?? 'Command'} />
+          {FINISHED.includes(r.state ?? '') && !hidden.includes(r.taskId) && <button type='button' className='chip' onClick={() => dismiss(r.taskId)}>Dismiss</button>}
+        </div>
+      ))}
+      {dismissed > 0 && <button type='button' className='chip mt-3' onClick={() => setShowAll(!showAll)}>{showAll ? 'Hide dismissed' : `Show dismissed (${dismissed})`}</button>}
     </PageScroll>
   );
 }
