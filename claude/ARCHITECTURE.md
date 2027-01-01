@@ -262,7 +262,7 @@ Browser keeps settings (`hya:settings`), cooldowns, profile, whiteboard and the 
 - `components/StorageBanner.tsx` 52: has useStorageStatus, StoragePill, StorageBanner
 - `components/StudyCards.tsx` 302: has QuizQuestion, QuizData, DeckData, QuizCard, FlashcardDeck
 - `components/TeamCard.tsx` 27: has TeamCard
-- `components/ToolCards.tsx` 58: The agent's plan for a multi-step job. It is sent again with fresh statuses as the work mo
+- `components/ToolCards.tsx` 59: The agent's plan for a multi-step job. It is sent again with fresh statuses as the work mo
 - `components/ToolPermissions.tsx` 226: Set or clear one key. An empty value removes the key so the tool follows its connector aga
 - `components/appContext.tsx` 132: --------------------------------------------------------------------------
 

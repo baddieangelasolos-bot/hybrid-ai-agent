@@ -449,9 +449,9 @@ export default function ConnectorsDrawer({ open, onClose, permissions, onPermiss
               </button>
             </div>
           )}
-          {envError && <p className='text-xs text-amber-300'>{envError}</p>}
+          {envError && <p className='text-xs text-[color:var(--warn)]'>{envError}</p>}
           {env && !env.canWrite && (
-            <p className='rounded-xl px-3 py-2 text-xs text-amber-200' style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.3)' }}>
+            <p className='rounded-xl px-3 py-2 text-xs text-[color:var(--warn)]' style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.3)' }}>
               The app cannot save credentials yet: add VERCEL_TOKEN (and VERCEL_TEAM_ID for team projects) in Vercel once, then redeploy.
             </p>
           )}
@@ -547,7 +547,7 @@ export default function ConnectorsDrawer({ open, onClose, permissions, onPermiss
                 <li className='text-[color:var(--muted)]'>Loading...</li>
               )}
             </ul>
-            {env?.vercelError && <p className='mt-2 text-xs text-amber-300'>Vercel: {env.vercelError}</p>}
+            {env?.vercelError && <p className='mt-2 text-xs text-[color:var(--warn)]'>Vercel: {env.vercelError}</p>}
           </details>
         </div>
       </aside>
@@ -594,7 +594,7 @@ export default function ConnectorsDrawer({ open, onClose, permissions, onPermiss
                   </div>
                 ))}
                 {googleHostMismatch && (
-                  <p className='mb-2 rounded-lg px-2 py-1.5 text-amber-200' style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.3)' }}>
+                  <p className='mb-2 rounded-lg px-2 py-1.5 text-[color:var(--warn)]' style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.3)' }}>
                     You are on {window.location.origin}, but Google will send you back to {googleOrigin}. Open the app at {googleOrigin}, sign in there, then press Authorize.
                   </p>
                 )}

@@ -36,10 +36,10 @@ Source: HANDOVER v20 item 5.
 
 ## T04 Polish pass (owner wants every page and tab upgraded)
 Source: HANDOVER v20 item 4.
-- [ ] Connectors drawer (`components/ConnectorsDrawer.tsx`).
+- [~] Connectors drawer (`components/ConnectorsDrawer.tsx`). | So far: light theme top checked, faint warning text fixed
 - [ ] Settings sub-pages: `env`, `commands`, `custom-agents`, `self-modifier`, `voice`, `profile`, `app`.
-- [ ] MessageView (assistant/user messages, tool cards, code blocks), Composer menus, approval modal, sheets, StudyCards.
-- [~] Light theme after the redesign (switch in Settings > Appearance). Checked 2026-12-21 at 390 px: home, agents, health, history, knowledge, whiteboard, settings, appearance, env, voice, profile, app. Still to check in light: chat messages with tool cards, code blocks, approval modal, sheets, connectors drawer.
+- [~] MessageView (assistant/user messages, tool cards, code blocks), Composer menus, approval modal, sheets, StudyCards. | So far: messages, code, table, plan card checked in light theme
+- [~] Light theme after the redesign. Still to check: approval modal, sheets.
 - [~] Health with real data on a phone (ModelCard layout); Agents page chain length (fold). Done: provider rows now wrap the hint to 2 lines, so env names like MISTRAL_API_KEY are fully visible. Not done: a check with real model data and the Agents chain fold.
 - [ ] Animation performance on a real phone (blur on headers, many animations).
 

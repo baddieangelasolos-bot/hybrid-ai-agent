@@ -10,7 +10,8 @@ export interface TodoItem {
 }
 
 /** The agent's plan for a multi-step job. It is sent again with fresh statuses as the work moves on. */
-export function TodoCard({ items }: { items: TodoItem[] }) {
+export function TodoCard({ items }: { items?: TodoItem[] }) {
+  if (!Array.isArray(items)) return null; // a saved or broken reply must not crash the chat
   const done = items.filter((i) => i.status === 'done').length;
   return (
     <div className='card my-2 p-3' aria-label='Plan'>
