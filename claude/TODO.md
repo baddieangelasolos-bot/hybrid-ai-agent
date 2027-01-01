@@ -204,7 +204,7 @@ Source: U 2.1 "P1 Kilo", U Phase 5, U part 5, D rule 3. Files: `lib/failover.ts`
 - [x] Error classes: quota, rate limit (quota/minute), auth, model gone, overloaded, timeout, network, NEW `billing` (402 / "insufficient balance" / "add a card": benched 6 h, Health shows "Needs credit"), NEW `invalid` (400/422: not benched, not treated as temporary), other.
 - [x] Timeouts + cooldown ledger act as circuit breaker; capability metadata (vision/docs/tools/ctx) routes by need.
 - [x] Health: a failed Test now turns the row red at once and stays red (kept on the page, because the next refresh can be answered by another server instance; durable fix = T10).
-- [ ] If no eligible provider: queue/pause the task and tell the user why. Needs the task engine (T21); today the chat shows the FailoverError list.
+- [~] If no eligible provider: queue/pause the task and tell the user why. Needs the task engine (T21); today the chat shows the FailoverError list. | 01-01: error now says what to do; no queue/pause
 - [x] DeepSeek policy decided (Q2): keep, with switch (T08b).
 
 ## T08b On/off switch for every model provider
@@ -320,7 +320,7 @@ Source: U 2.1 "P0 task engine", U Phase 2, C 2.5 (durable task record), C 7.1. N
 - [~] Separate task creation from task execution; leases + heartbeats to recover abandoned tasks; checkpoints after meaningful steps. | 12-26: no leases or checkpoints
 - [~] Retry only transient failures (exponential backoff + jitter), max retry policy, dead-letter/failed state; pause, resume, cancel, manual retry.
 - [x] Idempotency; never retry a consequential action without checking it already happened.
-- [~] Structured, secret-redacted logs; per-user concurrency/resource limits; replaceable queue/db adapter. | 12-26: redaction only, no per-user limits
+- [~] Structured, secret-redacted logs; per-user concurrency/resource limits; replaceable queue/db adapter. | 12-26: redaction only, no per-user limits | 01-01: at most 10 open phone tasks
 - [ ] Foreground worker or manual "Resume pending tasks" when scheduled background execution is unavailable (needs owner's yes for Upstash/Vercel cron if used). Do not promise background execution the host cannot guarantee.
 - [x] Tests: create, persist, interrupt, recover, resume, complete without duplicate side effects. | 12-31: restart mid-run test added (in-memory store)
 

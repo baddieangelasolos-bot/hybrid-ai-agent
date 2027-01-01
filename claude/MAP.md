@@ -323,7 +323,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `lib/summary.ts` 11: Automatic chat summaries (T39). Off unless switched on in Settings: each one costs a littl
 
 **lib/tasks**
-- `lib/tasks/api.ts` 106: The logic behind the app/api/runner routes (T29), kept free of Next.js so it can be tested
+- `lib/tasks/api.ts` 115: The logic behind the app/api/runner routes (T29), kept free of Next.js so it can be tested
 - `lib/tasks/flow.ts` 136: The task flow (T21 + T29 logic, no HTTP in here): owner decisions, dispatch to the runner,
 - `lib/tasks/model.ts` 73: Task model and state machine (T21). One place defines which state can follow which, so a l
 - `lib/tasks/pairing.ts` 49: The phone pairs itself (`edith pair`): its secrets are stored encrypted in durable storage

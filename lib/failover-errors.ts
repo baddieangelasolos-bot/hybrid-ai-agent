@@ -110,7 +110,7 @@ export class FailoverError extends Error {
   failures: string[];
   constructor(failures: string[]) {
     const hint = process.env.GROQ_API_KEY && process.env.GEMINI_API_KEY ? '' : ' Add both a free GROQ_API_KEY and GEMINI_API_KEY so there are two providers to fail over to.';
-    super('No AI model could answer right now. ' + failures.join(' | ') + '.' + hint);
+    super('No AI model could answer right now. ' + failures.join(' | ') + '.' + hint + ' The Health page shows which key or limit is the problem; fix it or wait, then send your message again.');
     this.name = 'FailoverError';
     this.failures = failures;
   }

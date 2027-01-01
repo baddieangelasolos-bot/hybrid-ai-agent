@@ -1,3 +1,4 @@
+import { isFinal } from './model';
 // The logic behind the app/api/runner routes (T29), kept free of Next.js so it can be tested.
 import { redactSecrets } from '../security';
 import { getDurableStore, type DurableStore } from '../durable/store';
@@ -17,6 +18,7 @@ export async function depsFromEnv(env: Record<string, string | undefined> = proc
 }
 
 const out = (status: number, body: Record<string, unknown>): Out => ({ status, body });
+export const MAX_OPEN_TASKS = 10;
 const fail = (status: number, message: string, code: string) => out(status, { ok: false, code, message });
 const STATUS: Record<string, number> = { not_found: 404, bad_state: 409, bad_transition: 409, conflict: 409, wrong_device: 409, bad_key: 400 };
 const from = <T>(r: Res<T>, name: string) => (r.ok ? out(200, { ok: true, [name]: r.value }) : fail(STATUS[r.code ?? ''] ?? 502, r.error, r.code ?? 'error'));
@@ -51,7 +53,14 @@ export async function createTask(d: Deps, input: unknown): Promise<Out> {
   const workspaces = (st.value as { workspaces?: unknown }).workspaces;
   const root = Array.isArray(workspaces) && typeof workspaces[0] === 'string' ? workspaces[0] : '';
   if (!root) return fail(502, 'The runner did not say which folder it works in.', 'BAD_ANSWER');
-  const r = await new TaskStore(d.db).createTask({ idempotencyKey: key, userId: OWNER, conversationId, deviceId: st.value.deviceId, workspaceRoot: root, cwd: str('cwd', 500) || '.', executionMode: i.executionMode, command, commandClasses: classes, actionSummary: summary });
+  const store = new TaskStore(d.db);
+  // A limit on open tasks, so a looping model cannot fill the approval list. Repeating the same request is still allowed.
+  const seen = await d.db.get('idem/' + key);
+  if (seen.ok && !seen.value) {
+    const all = await store.listTasks(50);
+    if (all.ok && (await Promise.all(all.value.map((t) => expireIfStale(store, t)))).filter((t) => !isFinal(t.state)).length >= MAX_OPEN_TASKS) return fail(429, 'There are already ' + MAX_OPEN_TASKS + ' open phone tasks. Approve, deny or cancel one first.', 'too_many_tasks');
+  }
+  const r = await store.createTask({ idempotencyKey: key, userId: OWNER, conversationId, deviceId: st.value.deviceId, workspaceRoot: root, cwd: str('cwd', 500) || '.', executionMode: i.executionMode, command, commandClasses: classes, actionSummary: summary });
   return from(r, 'result');
 }
 
