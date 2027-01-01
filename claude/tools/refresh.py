@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerates the AUTO FACTS block of claude/BLUEPRINT.md from the repo (names and counts only, never secret values).
+"""Regenerates the AUTO FACTS block of claude/ARCHITECTURE.md from the repo (names and counts only, never secret values).
 Run from the repo root:  python3 claude/tools/refresh.py"""
 import datetime, os, re, subprocess, sys
 
@@ -59,7 +59,7 @@ out.append('Environment variable NAMES the code reads (values live in Vercel, ne
 out.append('<!-- AUTO:END -->')
 block = '\n'.join(out)
 
-p = 'claude/BLUEPRINT.md'
+p = 'claude/ARCHITECTURE.md'
 s = open(p, encoding='utf-8').read()
 if '<!-- AUTO:START' in s:
     s = re.sub(r'<!-- AUTO:START.*?<!-- AUTO:END -->', lambda m: block, s, flags=re.S)

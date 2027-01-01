@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Writes the file list in claude/MAP.md: one line per code file (path, lines, what it does).
+"""Writes the file list in claude/ARCHITECTURE.md: one line per code file (path, lines, what it does).
 Run after adding, moving or deleting a file:  python3 claude/tools/map.py
-`--check` only reports files that are missing from the map (used by check_claude.py)."""
+`--check` only reports files that are missing from the file list (used by check_claude.py)."""
 import os, re, subprocess, sys
 
 os.chdir(subprocess.check_output(['git', 'rev-parse', '--show-toplevel'], text=True).strip())
-P = 'claude/MAP.md'
+P = 'claude/ARCHITECTURE.md'
 START, END = '<!-- FILES:START -->', '<!-- FILES:END -->'
 files = sorted(f for f in subprocess.check_output(['git', 'ls-files', '--cached', '--others', '--exclude-standard'], text=True).split('\n')
                if re.search(r'\.(ts|tsx|mjs|js|py|sh|css)$', f) and not f.startswith(('tests/', 'runner/test/', 'claude/plans/')) and os.path.exists(f))
@@ -24,7 +24,7 @@ if '--check' in sys.argv:
     text = open(P, encoding='utf-8').read()
     missing = [f for f in files if '`%s`' % f not in text]
     if missing:
-        print('missing from claude/MAP.md (run python3 claude/tools/map.py): ' + ', '.join(missing[:8]))
+        print('missing from claude/ARCHITECTURE.md (run python3 claude/tools/map.py): ' + ', '.join(missing[:8]))
         sys.exit(1)
     sys.exit(0)
 

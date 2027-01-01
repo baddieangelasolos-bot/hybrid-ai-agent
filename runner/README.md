@@ -13,7 +13,7 @@ In `edith code`: `/mode plan|build`, `/status`, `/git`, `/diff`, `/resume` (the 
 Pairing stores the secrets encrypted in EDITH's storage; no Vercel variables are needed. If the app password changes, run `edith pair` again. The sections below describe the parts in detail.
 
 Runs commands that the owner approved, on the owner's own phone, and nothing else. It is a Node program with no dependencies (Node 20 or newer), never deployed to Vercel, and not imported by the app.
-Status 2026-12-23: built and tested in a Linux sandbox (`node --test runner/test/*.test.mjs`, 32 tests). NOT yet run on a real phone.
+Tests: `node --test runner/test/*.test.mjs`. Not yet run on a real phone.
 
 ## What it does
 - Listens on `127.0.0.1:8787` only. The Cloudflare tunnel (outbound only) is what the cloud talks to.
@@ -34,9 +34,3 @@ Status 2026-12-23: built and tested in a Linux sandbox (`node --test runner/test
 ## Settings (names only; values live in `~/.edith-runner/env`, mode 600, folder mode 700)
 `CLI_BRIDGE_SECRET` (32+ characters; the cloud sends it to the runner) | `EDITH_RUNNER_CALLBACK_SECRET` (32+; the runner signs callbacks with it) | `EDITH_CALLBACK_URL` (the cloud address that receives callbacks) | `EDITH_WORKSPACES` (default `~/edith-workspace`) | `EDITH_RUNNER_PORT` (default 8787) | `EDITH_RUNNER_DATA` (default `~/.edith-runner`).
 Supervisor: `EDITH_TUNNEL=0` to skip cloudflared, `EDITH_TUNNEL_NAME` (default `edith-cli`), `EDITH_BACKOFF_MAX`, `EDITH_STABLE_SECS`.
-
-## Phone steps (Termux) - written ahead of the bootstrap script, which does not exist yet (T33)
-1. Install Termux from F-Droid. `pkg install nodejs git cloudflared`.
-2. Keep it alive: run `termux-wake-lock`, set the phone's battery mode for Termux to "Unrestricted", optionally install Termux:Boot to start `runner/start.sh` after a reboot.
-3. Create `~/.edith-runner/env` (mode 600) with the two secrets (random, 32+ characters each; generate with `head -c 36 /dev/urandom | base64 | tr '+/' '-_'`), then `sh runner/start.sh`.
-4. Create the tunnel (`cloudflared tunnel login`, `cloudflared tunnel create edith-cli`, route it to `http://127.0.0.1:8787`) and put the public address in Vercel as `CLI_BRIDGE_URL`, with `CLI_BRIDGE_SECRET` and `EDITH_RUNNER_CALLBACK_SECRET` (same values).

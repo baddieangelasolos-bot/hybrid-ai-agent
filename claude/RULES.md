@@ -26,7 +26,7 @@ Add a rule here whenever the owner gives an instruction or a correction. If a ru
 
 ## Working size (owner, 2026-12-29)
 **Do tasks one after another without stopping to report** (owner, 2026-12-30: saves context). Report once, when the list is done or blocked.
-The context must not fill up with the repo or with finished work: follow "Saving context" in `CLAUDE.md`. `claude/NOW.md` is the to-do list every chat updates.
+The context must not fill up with the repo or with finished work: follow "Saving context" in `CLAUDE.md`. `claude/TODO.md` is the to-do list every chat updates.
 
 ## 3. Git and deploy flow (follow exactly)
 1. Working directly on `main` is OK (owner). Start from fresh `origin/main`: `git fetch origin main && git checkout -B main origin/main`.
@@ -76,9 +76,15 @@ Memory holds how the owner wants work done. The owner asked (2026-12-27) for the
 - The interface must be professional and creative; do a second full design pass after the features are built.
 - "I wanna migrate" means stop at once, push what is green, run `claude/UPDATE_PROTOCOL.md`.
 
-## Way of working (owner, 2026-12-31)
-1. Take the to-do list (`claude/NOW.md`, then `claude/PLAN.md`) one item at a time, until everything that can be done is done.
-2. Find files with `claude/MAP.md`. Open only what the current item needs, and only the lines you need.
-3. Forget finished or unrelated work: do not reread it, repeat it or print it.
-4. No progress reports between items. Test, commit, tick the list, start the next one.
-5. Report once at the end: done, not verified, blocked on the owner. Never tick what was not verified.
+## Way of working (owner, 2026-12-31 and 2027-01-01)
+1. `claude/TODO.md` holds only unfinished items. Finished and verified: delete it there and record it in `claude/ARCHITECTURE.md`, same commit.
+2. One item at a time, until everything that can be done is done. Find files with `claude/ARCHITECTURE.md`; open only the lines you need.
+3. Forget finished or unrelated work: do not reread, repeat or print it.
+4. Talk less, work more: no progress reports between items. Report once at the end: done, not verified, blocked on the owner. Never tick what was not verified.
+5. Keep history short: drop change notes that are too old to matter.
+
+## Building rules
+- Extend what exists; no duplicate systems. Keep routes, data formats, user data and env-var names; a migration needs a rollback path.
+- Idempotency keys on every side effect; never retry a consequential action without checking whether it already happened.
+- Mobile first, touch friendly, accessible, honour reduced motion.
+- The Vercel layer stays light; heavy work goes to external workers, tunnels or MCP bridges.

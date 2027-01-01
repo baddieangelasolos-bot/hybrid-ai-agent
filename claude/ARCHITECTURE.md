@@ -1,30 +1,85 @@
-# MAP: where things are (look up, do not read whole)
+# ARCHITECTURE of EDITH (read the part you need, not the whole file)
 
-Find your task in the table, open only those files. To find a file: `grep -i <word> claude/MAP.md`.
+Private, installable (PWA) multi-agent AI assistant on Vercel's free tier. Next.js 16 App Router, React 19, TypeScript, Tailwind 4, AI SDK 7 (`ai`, `@ai-sdk/google`, `@ai-sdk/groq`, `@ai-sdk/openai-compatible`, `@ai-sdk/react`), zod 4, fflate (zip). Single-password login (`APP_PASSWORD`, cookie session, `lib/auth.ts`). CI and Vercel use pnpm (`pnpm-lock.yaml` must match `package.json`).
 
-## How the app fits together
-Browser (`components/`, pages in `app/(app)/`) → `app/api/chat` → picks an agent (`lib/router.ts`, `lib/agents.ts`) and models (`lib/models.ts`, `lib/failover.ts`) → tools (`lib/tools/`) → streams back to `components/MessageView.tsx`.
-Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). Shared server state is in Cloudflare D1 (`lib/durable/store.ts`). Phone commands: `lib/tasks/` (cloud) + `runner/` (phone).
+## 1. How one chat message flows
+1. Browser: `components/ChatEngine.tsx` (rendered by `components/AppProviders.tsx`) builds the request in `prepareSendMessagesRequest`: messages (slash commands expanded), agent, custom agent definition, saved model chains, thinking levels, memory, profile, whiteboard, permissions, cooldowns.
+2. `app/api/chat/route.ts` `POST`: `requireAuth` -> validate body and custom agent -> choose the agent (`normalizeAgent`, or `routeIntent` in `lib/router.ts` when "auto") -> MCP discovery if the agent has MCP -> `planAgent` in `lib/orchestrator.ts` (tool groups -> `buildToolsFor` in `lib/tools/index.ts`, system prompt via `lib/capabilities.ts`, persona, profile, memory) -> `getChain` in `lib/failover.ts` (health ledger, quota cooldowns, first-token timeout) -> `createFailoverModel` -> `instantiateAgent` -> streamed response.
+3. Tools return an approval request when risky; `components/ApprovalModal.tsx` shows Approve/Deny and nothing runs until the person decides.
+4. `components/MessageView.tsx` renders the reply; finished chats are saved through `lib/storage.ts` (Drive first, IndexedDB fallback).
 
-## Task → files
-| I want to change | Open |
-|---|---|
-| Agent prompts, tools an agent has | `lib/agents.ts`, `lib/playbooks.ts`, `lib/tools/index.ts` |
-| Team of agents | `lib/orchestrator.ts`, `lib/sdk/delegate-host.ts`, `lib/sdk/team.ts`, `components/TeamCard.tsx` |
-| Models, fallback order, slow replies | `lib/models.ts`, `lib/failover.ts`, `lib/router.ts`, `lib/failover-ledger.ts` |
-| Health page | `app/(app)/health/page.tsx`, `lib/useHealth.ts`, `app/api/health/route.ts` |
+## 2. Where to edit for X (open only these files)
+| Task | Files |
+| --- | --- |
+| Add or reorder a model or provider | lib/models.ts (single source of truth), lib/agents.ts (chains), lib/failover.ts (createNode per provider), lib/catalog.ts (live model lists), lib/connectors/registry.ts (key form) |
+| Hybrid SDK bridges, workflows, guardrails, Delegate tool, which SDK is used and why | lib/sdk/registry.ts (decisions and licenses), lib/sdk/flow.ts, lib/sdk/guard.ts, lib/sdk/structured.ts, lib/sdk/delegate.ts + delegate-host.ts (wired in lib/orchestrator.ts and app/api/chat/route.ts), lib/sdk/pyworker.ts (contract: workers/python-agents/README.md); tests/sdk.test.ts |
+| Durable database (shared state across instances), D1 | lib/durable/store.ts (`DurableStore`, `WorkerStore` preferred, `D1Store` alternative, `getDurableStore`); Worker in workers/durable-kv/ (deployed, README has ids and the contract); connector `durable_db` in lib/connectors/registry.ts; tests/durable.test.ts |
+| Phone runner (runs approved commands on the owner's phone), policy, approvals, jobs, callbacks, supervisor | runner/src/*.mjs (README: runner/README.md), tests runner/test/*.test.mjs; cloud side: lib/runner/protocol.ts, lib/tasks/, app/api/runner/, app/api/cli (none tried with a phone) |
+| Agent prompts, tools, thinking level | lib/agents.ts, lib/playbooks.ts (working method) |
+| Team of agents (`askTeam`) | lib/orchestrator.ts (adds the tool in Auto mode), lib/sdk/delegate-host.ts, components/MessageView.tsx (team card); tests/team*.test.ts |
+| Per-agent fallback order screen | app/(app)/agents/page.tsx (writes settings.chains); effectiveChain in lib/agents.ts |
+| Your own agents | lib/custom.ts, app/(app)/settings/custom-agents/page.tsx; limited to CUSTOM_TOOLS (never GitHub/Vercel/Self-Modifier) |
+| Slash commands (editable) | lib/commands.ts, lib/custom.ts (command defaults), app/(app)/settings/commands/page.tsx |
+| New tool | new lib/tools/NAME.ts, register in lib/tools/index.ts (buildToolsFor) and the group name in lib/agents.ts |
+| Zip, Word, Excel, PowerPoint attachments | lib/archive.ts, lib/files.ts, lib/tools/files.ts |
+| Calculator, clock, to-do, clipboard, notices | lib/tools/utility.ts, lib/calc.ts, components/ToolCards.tsx |
+| Whiteboard | lib/board.ts, lib/tools/board.ts, app/(app)/whiteboard/page.tsx |
+| MCP servers and per-tool permissions | lib/mcp.ts, lib/mcpNames.ts, app/api/mcp/route.ts, components/ToolPermissions.tsx, lib/connectors/permissions.ts |
+| Connectors (GitHub, Vercel, Drive, webhooks, keys) | lib/connectors/registry.ts, components/ConnectorsDrawer.tsx, app/api/settings/route.ts, lib/vercel.ts |
+| Approve / Deny popup, tool trace | components/ApprovalModal.tsx, components/AgentTraceAccordion.tsx |
+| Settings screens | app/(app)/settings/**, lib/settings.ts, components/SettingsUI.tsx |
+| Storage, Drive sync, Google OAuth | lib/storage.ts, lib/drive.ts, app/api/storage/route.ts, app/api/oauth/google/* |
+| Memory, profile (verified save, categories, relevant retrieval) | lib/memory.ts, lib/profile.ts, lib/tools/core.ts (`saveMemoryFact` runs in the browser: components/ChatEngine.tsx `onToolCall`) |
+| Voice and transcription | lib/voice.ts, app/api/transcribe/route.ts |
+| Image generation | lib/image.ts, lib/tools/image.ts |
+| Quizzes and flashcards | lib/tools/study.ts, components/StudyCards.tsx |
+| Model health screen | app/(app)/health/page.tsx, app/api/health/*, lib/useHealth.ts, ledger in lib/failover-ledger.ts |
+| Self-Modifier (edits this repo, pinned) | lib/selfmod.ts, lib/tools/selfmod.ts, app/api/selfmod/route.ts, app/(app)/settings/self-modifier/page.tsx |
+| Security rules, protected files, SSRF | lib/security.ts; outgoing calls: lib/safe-fetch.ts (`safeFetch`, `assertPublicUrl`) |
+| Connectors Mode (`@`, Built-In/Zapier modes, per-connection switch) | lib/connectors/modes.ts, lib/tools/index.ts (`buildToolsFor`), components/Composer.tsx (`@` menu), components/ConnectorsDrawer.tsx |
+| Local Brain | lib/localbrain.ts, lib/failover.ts (`createLocalNode`), components/LocalBrainCard.tsx, app/api/health/local/route.ts |
+| Web search and page reading | lib/research/search.ts, lib/research/reader.ts, lib/tools/web.ts |
+| Error classes, provider policy | lib/failover-errors.ts (`classifyModelError`: quota, auth, model, overloaded, network, timeout, billing, invalid) |
+| Skills (file-based, edge filtering) | skills/*.md, lib/skillstore.ts, lib/tools/skills.ts, workers/skills/ (Cloudflare Worker) |
+| Knowledge / RAG (documents, embeddings, search) | lib/rag/*.ts, app/api/embed, app/api/knowledge/read, app/(app)/knowledge/page.tsx; retrieval runs in the browser (`retrieve` in lib/rag/store.ts, called from components/AppProviders.tsx) |
+| Tests | tests/*.test.ts (`pnpm test`), e2e/*.py (Playwright, chat reply faked) |
+| Look and feel | app/globals.css (tokens and classes), components/Icons.tsx, components/Logo.tsx, PageScroll in components/AppShell.tsx |
+| PWA | app/manifest.ts, public/sw.js, components/PwaRegister.tsx, lib/png.ts, lib/logo.ts, app/icons/[name]/route.ts |
 | Chat screen, sending, saving chats | `components/ChatEngine.tsx`, `components/MessageView.tsx`, `lib/threads.ts`, `lib/history.ts` |
 | Sidebar, page layout | `components/AppShell.tsx` |
-| Colours, animation | `app/globals.css`, `app/perf.css` |
-| Settings, env vars in the app | `app/(app)/settings/`, `lib/settings.ts`, `app/api/settings/` |
-| Login, security, limits | `lib/auth.ts`, `lib/security.ts`, `lib/guard.ts`, `lib/safe-fetch.ts` |
-| Connectors / MCP / OAuth | `lib/connectors/`, `lib/mcp.ts`, `app/api/mcp/`, `app/api/oauth/`, `components/ConnectorsDrawer.tsx` |
-| Web search, page reading | `lib/research/`, `lib/tools/web.ts` |
-| Memory, whiteboard, knowledge | `lib/memory.ts`, `lib/board.ts`, `lib/rag/` |
 | Notifications, Coding Sessions, Browser Agent | `components/Notifications.tsx`, `lib/notify.ts`, `lib/codesessions.ts`, `lib/research/browse.ts`, `app/(app)/` |
 | Phone tasks, terminal app | `lib/tasks/`, `lib/runner/`, `app/api/runner/`, `app/api/cli/`, `runner/` |
-| Voice, images | `lib/voice.ts`, `lib/image.ts`, `lib/files.ts`, `app/api/transcribe/` |
-| Tests | `tests/<area>.test.ts`, `e2e/*.py` (how to run: `claude/AUTONOMOUS.md`) |
+
+## 3. Providers and models
+Groq, Google AI Studio (Gemini/Gemma), Mistral, SambaNova, NVIDIA NIM, DeepSeek, Kilo Gateway, OpenRouter, Experiential Labs, and Local Brain (your own computer, `local:` models built on the fly in `lib/failover.ts` `createLocalNode`). Each provider can be switched off (`settings.disabledProviders`, enforced in `getChain`). Each has an env key (`PROVIDER_ENV` in `lib/models.ts`). A model without a key, or no longer in the provider's live list (`lib/catalog.ts`), is skipped automatically. DeepSeek is pay-as-you-go so it sits after the free models in every chain. Experiential Labs needs `EXPERIMENTAL_LAB_API_KEY`, `EXPERIMENTAL_LAB_BASE_URL` (OpenAI-compatible) and `EXPERIMENTAL_LAB_MODEL`.
+
+## 4. Data and storage
+Browser keeps settings (`hya:settings`), cooldowns, profile, whiteboard and the unsent draft in localStorage; chats, memory facts and settings also sync to Google Drive (`drive.file` scope) through `lib/storage.ts` with an IndexedDB fallback. Storage keys: `prefs/settings`, `prefs/permissions`, `chat/ID`, `memory/facts`, `board/whiteboard`. Server env (Vercel): `APP_PASSWORD`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `MISTRAL_API_KEY`, `SAMBANOVA_API_KEY`, `DEEPSEEK_API_KEY`, `KILO_API_KEY`, `VERCEL_TOKEN` (+ `VERCEL_TEAM_ID`), `GOOGLE_CLIENT_ID/SECRET/REFRESH_TOKEN`, `GITHUB_TOKEN/REPO/BRANCH`, `SELFMOD_GITHUB_TOKEN/BRANCH`, `SELFMOD_VERCEL_TOKEN`, `TAVILY_API_KEY`. More in `.env.example`.
+
+## 5. Design system (app/globals.css)
+- Look (v19, "aperture"): graphite surfaces, one signal-amber accent (`data-accent='signal'`, default; older `indigo`/`amber` saved values are mapped to it in `sanitizeSettings` and the boot script), bundled fonts (Bricolage Grotesque for display and headings, Geist for text, Geist Mono for code) imported in `app/layout.tsx` from `@fontsource-variable/*`. No external font requests.
+- Tokens: `--bg --bg-2 --surface --surface-2 --surface-3 --line --line-strong --ink --muted --accent --accent-2 --accent-text --on-accent --glow`. Radii: controls 11, cards 16, bubbles 20. Use `.display` for display type.
+- Layout: from 1024px a persistent sidebar (`.sidebar`, `NavPanel` in `components/AppShell.tsx`); below that the same `NavPanel` opens as a drawer. Chat home: hero mark + greeting + `.starter-grid`.
+- Emblem: `lib/logo.ts` (SVG) and `lib/png.ts` (PNG icons) draw the same open-aperture mark; bump the `?v=` on icon URLs when it changes.
+
+## What is built
+- **Chat and agents:** automatic agent choice, a team (`askTeam`), custom agents, slash commands, `@` connector picker, live preview with full screen, quizzes, images, voice in and out.
+- **Models:** free providers with automatic fallback, an on/off switch per provider, cooldowns shared between instances through D1, Local Brain (Ollama on the owner's computer). Never a paid fallback.
+- **Connectors:** built-in and Zapier modes, per-connection switch and Always/Ask/Blocked permission, MCP servers, webhooks; enforced on the server.
+- **Memory and knowledge:** facts saved only after read-back, categories, relevant retrieval, opt-in chat summaries, whiteboard, document search (RAG) with citations.
+- **Research:** Tavily, SearXNG, Wikipedia; Jina Reader then direct read. All outgoing URLs pass `lib/safe-fetch.ts`.
+- **Phone tasks:** approval card (says it runs on the phone), Approve/Deny/Cancel, waiting count in the sidebar, times and steps, copy result, dismiss, retry (asks again), open chat, at most 10 open, re-pair message. Tasks are stored with an event timeline and idempotency keys and survive a server restart.
+- **Phone runner and Edith Code:** signed expiring approvals, hard command blocks, job queue with caps and recovery, pairing, `/api/cli` with server-enforced Plan mode; terminal commands `/mode /status /git /diff /resume /clear /exit`. Not yet run on a real phone.
+- **Coding Sessions:** goal-based chats with plan steps, files, commits, result preview, report, patch for new projects, search and stage filter, session count in the sidebar.
+- **Browser Agent:** reads public pages (text, links, tables, find). It never clicks, types, signs in or buys.
+- **Other:** in-app notifications (no server push), versioned export and safe restore (never overwrites), installable app, light and high-contrast themes.
+- **Quality:** unit and runner tests, browser tests, lint, type check and build in CI; shared login limit; release check in `claude/RELEASE.md`.
+
+## Product decisions
+- All model providers stay, each with a switch; unknown pricing means disabled; no paid model is ever added automatically.
+- Durable storage is Cloudflare D1 through the `edith-durable` Worker (free plan limits apply: never call it unlimited).
+- The look is the "aperture" design with glass layers on top.
+- SDKs: ideas from several frameworks are built natively in `lib/sdk/`; reasons and licences are in `lib/sdk/registry.ts`. Claude Agent SDK is not used (commercial terms).
 
 ## Every file (written by `claude/tools/map.py`)
 <!-- FILES:START -->
@@ -177,8 +232,8 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 
 **claude/tools**
 - `claude/tools/check_claude.py` 34: Self-check of the claude folder. Run from the repo root: python3 claude/tools/check_claude
-- `claude/tools/map.py` 43: Writes the file list in claude/MAP.md: one line per code file (path, lines, what it does).
-- `claude/tools/refresh.py` 69: Regenerates the AUTO FACTS block of claude/BLUEPRINT.md from the repo (names and counts on
+- `claude/tools/map.py` 43: Writes the file list in claude/ARCHITECTURE.md: one line per code file (path, lines, what 
+- `claude/tools/refresh.py` 69: Regenerates the AUTO FACTS block of claude/ARCHITECTURE.md from the repo (names and counts
 - `claude/tools/screenshot.py` 23: Phone-size screenshots of a local build, saved to /tmp/shot-*.png. Start the app first:
 
 **components**
@@ -201,7 +256,7 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 - `components/Notifications.tsx` 78: Notification center store and watcher (T24). Notes stay on this device. Device pop-ups onl
 - `components/PhoneTaskCard.tsx` 72: has PhoneTaskCard
 - `components/PwaRegister.tsx` 28: Registers the service worker (installable app) and keeps the Android install prompt for Se
-- `components/SessionPanel.tsx` 73: Control panel of one coding session (claude/PLAN.md): result, steps and controls in one pl
+- `components/SessionPanel.tsx` 73: Control panel of one coding session: result, steps and controls in one place.
 - `components/SettingsUI.tsx` 111: has Section, Row, Toggle, Seg, TextField
 - `components/Sheet.tsx` 29: Bottom sheet used by the editors in Settings. Escape or tapping outside closes it.
 - `components/StorageBanner.tsx` 52: has useStorageStatus, StoragePill, StorageBanner
@@ -392,3 +447,25 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 **workers/skills**
 - `workers/skills/worker.mjs` 103: EDITH skills at the edge (Cloudflare Worker, free plan). Keeps a copy of the repo's skills
 <!-- FILES:END -->
+
+## Automatic facts (`python3 claude/tools/refresh.py`)
+
+<!-- AUTO:START (written by claude/tools/refresh.py, do not edit by hand) -->
+Generated: 2027-01-01 09:01 UTC | branch `main` | HEAD `0cd78c2` feat: limit open phone tasks; say what to do when no model answers
+
+Tracked files: 318 | code files: 244 | code lines: 24567
+
+Top-level folders (tracked files): `lib` 95, `app` 60, `tests` 33, `runner` 31, `components` 29, `claude` 23, `skills` 13, `(root)` 12, `e2e` 10, `workers` 8, `.github` 2, `public` 2
+
+Sidebar pages: Chat (`/`), History (`/history`), Notifications (`/notifications`), Agents (`/agents`), Coding Sessions (`/sessions`), Phone tasks (`/tasks`), Whiteboard (`/whiteboard`), Knowledge (`/knowledge`), Health (`/health`), Settings (`/settings`)
+
+API routes (25): `/api/auth`, `/api/browse`, `/api/chat`, `/api/cli`, `/api/embed`, `/api/env`, `/api/health`, `/api/health/local`, `/api/health/models`, `/api/knowledge/read`, `/api/mcp`, `/api/oauth/google/callback`, `/api/oauth/google/start`, `/api/runner/approvals/[id]`, `/api/runner/callback`, `/api/runner/device`, `/api/runner/pair`, `/api/runner/tasks`, `/api/runner/tasks/[id]`, `/api/runner/tasks/[id]/cancel`, `/api/selfmod`, `/api/settings`, `/api/storage`, `/api/summarize`, `/api/transcribe`
+
+Unit tests (`pnpm test`): `agent-steps.test.ts`, `browse.test.ts`, `build-requests.test.ts`, `cli-api.test.ts`, `codesessions.test.ts`, `connectors.test.ts`, `durable.test.ts`, `image.test.ts`, `local-brain.test.ts`, `mcp-transport.test.ts`, `memory-verified.test.ts`, `notify.test.ts`, `patch.test.ts`, `provider-policy.test.ts`, `rag.test.ts`, `research.test.ts`, `restore.test.ts`, `route-auth.test.ts`, `runner-api.test.ts`, `runner-e2e.test.ts`, `runner-protocol.test.ts`, `safe-fetch.test.ts`, `sdk.test.ts`, `shared-state.test.ts`, `skills.test.ts`, `summary.test.ts`, `task-limit.test.ts`, `task-retry.test.ts`, `tasks.test.ts`, `team-route.test.ts`, `team.test.ts`, `think-limit.test.ts`, `tool-loop.test.ts`
+
+Browser tests (`e2e/`): `appearance.py`, `connectors.py`, `install.py`, `knowledge.py`, `live.py`, `local-brain.py`, `memory-save.py`, `provider-switch.py`, `smoke.py`, `tasks-badge.py`
+
+Biggest code files (lines): `components/ConnectorsDrawer.tsx` 705, `components/ChatEngine.tsx` 636, `lib/failover.ts` 565, `lib/tools/github.ts` 487, `lib/storage.ts` 482, `components/MessageView.tsx` 399, `components/AppShell.tsx` 362, `app/globals.css` 356
+
+Environment variable NAMES the code reads (values live in Vercel, never here): `AGENT_PRIMARY_GEMINI`, `AGENT_PRIMARY_GROQ`, `APP_PASSWORD`, `APP_URL`, `CLI_BRIDGE_SECRET`, `CLI_BRIDGE_URL`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `DEEPSEEK_API_KEY`, `EDITH_KV_TOKEN`, `EDITH_KV_URL`, `EDITH_RUNNER_CALLBACK_SECRET`, `EXPERIMENTAL_LAB_API_KEY`, `EXPERIMENTAL_LAB_BASE_URL`, `GEMINI_API_KEY`, `GITHUB_BRANCH`, `GITHUB_REPO`, `GITHUB_TOKEN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_DRIVE_FOLDER_NAME`, `GOOGLE_REFRESH_TOKEN`, `GROQ_API_KEY`, `HF_TOKEN`, `KILO_API_KEY`, `LOCAL_BRAIN_KEY`, `LOCAL_BRAIN_URL`, `MAKE_WEBHOOK_URL`, `MCP_ALLOW_PRIVATE_URLS`, `MISTRAL_API_KEY`, `N8N_WEBHOOK_URL`, `NVIDIA_API_KEY`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `POLLINATIONS_TOKEN`, `SAMBANOVA_API_KEY`, `SEARXNG_URL`, `SELFMOD_GITHUB_BRANCH`, `SELFMOD_GITHUB_REPO`, `SELFMOD_GITHUB_TOKEN`, `SELFMOD_VERCEL_TEAM_ID`, `SELFMOD_VERCEL_TOKEN`, `SKILLS_WORKER_KEY`, `SKILLS_WORKER_URL`, `TAVILY_API_KEY`, `VERCEL_DEPLOYMENT_ID`, `VERCEL_DEPLOY_HOOK_URL`, `VERCEL_GIT_REPO_OWNER`, `VERCEL_GIT_REPO_SLUG`, `VERCEL_PROJECT_ID`, `VERCEL_PROJECT_PRODUCTION_URL`, `VERCEL_TEAM_ID`, `VERCEL_TOKEN`, `ZAPIER_WEBHOOK_URL`
+<!-- AUTO:END -->

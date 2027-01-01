@@ -4,7 +4,7 @@ Required files exist, the handover is dated, no secrets are tracked, and file pa
 import os, re, subprocess, sys
 
 os.chdir(subprocess.check_output(['git', 'rev-parse', '--show-toplevel'], text=True).strip())
-NAMES = ['NOW', 'MAP', 'RULES', 'HANDOVER', 'AUTONOMOUS', 'HOW_CLAUDE_WORKS', 'BLUEPRINT', 'TODO', 'IDEAS', 'CHANGELOG', 'SECRETS_MAP', 'START_PROMPT', 'UPDATE_PROTOCOL', 'REBUILD_PROMPT']
+NAMES = ['ARCHITECTURE', 'RULES', 'HANDOVER', 'AUTONOMOUS', 'HOW_CLAUDE_WORKS', 'TODO', 'IDEAS', 'CHANGELOG', 'SECRETS_MAP', 'START_PROMPT', 'UPDATE_PROTOCOL', 'REBUILD_PROMPT']
 DOCS = ['CLAUDE.md'] + ['claude/%s.md' % n for n in NAMES]
 problems = ['missing or empty: ' + f for f in DOCS + ['claude/tools/check_claude.py', 'claude/tools/screenshot.py', 'claude/tools/refresh.py'] if not os.path.isfile(f) or os.path.getsize(f) < 100]
 if not problems and 'Last updated: 20' not in open('claude/HANDOVER.md').read():
@@ -17,15 +17,15 @@ for f in subprocess.check_output(['git', 'ls-files', '-co', '--exclude-standard'
         if SECRET.search(open(f, encoding='utf-8', errors='ignore').read()):
             problems.append('looks like a secret in ' + f)
 
-# TODO, BLUEPRINT and the plans may name files that are only planned
+# TODO, ARCHITECTURE and the plans may name files that are only planned
 PATH = re.compile(r'`((?:app|lib|components|runner|claude|e2e|tests|skills|workers)/[A-Za-z0-9_./\[\]-]*)`')
-for doc in [d for d in DOCS if d not in ('claude/TODO.md', 'claude/BLUEPRINT.md', 'claude/REBUILD_PROMPT.md') and os.path.isfile(d)]:
+for doc in [d for d in DOCS if d not in ('claude/TODO.md', 'claude/ARCHITECTURE.md', 'claude/REBUILD_PROMPT.md') and os.path.isfile(d)]:
     for p in PATH.findall(open(doc).read()):
         if p != 'claude/NEXT_TASK.md' and not os.path.exists(p):  # optional hand-over file
             problems.append('%s names a missing path: %s' % (doc, p))
 
-if os.path.isfile('claude/NOW.md') and os.path.getsize('claude/NOW.md') > 4096:
-    problems.append('claude/NOW.md is over 4 KB: remove finished items')
+if re.search(r'(?m)^\s*- \[x\]', open('claude/TODO.md').read()):
+    problems.append('claude/TODO.md holds finished items: remove them and record them in ARCHITECTURE.md')
 m = subprocess.run([sys.executable, 'claude/tools/map.py', '--check'], capture_output=True, text=True)
 if m.returncode:
     problems.append(m.stdout.strip() or 'map check failed')

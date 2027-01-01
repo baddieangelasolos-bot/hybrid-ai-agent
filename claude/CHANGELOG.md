@@ -1,18 +1,4 @@
-# Changelog (newest first)
-- 2027-01-01: lint in CI, backup version number, coding session search, more setting names in README, install check. Phone card: clearer approval text and a separate message for a refused key. Retry and Open chat on phone tasks, stage filter for coding sessions, usage notes in README. Terminal: /git, /diff, /resume. At most 10 open phone tasks; model failure message says what to do.
-- 2026-12-31: waiting-task count on Phone tasks in the sidebar; task card says the app can be closed (`e2e/tasks-badge.py`). Also: Copy result button on phone tasks; restart mid-run task test. Dismiss for finished phone tasks (this device only). Task card shows when it was asked and last updated. Steps list on the task card.
-- 2026-12-29: claude folder rebuilt in the entry-file layout with self-check and screenshot tools.
-- 2026-12-28: first live testing by the assistant; team members give short notes; a model that only thinks is replaced after 60 s.
-- 2026-12-27: agents back as a team (`askTeam`); redesign pass 1; skills and agent playbooks; team routing; taller game preview.
-- 2026-12-27: restore from backup; model reorder; phone-offline help.
-- 2026-12-26: phone tasks, terminal client, pairing and tunnel (T26-T35); empty-reply fix; shared cooldowns and login limit; Phone tasks page; one-assistant trial.
-- 2026-12-29: claude folder reviewed (stale and contradicting lines removed); screenshot tool run; self-check now part of `npm test`. Smoke test 42/42 on a local build.
-- 2026-12-30: added claude/NOW.md and MAP.md; notification center, Coding Sessions, Browser Agent; MCP safeFetch; provider switch for transcribe and Health test; dead code removed; Lead fast fallback; grouped sidebar.
-- 2026-12-30: owner feedback: Coder no longer reads the repo for new projects and tries Gemma later; Coding Sessions dashboard (repository field removed, it did nothing); Phone tasks got its menu button; Browser Agent moved to the Agents page.
-- 2026-12-30: Coding Sessions control panel: result preview, steps, Continue, Review and change box (claude/PLAN.md).
-- 2026-12-30: settings explain what is stored where; session count in the sidebar; claude/PLAN.md lists the remaining work.
-- 2026-12-30: sending a phone command retries when no readable answer came back (same idempotency key, so it cannot run twice).
-- 2026-12-30: patch download for new coding sessions; five pages checked in light high-contrast.
-- 2026-12-31: light theme storage pill fixed; Google and Groq model ids checked, no change needed.
-- 2026-12-31: release check; /api/knowledge/read now requires login.
-- 2026-12-31: opt-in chat summaries; way-of-working rule; handover refreshed for a new chat.
+# Changelog (newest first; keep only the last few weeks, one line per day)
+- 2027-01-01: to-do list cut to unfinished items; one architecture file. Lint in CI, backup version, session search and stage filter, phone task actions (retry, open chat), terminal /git /diff /resume, 10 open task limit.
+- 2026-12-31: phone task card and sidebar count; light theme fix; release check; knowledge page reading needs login; opt-in chat summaries.
+- 2026-12-30: notifications, Coding Sessions, Browser Agent, grouped sidebar, faster fallback.

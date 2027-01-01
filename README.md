@@ -87,7 +87,7 @@ npm run dev
 ```
 
 
-## v16 extras
+## More settings
 
 | Name | Required | Notes |
 | --- | --- | --- |
@@ -98,9 +98,9 @@ npm run dev
 Install on a phone: open the site in Chrome, menu > Add to Home screen (iPhone: Share > Add to Home Screen).
 Voice typing uses the browser speech engine by default; switch to Whisper (Groq) in Settings for better Bangla accuracy.
 
-## December 2026 upgrade (EDITH)
+## Features and setup
 
-The app is called EDITH. The full plan and everything an assistant needs is in the `claude/` folder (start with `CLAUDE.md`; to-do list in `claude/TODO.md`, original plans in `claude/plans/`).
+The app is called EDITH. How it works: `claude/ARCHITECTURE.md`. Unfinished work: `claude/TODO.md`.
 
 ### More model providers (all optional, free tiers)
 
@@ -132,29 +132,21 @@ Web search tries Tavily (`TAVILY_API_KEY`), then your SearXNG (`SEARXNG_URL`), t
 
 Facts have categories (preference, about you, project, decision, summary, temporary), a source and a date. Temporary notes expire after 24 hours. A fact is reported as saved only after it was written and read back. Secrets are never stored. Only the facts relevant to your message are sent with it (at most 12, 1800 characters).
 
-### Tests
-
-`pnpm test` runs the unit tests (`tests/`, no network except three safe-fetch checks). Browser tests (`e2e/*.py`, Playwright) need a local server: `APP_PASSWORD=x npx next build && APP_PASSWORD=x npx next start -p 3100`, then `APP_PASSWORD=x python3 e2e/smoke.py` (also `provider-switch.py`, `memory-save.py`, `connectors.py`, `local-brain.py`). The chat reply is faked in those tests, so no model key is needed.
-
 ### Knowledge (your documents)
 
 Sidebar > Knowledge: paste text, add a text file or a web page. EDITH searches them for every answer and cites the passages it used ([1], [2]). Search is keywords plus meaning (free embeddings from `GEMINI_API_KEY`, else `MISTRAL_API_KEY`, else `NVIDIA_API_KEY`; with none, keywords only). Documents stay on your device and your Drive backup. Optional skills: `skills/` folder and `workers/skills/` (Cloudflare Worker, see its README).
 
-### Notifications, Coding Sessions, Browser Agent
-- **Notifications**: finished, failed and waiting phone tasks, and replies that ended while EDITH was in the background. Kept on this device. Pop-ups need your permission and only work while EDITH is open; there is no server push.
-- **Coding Sessions**: a chat with a goal. Shows its files, commands and commits and exports a report. Deployment is not tracked.
-- **Chat summaries** (off by default, Settings > Privacy and memory): saves a short note when you leave a chat.
-- **Browser Agent**: reads public web pages (text, links, tables, find). It never clicks, types, signs in or buys.
-
 ## Using the app
 
 - **Phone tasks**: EDITH can ask to run a command on your own phone. Nothing runs until you approve it on the task card. Finished tasks can be dismissed on that device; failed or cancelled ones can be retried, which asks for approval again. Needs the runner: see `runner/README.md`.
+- **Notifications**: finished, failed and waiting phone tasks, and replies that ended in the background. Kept on this device; pop-ups only while EDITH is open.
+- **Chat summaries** (off by default, Settings > Privacy and memory): a short note when you leave a chat.
 - **Coding Sessions**: a chat with a goal. The page shows its plan steps, files and commits; you can search, filter by stage, export a report and, for new projects, a patch.
 - **Browser Agent**: opens and reads public web pages. It does not send forms, buy or log in.
 - **Backup**: export your chats and memory from Settings. Restoring never overwrites a chat; a different copy is added beside it.
 - **Rollback**: in Vercel, open Deployments, pick the last good one and choose Promote to Production. This changes the code only, not stored data.
 
 ## Testing
-- `npm test`: unit and phone-runner tests.
-- `e2e/smoke.py`, `e2e/connectors.py`: browser tests against a local build.
+- `npm test`: unit and phone-runner tests (no network except three safe-fetch checks).
+- `e2e/*.py`: browser tests against a local build with a faked chat reply (`APP_PASSWORD=x npx next start -p 3100`, then `APP_PASSWORD=x python3 e2e/smoke.py`).
 - `EDITH_PASSWORD=... python3 e2e/live.py "message"`: uses the live app.

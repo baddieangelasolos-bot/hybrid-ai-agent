@@ -1,5 +1,5 @@
 'use client';
-// Control panel of one coding session (claude/PLAN.md): result, steps and controls in one place.
+// Control panel of one coding session: result, steps and controls in one place.
 import { useEffect, useState } from 'react';
 import MultiFileWorkspace from './MultiFileWorkspace';
 import { PROGRESS, latestFiles, summarize, toPatch, type CodeSession, type Summary, type Workspace } from '@/lib/codesessions';
