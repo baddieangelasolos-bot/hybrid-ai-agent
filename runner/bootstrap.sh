@@ -27,8 +27,9 @@ cat > "$BIN/edith" <<EOF
 case "\${1:-}" in
   cli) exec node "$HERE/cli/phone.mjs" ;;
   pair) exec node "$HERE/cli/pair.mjs" ;;
+  status|tasks) exec node "$HERE/cli/local.mjs" "\$1" ;;
   code) shift; exec node "$HERE/cli/edith.mjs" "\$@" ;;
-  *) echo "edith pair | edith cli | edith code" ;;
+  *) echo "edith pair | edith cli | edith code | edith status | edith tasks" ;;
 esac
 EOF
 chmod 700 "$BIN/edith"

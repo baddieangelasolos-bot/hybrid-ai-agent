@@ -69,7 +69,7 @@ Browser keeps settings (`hya:settings`), cooldowns, profile, whiteboard and the 
 - **Memory and knowledge:** facts saved only after read-back, categories, relevant retrieval, opt-in chat summaries, whiteboard, document search (RAG) with citations.
 - **Research:** Tavily, SearXNG, Wikipedia; Jina Reader then direct read. All outgoing URLs pass `lib/safe-fetch.ts`.
 - **Phone tasks:** approval card (says it runs on the phone), Approve/Deny/Cancel, waiting count in the sidebar, times and steps, copy result, dismiss, retry (asks again), open chat, at most 10 open, re-pair message. Tasks are stored with an event timeline and idempotency keys and survive a server restart.
-- **Phone runner and Edith Code:** signed expiring approvals, hard command blocks, job queue with caps and recovery, pairing, `/api/cli` with server-enforced Plan mode; terminal commands `/mode /status /git /diff /resume /clear /exit`. Not yet run on a real phone.
+- **Phone runner and Edith Code:** signed expiring approvals, hard command blocks, job queue with caps and recovery, pairing, `/api/cli` with server-enforced Plan mode; `edith status` and `edith tasks` on the phone; terminal commands `/mode /status /git /diff /tasks /resume /clear /exit`. Not yet run on a real phone.
 - **Coding Sessions:** goal-based chats with plan steps, files, commits, result preview, report, patch for new projects, search and stage filter, session count in the sidebar.
 - **Browser Agent:** reads public pages (text, links, tables, find). It never clicks, types, signs in or buys.
 - **Other:** in-app notifications (no server push), versioned export and safe restore (never overwrites), installable app, light and high-contrast themes.
@@ -417,11 +417,12 @@ Browser keeps settings (`hya:settings`), cooldowns, profile, whiteboard and the 
 - `public/sw.js` 45: EDITH service worker: installable app shell, never caches API calls or pages with data.
 
 **runner**
-- `runner/bootstrap.sh` 35: One-time setup on the phone (T33). Creates private settings and the `edith` command. Print
+- `runner/bootstrap.sh` 36: One-time setup on the phone (T33). Creates private settings and the `edith` command. Print
 
 **runner/cli**
 - `runner/cli/agent.mjs` 141: Edith Code: the tool side (T32, T34). Runs on the phone only. Every change and every comma
 - `runner/cli/edith.mjs` 71: Edith Code in the terminal. Usage: edith code ["one question"]
+- `runner/cli/local.mjs` 26: `edith status` and `edith tasks`: what the runner on this phone is doing. Reads local file
 - `runner/cli/pair.mjs` 34: One time: log in to EDITH with the app password and hand over this phone's secrets. The pa
 - `runner/cli/phone.mjs` 40: `edith cli`: starts the tunnel and the runner together. The tunnel address is sent to EDIT
 - `runner/cli/session.mjs` 30: Saved terminal session and the local git commands (/diff, /git). Nothing here talks to the

@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import readline from 'node:readline/promises';
 import { loadEnvFile } from '../src/secrets.mjs';
 import { client, turn } from './agent.mjs';
+import { jobLine, jobList } from './local.mjs';
 import { gitInfo, loadSession, saveSession } from './session.mjs';
 
 const home = os.homedir();
@@ -63,8 +64,9 @@ if (process.argv[2]) {
     else if (line === '/mode plan' || line === '/mode build') mode = line.slice(6);
     else if (line === '/status') console.log('mode ' + mode + ' · folder ' + root + ' · ' + history.length + ' messages');
     else if (line === '/resume') { history.splice(0, history.length, ...loadSession(saved)); console.log(history.length ? 'Resumed ' + history.length + ' messages.' : 'No saved session.'); }
+    else if (line === '/tasks') console.log(clean(jobList(process.env.EDITH_RUNNER_DATA || path.join(home, '.edith-runner')).map(jobLine).join('\n') || 'No tasks yet.'));
     else if (line === '/git' || line === '/diff') console.log(clean(gitInfo(line, root)));
-    else if (line.startsWith('/')) console.log('/mode plan|build  /status  /git  /diff  /resume  /clear  /exit   Ctrl+C stops the current answer.');
+    else if (line.startsWith('/')) console.log('/mode plan|build  /status  /git  /diff  /tasks  /resume  /clear  /exit   Ctrl+C stops the current answer.');
     else await send(line);
   }
 }

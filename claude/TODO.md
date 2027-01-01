@@ -167,7 +167,7 @@ Source: C 3.2-3.5. Lives in the runner/CLI package, runs in Termux/Ubuntu (`/usr
 
 ## T33 Dispatcher, aliases, paths, bootstrap
 Source: C 3.6.
-- [~] `/usr/local/bin/edith` dispatcher (`cli`, `code`, `status`, `tasks`), `/usr/local/bin/edith-cli`, `/usr/local/bin/edith-code`, `/usr/local/lib/edith/edith.mjs`, `/root/edith-runner/`, `/root/edith-workspace/`, `~/.edith-code/`; no path collisions; aliases in `~/.bashrc`. | So far: Termux paths, edith pair/cli/code, no status/tasks
+- [~] `/usr/local/bin/edith` dispatcher (`cli`, `code`, `status`, `tasks`), `/usr/local/bin/edith-cli`, `/usr/local/bin/edith-code`, `/usr/local/lib/edith/edith.mjs`, `/root/edith-runner/`, `/root/edith-workspace/`, `~/.edith-code/`; no path collisions; aliases in `~/.bashrc`. | So far: Termux paths, `edith status` and `edith tasks` added; the other paths differ from the plan
 
 ## T34 Coding agent: run, read errors, fix, retry
 Source: D task 5. Needs T26/T32 (runner) and T21.
