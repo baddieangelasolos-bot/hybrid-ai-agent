@@ -39,7 +39,7 @@ Source: HANDOVER v20 item 4.
 - [~] Connectors drawer (`components/ConnectorsDrawer.tsx`). | So far: light theme top checked, faint warning text fixed
 - [ ] Settings sub-pages: `env`, `commands`, `custom-agents`, `self-modifier`, `voice`, `profile`, `app`.
 - [~] MessageView (assistant/user messages, tool cards, code blocks), Composer menus, approval modal, sheets, StudyCards. | So far: messages, code, table, plan card checked in light theme
-- [~] Light theme after the redesign. Still to check: approval modal, sheets.
+- [~] Light theme after the redesign. Approval popup checked. Still to check: sheets.
 - [~] Health with real data on a phone (ModelCard layout); Agents page chain length (fold). Done: provider rows now wrap the hint to 2 lines, so env names like MISTRAL_API_KEY are fully visible. Not done: a check with real model data and the Agents chain fold.
 - [ ] Animation performance on a real phone (blur on headers, many animations).
 
@@ -161,7 +161,7 @@ Source: C 3.1, 3.4, 4.3. Auth files protected: owner's yes.
 Source: C 3.2-3.5. Lives in the runner/CLI package, runs in Termux/Ubuntu (`/usr/local/lib/edith/edith.mjs`).
 - [~] Interactive TUI + one-shot prompt mode; streamed output; visible tool activity cards; local file read/write with unified diffs; shell command proposals with approval; session/task resume; model selection/fallback display; cancellation; offline/auth errors; non-TTY mode. | So far: plain lines, not tried on a phone
 - [ ] Look from C 3.2: header block typography, mode/model badges, bordered tool cards, framed prompt box with block cursor, bottom status/keybinding bar; compact 38-50 column mobile layout; wide layout; approval card, diff card, task card.
-- [~] Keys: `Tab` Plan/Build (with `/mode` fallback), `Ctrl+T` model, `Ctrl+P` quick actions, `Esc` cancel stream (never silently kill a durable task). Slash: `/clear` (does not delete persisted sessions), `/status`, `/diff`, `/git`, `/resume`, `/tasks`, `/cancel <taskId>`, `/model`, `/mode plan|build`, `/help`, `/exit`. | So far: /mode /status /clear /exit, Ctrl+C; /git /diff /resume added
+- [~] Keys: `Tab` Plan/Build (with `/mode` fallback), `Ctrl+T` model, `Ctrl+P` quick actions, `Esc` cancel stream (never silently kill a durable task). Slash: `/clear` (does not delete persisted sessions), `/status`, `/diff`, `/git`, `/resume`, `/tasks`, `/cancel <taskId>`, `/model`, `/mode plan|build`, `/help`, `/exit`. | So far: /mode /status /clear /exit, Ctrl+C; /git /diff /resume /tasks added; /tasks added
 - [ ] Mature terminal rendering/input library for Node on Termux; rendering separate from agent/network logic; resize, UTF-8 width, ANSI detection, keyboard interrupt.
 - [~] File change workflow: read -> diff -> approval -> atomic apply -> re-read verify -> optional tests -> report real results. Shell workflow: show command/cwd/reason/risk -> approval for the action class -> run with limits -> record output -> timeout/cancel with descendants -> structured result. | So far: no optional test step
 
