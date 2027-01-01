@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import readline from 'node:readline/promises';
 import { loadEnvFile } from '../src/secrets.mjs';
 import { client, turn } from './agent.mjs';
+import { gitInfo, loadSession, saveSession } from './session.mjs';
 
 const home = os.homedir();
 const envFile = process.env.EDITH_RUNNER_ENV_FILE || path.join(home, '.edith-runner', 'env');
@@ -21,6 +22,7 @@ const root = cfg.EDITH_WORKSPACES || path.join(home, 'edith-workspace');
 fs.mkdirSync(root, { recursive: true });
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
 const history = [];
+const saved = path.join(home, '.edith-code', 'session.json');
 let mode = 'plan';
 let abort = null;
 rl.on('SIGINT', () => (abort ? abort.abort() : process.exit(0)));
@@ -38,7 +40,8 @@ async function send(text) {
   history.push({ role: 'user', content: text });
   abort = new AbortController();
   try {
-    const r = await turn(history, ask, { root, mode, approve, show, signal: abort.signal, protectedPaths: [envFile, path.join(home, '.ssh'), path.join(home, '.edith-runner')] });
+    const r = await turn(history, ask, { root, mode, approve, show, signal: abort.signal, protectedPaths: [path.join(home, '.edith-code'), envFile, path.join(home, '.ssh'), path.join(home, '.edith-runner')] });
+    saveSession(saved, history);
     if (r.stopped !== 'done') console.log(color(31, '\nStopped: ' + r.stopped.replace('_', ' ') + '. Check what still fails.'));
   } catch (e) {
     history.length = mark; // keep the history valid
@@ -59,7 +62,9 @@ if (process.argv[2]) {
     else if (line === '/clear') { history.length = 0; console.log('Cleared.'); }
     else if (line === '/mode plan' || line === '/mode build') mode = line.slice(6);
     else if (line === '/status') console.log('mode ' + mode + ' · folder ' + root + ' · ' + history.length + ' messages');
-    else if (line.startsWith('/')) console.log('/mode plan|build  /status  /clear  /exit   Ctrl+C stops the current answer.');
+    else if (line === '/resume') { history.splice(0, history.length, ...loadSession(saved)); console.log(history.length ? 'Resumed ' + history.length + ' messages.' : 'No saved session.'); }
+    else if (line === '/git' || line === '/diff') console.log(clean(gitInfo(line, root)));
+    else if (line.startsWith('/')) console.log('/mode plan|build  /status  /git  /diff  /resume  /clear  /exit   Ctrl+C stops the current answer.');
     else await send(line);
   }
 }

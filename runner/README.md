@@ -1,5 +1,8 @@
 # EDITH phone runner (T26-T28)
 
+## Terminal commands
+In `edith code`: `/mode plan|build`, `/status`, `/git`, `/diff`, `/resume` (the last saved session, kept on the phone), `/clear`, `/exit`. Ctrl+C stops the current answer.
+
 ## Quick setup on the phone (Termux)
 1. `pkg update -y && pkg install -y nodejs git cloudflared`
 2. `git clone https://github.com/baddieangelasolos-bot/hybrid-ai-agent ~/edith && sh ~/edith/runner/bootstrap.sh`

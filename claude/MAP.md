@@ -366,9 +366,10 @@ Chats and settings are kept in the browser and Google Drive (`lib/storage.ts`). 
 
 **runner/cli**
 - `runner/cli/agent.mjs` 141: Edith Code: the tool side (T32, T34). Runs on the phone only. Every change and every comma
-- `runner/cli/edith.mjs` 66: Edith Code in the terminal. Usage: edith code ["one question"]
+- `runner/cli/edith.mjs` 71: Edith Code in the terminal. Usage: edith code ["one question"]
 - `runner/cli/pair.mjs` 34: One time: log in to EDITH with the app password and hand over this phone's secrets. The pa
 - `runner/cli/phone.mjs` 40: `edith cli`: starts the tunnel and the runner together. The tunnel address is sent to EDIT
+- `runner/cli/session.mjs` 30: Saved terminal session and the local git commands (/diff, /git). Nothing here talks to the
 
 **runner/src**
 - `runner/src/approval.mjs` 25: Approval check (T27). The runner enforces approval itself: a dispatch without a valid, une
